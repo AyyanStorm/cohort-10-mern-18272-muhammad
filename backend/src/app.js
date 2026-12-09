@@ -1,16 +1,68 @@
+import crypto from 'node:crypto';
+
+import cors from 'cors';
 import express from 'express';
+import helmet from 'helmet';
+import pinoHttp from 'pino-http';
 
-const app = express();
+import { pingDatabase } from './config/db.js';
+import env from './config/env.js';
+import { logger } from './config/logger.js';
+import { errorHandler, notFound } from './middlewares/errorHandler.js';
+import apiRoutes from './routes/index.js';
 
-app.disable('x-powered-by');
-app.use(express.json({ limit: '2mb' }));
+export function createApp() {
+  const app = express();
 
-app.get('/health', (req, res) => {
-  res.json({ success: true, data: { status: 'ok', uptime: Number(process.uptime().toFixed(1)) } });
-});
+  app.disable('x-powered-by');
+  app.use(helmet());
+  app.use(cors({ origin: env.clientUrl, credentials: false, exposedHeaders: ['x-request-id'] }));
+  app.use(express.json({ limit: '2mb' }));
 
-app.use((req, res) => {
-  res.status(404).json({ success: false, error: { code: 'NOT_FOUND', message: 'Route not found' } });
-});
+  app.use(
+    pinoHttp({
+      logger,
+      genReqId: (req, res) => {
+        const requestId = req.headers['x-request-id'] || crypto.randomUUID();
+        res.setHeader('x-request-id', requestId);
+        return requestId;
+      },
+      customLogLevel: (req, res, error) => {
+        if (error || res.statusCode >= 500) return 'error';
+        if (res.statusCode >= 400) return 'warn';
+        return 'info';
+      },
+      serializers: {
+        req: (req) => ({ id: req.id, method: req.method, url: req.url }),
+        res: (res) => ({ statusCode: res.statusCode }),
+      },
+      quietReqLogger: true,
+    }),
+  );
+
+  app.get('/health', async (req, res) => {
+    try {
+      await pingDatabase();
+      res.json({
+        success: true,
+        data: { status: 'ok', database: 'up', uptime: Number(process.uptime().toFixed(1)) },
+      });
+    } catch {
+      res.status(503).json({
+        success: false,
+        error: { code: 'DB_UNAVAILABLE', message: 'Database unavailable' },
+      });
+    }
+  });
+
+  app.use('/api', apiRoutes);
+
+  app.use(notFound);
+  app.use(errorHandler);
+
+  return app;
+}
+
+const app = createApp();
 
 export default app;
