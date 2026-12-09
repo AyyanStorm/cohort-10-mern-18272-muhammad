@@ -1,7 +1,5 @@
 # syntax=docker/dockerfile:1
-
-# ---- Build stage ----
-FROM node:22-alpine AS build
+FROM node:22-bookworm-slim AS build
 
 WORKDIR /app
 
@@ -13,7 +11,6 @@ COPY src ./src
 
 RUN npm run build
 
-# ---- Runtime stage ----
 FROM nginx:1.29-alpine AS runtime
 
 COPY nginx.conf /etc/nginx/conf.d/default.conf

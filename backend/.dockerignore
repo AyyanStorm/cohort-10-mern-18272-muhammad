@@ -1,8 +1,7 @@
 node_modules
-npm-debug.log*
+coverage
+.nyc_output
 .env
 .env.*
-Dockerfile
-.dockerignore
-db
-README.md
+tests
+*.log

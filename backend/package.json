@@ -1,19 +1,50 @@
 {
-  "name": "cohort10-backend",
+  "name": "notes-app-backend",
   "version": "1.0.0",
   "private": true,
-  "description": "Node.js + Express 5 REST API backed by MySQL",
+  "description": "Notes app REST API — Express 5, MySQL (Knex), JWT, Pino, Socket.IO",
   "type": "module",
   "engines": {
     "node": ">=22"
   },
   "scripts": {
+    "dev": "node --watch src/server.js",
     "start": "node src/server.js",
-    "dev": "node --watch src/server.js"
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write .",
+    "migrate": "knex --knexfile knexfile.js migrate:latest",
+    "migrate:rollback": "knex --knexfile knexfile.js migrate:rollback",
+    "migrate:make": "knex --knexfile knexfile.js migrate:make",
+    "test": "NODE_ENV=test mocha --config .mocharc.json",
+    "test:coverage": "NODE_ENV=test nyc --reporter=lcov --reporter=text-summary mocha --config .mocharc.json"
   },
   "dependencies": {
-    "cors": "^2.8.5",
+    "bcrypt": "^6.0.0",
+    "cors": "^2.8.6",
+    "dotenv": "^18.0.10",
     "express": "^5.3.0",
-    "mysql2": "^3.26.4"
+    "express-rate-limit": "^8.7.5",
+    "helmet": "^9.0.0",
+    "joi": "^18.3.2",
+    "jsonwebtoken": "^9.0.3",
+    "knex": "^3.3.0",
+    "mysql2": "^3.26.4",
+    "pino": "^10.4.0",
+    "pino-http": "^11.0.0",
+    "pino-pretty": "^13.2.0",
+    "sanitize-html": "^2.18.2",
+    "socket.io": "^4.8.4"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "chai": "^6.3.0",
+    "eslint": "^9.39.5",
+    "globals": "^17.15.0",
+    "mocha": "^12.0.3",
+    "nyc": "^18.0.0",
+    "prettier": "^3.10.2",
+    "sinon": "^22.1.0",
+    "supertest": "^7.3.2"
   }
 }
