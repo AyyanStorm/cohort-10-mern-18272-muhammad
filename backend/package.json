@@ -2,7 +2,7 @@
   "name": "notes-app-backend",
   "version": "1.0.0",
   "private": true,
-  "description": "Notes app REST API — Express 5, MySQL (Knex), JWT, Pino, Socket.IO",
+  "description": "Notes app REST API \u2014 Express 5, MySQL (Knex), JWT, Pino, Socket.IO",
   "type": "module",
   "engines": {
     "node": ">=22"
@@ -29,6 +29,7 @@
     "joi": "^18.3.2",
     "jsonwebtoken": "^9.0.3",
     "knex": "^3.3.0",
+    "multer": "^2.5.0",
     "mysql2": "^3.26.4",
     "pino": "^10.4.0",
     "pino-http": "^11.0.0",
