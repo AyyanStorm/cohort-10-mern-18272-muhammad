@@ -1,0 +1,45 @@
+import sanitizeHtml from 'sanitize-html';
+
+const ALLOWED_TAGS = [
+  'p',
+  'br',
+  'strong',
+  'b',
+  'em',
+  'i',
+  'u',
+  's',
+  'h1',
+  'h2',
+  'h3',
+  'ul',
+  'ol',
+  'li',
+  'blockquote',
+  'a',
+  'code',
+  'pre',
+  'span',
+];
+
+export function sanitizeNoteContent(content) {
+  if (typeof content !== 'string') return '';
+  return sanitizeHtml(content, {
+    allowedTags: ALLOWED_TAGS,
+    allowedAttributes: { a: ['href', 'target', 'rel'] },
+    allowedSchemes: ['http', 'https', 'mailto'],
+    transformTags: {
+      a: sanitizeHtml.simpleTransform('a', { rel: 'noopener noreferrer', target: '_blank' }),
+    },
+  });
+}
+
+/**
+ * Titles are stored as plain text and rendered as text by React, so only
+ * whitespace normalisation is needed here.
+ */
+export function sanitizeTitle(title) {
+  return String(title ?? '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
