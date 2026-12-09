@@ -17,7 +17,7 @@
     "migrate:rollback": "knex --knexfile knexfile.cjs migrate:rollback",
     "migrate:make": "knex --knexfile knexfile.cjs migrate:make",
     "test": "NODE_ENV=test DB_NAME=notes_app_test LOG_LEVEL=silent mocha --config .mocharc.json",
-    "test:coverage": "NODE_ENV=test DB_NAME=notes_app_test LOG_LEVEL=silent nyc --reporter=lcov --reporter=text-summary mocha --config .mocharc.json"
+    "test:coverage": "NODE_ENV=test DB_NAME=notes_app_test LOG_LEVEL=silent c8 --reporter=lcov --reporter=text --check-coverage=false mocha --config .mocharc.json"
   },
   "dependencies": {
     "bcrypt": "^6.0.0",
@@ -39,11 +39,11 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",
+    "c8": "^12.0.0",
     "chai": "^6.3.0",
     "eslint": "^9.39.5",
     "globals": "^17.15.0",
     "mocha": "^12.0.3",
-    "nyc": "^18.0.0",
     "prettier": "^3.10.2",
     "sinon": "^22.1.0",
     "supertest": "^7.3.2"
