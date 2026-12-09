@@ -13,11 +13,11 @@
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
-    "migrate": "knex --knexfile knexfile.js migrate:latest",
-    "migrate:rollback": "knex --knexfile knexfile.js migrate:rollback",
-    "migrate:make": "knex --knexfile knexfile.js migrate:make",
-    "test": "NODE_ENV=test mocha --config .mocharc.json",
-    "test:coverage": "NODE_ENV=test nyc --reporter=lcov --reporter=text-summary mocha --config .mocharc.json"
+    "migrate": "knex --knexfile knexfile.cjs migrate:latest",
+    "migrate:rollback": "knex --knexfile knexfile.cjs migrate:rollback",
+    "migrate:make": "knex --knexfile knexfile.cjs migrate:make",
+    "test": "NODE_ENV=test DB_NAME=notes_app_test LOG_LEVEL=silent mocha --config .mocharc.json",
+    "test:coverage": "NODE_ENV=test DB_NAME=notes_app_test LOG_LEVEL=silent nyc --reporter=lcov --reporter=text-summary mocha --config .mocharc.json"
   },
   "dependencies": {
     "bcrypt": "^6.0.0",

@@ -1,0 +1,10 @@
+#!/bin/sh
+set -e
+
+TEST_DB="${DB_NAME_TEST:-notes_app_test}"
+
+mysql -uroot -p"$MYSQL_ROOT_PASSWORD" <<-EOSQL
+  CREATE DATABASE IF NOT EXISTS \`$TEST_DB\`;
+  GRANT ALL PRIVILEGES ON \`$TEST_DB\`.* TO '$MYSQL_USER'@'%';
+  FLUSH PRIVILEGES;
+EOSQL
