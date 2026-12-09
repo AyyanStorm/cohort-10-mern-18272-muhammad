@@ -6,6 +6,7 @@ import ProtectedRoute from './components/ProtectedRoute.jsx';
 import { AuthProvider } from './context/AuthContext.jsx';
 import Dashboard from './pages/Dashboard.jsx';
 import Login from './pages/Login.jsx';
+import NoteEditor from './pages/NoteEditor.jsx';
 import Signup from './pages/Signup.jsx';
 
 export default function App() {
@@ -21,6 +22,22 @@ export default function App() {
               element={
                 <ProtectedRoute>
                   <Dashboard />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/notes/new"
+              element={
+                <ProtectedRoute>
+                  <NoteEditor />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/notes/:id"
+              element={
+                <ProtectedRoute>
+                  <NoteEditor />
                 </ProtectedRoute>
               }
             />
