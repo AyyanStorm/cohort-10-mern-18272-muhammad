@@ -21,3 +21,14 @@ export const listNotesQuerySchema = Joi.object({
   page: Joi.number().integer().min(1).default(1),
   limit: Joi.number().integer().min(1).max(50).default(20),
 });
+
+export const importPayloadSchema = Joi.array()
+  .items(
+    Joi.object({
+      title: title.required(),
+      content: content.default(''),
+      // Files exported by this app carry id/created_at/updated_at; accept and ignore them.
+    }).unknown(true),
+  )
+  .min(1)
+  .max(500);

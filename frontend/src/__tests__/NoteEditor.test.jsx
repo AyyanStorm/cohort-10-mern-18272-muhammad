@@ -1,0 +1,95 @@
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
+
+import { createNote, getNote, updateNote } from '../api/notes.js';
+import NoteEditor from '../pages/NoteEditor.jsx';
+
+jest.mock('../api/notes.js', () => ({
+  createNote: jest.fn(),
+  getNote: jest.fn(),
+  updateNote: jest.fn(),
+}));
+
+jest.mock('../components/RichTextEditor.jsx', () => ({
+  __esModule: true,
+  default: ({ onChange }) => (
+    <textarea aria-label="Note content" onChange={(event) => onChange(event.target.value)} />
+  ),
+}));
+
+function renderEditor(path) {
+  return render(
+    <MemoryRouter initialEntries={[path]}>
+      <Routes>
+        <Route path="/notes/new" element={<NoteEditor />} />
+        <Route path="/notes/:id" element={<NoteEditor />} />
+        <Route path="/" element={<div>Dashboard page</div>} />
+      </Routes>
+    </MemoryRouter>,
+  );
+}
+
+describe('NoteEditor', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  it('creates a new note and returns to the dashboard', async () => {
+    createNote.mockResolvedValue({ id: 9, title: 'Fresh', content: '<p>Hello</p>' });
+    const user = userEvent.setup();
+
+    renderEditor('/notes/new');
+    await user.type(screen.getByLabelText('Title'), 'Fresh');
+    await user.type(screen.getByLabelText('Note content'), '<p>Hello</p>');
+    await user.click(screen.getByRole('button', { name: 'Save note' }));
+
+    expect(createNote).toHaveBeenCalledWith({ title: 'Fresh', content: '<p>Hello</p>' });
+    expect(await screen.findByText('Dashboard page')).toBeInTheDocument();
+  });
+
+  it('loads an existing note and updates it', async () => {
+    getNote.mockResolvedValue({ id: 7, title: 'Existing', content: '<p>Body</p>' });
+    updateNote.mockResolvedValue({ id: 7, title: 'Renamed', content: '<p>Body</p>' });
+    const user = userEvent.setup();
+
+    renderEditor('/notes/7');
+    const titleInput = await screen.findByLabelText('Title');
+    expect(titleInput).toHaveValue('Existing');
+
+    await user.clear(titleInput);
+    await user.type(titleInput, 'Renamed');
+    await user.click(screen.getByRole('button', { name: 'Save note' }));
+
+    expect(updateNote).toHaveBeenCalledWith(7, { title: 'Renamed', content: '<p>Body</p>' });
+    expect(await screen.findByText('Dashboard page')).toBeInTheDocument();
+  });
+
+  it('reports a load error for a missing or forbidden note', async () => {
+    getNote.mockRejectedValue({ response: { data: { error: { message: 'Note not found' } } } });
+
+    renderEditor('/notes/404');
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Note not found');
+  });
+
+  it('validates that a title is present', async () => {
+    const user = userEvent.setup();
+
+    renderEditor('/notes/new');
+    await user.click(screen.getByRole('button', { name: 'Save note' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('A title is required');
+    expect(createNote).not.toHaveBeenCalled();
+  });
+
+  it('asks before discarding unsaved changes', async () => {
+    const user = userEvent.setup();
+
+    renderEditor('/notes/new');
+    await user.type(screen.getByLabelText('Title'), 'Unsaved');
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+
+    expect(screen.getByRole('dialog', { name: 'Discard changes?' })).toBeInTheDocument();
+  });
+});

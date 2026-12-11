@@ -11,8 +11,12 @@ const SORTS = {
 
 function applyFilters(query, { search, from, to }) {
   if (search) {
+    const like = `%${search}%`;
     query.andWhere((builder) => {
-      builder.where('title', 'like', `%${search}%`).orWhere('content', 'like', `%${search}%`);
+      builder
+        .whereRaw('MATCH(title, content) AGAINST (? IN BOOLEAN MODE)', [search])
+        .orWhere('title', 'like', like)
+        .orWhere('content', 'like', like);
     });
   }
   if (from) query.andWhere('created_at', '>=', from);
@@ -24,6 +28,23 @@ export const noteRepository = {
   async create({ userId, title, content }) {
     const [id] = await db('notes').insert({ user_id: userId, title, content });
     return this.findByIdForUser(id, userId);
+  },
+
+  async insertMany(userId, notes) {
+    if (notes.length === 0) return [];
+
+    return db.transaction(async (trx) => {
+      const ids = [];
+      for (const note of notes) {
+        const [id] = await trx('notes').insert({
+          user_id: userId,
+          title: note.title,
+          content: note.content,
+        });
+        ids.push(id);
+      }
+      return trx('notes').select(COLUMNS).whereIn('id', ids).orderBy('id', 'asc');
+    });
   },
 
   async findById(id) {

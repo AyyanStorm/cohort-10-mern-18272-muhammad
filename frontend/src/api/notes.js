@@ -1,0 +1,44 @@
+import apiClient from './client.js';
+
+export async function listNotes(params = {}) {
+  const response = await apiClient.get('/notes', { params });
+  return response.data.data;
+}
+
+export async function getNote(id) {
+  const response = await apiClient.get(`/notes/${id}`);
+  return response.data.data.note;
+}
+
+export async function createNote(payload) {
+  const response = await apiClient.post('/notes', payload);
+  return response.data.data.note;
+}
+
+export async function updateNote(id, payload) {
+  const response = await apiClient.put(`/notes/${id}`, payload);
+  return response.data.data.note;
+}
+
+export async function deleteNote(id) {
+  await apiClient.delete(`/notes/${id}`);
+}
+
+export async function exportNotes() {
+  const response = await apiClient.get('/notes/export', { responseType: 'blob' });
+  const disposition = response.headers['content-disposition'] || '';
+  const match = disposition.match(/filename="([^"]+)"/);
+  return {
+    blob: response.data,
+    filename: match?.[1] || 'notes-export.json',
+  };
+}
+
+export async function importNotes(file) {
+  const form = new FormData();
+  form.append('file', file);
+  const response = await apiClient.post('/notes/import', form, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+  });
+  return response.data.data;
+}
