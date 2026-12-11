@@ -7,6 +7,11 @@ const connection = {
   user: process.env.DB_USER || 'notes_user',
   password: process.env.DB_PASSWORD || 'notes_pass',
   charset: 'utf8mb4',
+  // MySQL 8.4 uses caching_sha2_password; mysql2 needs this to fetch the RSA
+  // key over a non-TLS socket (keep it off for production, use TLS there).
+  allowPublicKeyRetrieval: process.env.DB_ALLOW_PUBLIC_KEY_RETRIEVAL
+    ? process.env.DB_ALLOW_PUBLIC_KEY_RETRIEVAL === 'true'
+    : process.env.NODE_ENV !== 'production',
 };
 
 const shared = {

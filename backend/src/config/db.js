@@ -11,6 +11,7 @@ export const db = knex({
     user: env.db.user,
     password: env.db.password,
     charset: 'utf8mb4',
+    allowPublicKeyRetrieval: env.db.allowPublicKeyRetrieval,
   },
   pool: { min: env.db.pool.min, max: env.db.pool.max },
 });

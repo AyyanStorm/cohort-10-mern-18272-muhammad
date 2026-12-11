@@ -22,6 +22,12 @@ const env = {
     name: process.env.DB_NAME || 'notes_app',
     user: process.env.DB_USER || 'notes_user',
     password: process.env.DB_PASSWORD || 'notes_pass',
+    // MySQL 8.4 defaults to caching_sha2_password. Over a non-TLS socket mysql2
+    // refuses the RSA key exchange unless this is enabled explicitly, which
+    // breaks fresh local/test databases; production setups should use TLS.
+    allowPublicKeyRetrieval: process.env.DB_ALLOW_PUBLIC_KEY_RETRIEVAL
+      ? process.env.DB_ALLOW_PUBLIC_KEY_RETRIEVAL === 'true'
+      : !isProduction,
     pool: {
       min: readNumber(process.env.DB_POOL_MIN, 2),
       max: readNumber(process.env.DB_POOL_MAX, 10),
