@@ -55,6 +55,22 @@ Backend: `npm run dev`, `npm start`, `npm run lint`, `npm run migrate`,
 Frontend: `npm run dev`, `npm run build`, `npm run lint`,
 `npm test`, `npm run test:coverage`.
 
+## Testing & coverage
+
+Backend tests run on Mocha/Chai/Sinon/Supertest against a dedicated
+`notes_app_test` database; coverage is collected with `c8` (Istanbul-compatible
+V8 coverage) because the codebase is native ESM, and written to
+`backend/coverage/lcov.info`.
+
+```bash
+cd backend && npm run test:coverage   # statements 95.9%, branches 90.0%
+cd frontend && npm run test:coverage  # statements 90.2%, branches 78.9%
+```
+
+Frontend tests run on Jest + React Testing Library and write
+`frontend/coverage/lcov.info`. Both reports are the inputs for the SonarQube
+quality gate (Phase 8).
+
 ## Environment variables
 
 Backend: `PORT`, `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`,
