@@ -1,20 +1,67 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
 import { useNavigate } from 'react-router-dom';
 
-import { deleteNote } from '../api/notes.js';
+import { deleteNote, exportNotes, importNotes } from '../api/notes.js';
 import ConfirmDialog from '../components/ConfirmDialog.jsx';
 import NoteCard from '../components/NoteCard.jsx';
+import SearchBar from '../components/SearchBar.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
+import { useSocket } from '../context/SocketContext.jsx';
+import { useDebounce } from '../hooks/useDebounce.js';
 import { useNotes } from '../hooks/useNotes.js';
 import { getErrorMessage } from '../utils/errors.js';
 
+const EMPTY_FILTERS = { search: '', sort: 'newest', from: '', to: '' };
+
 export default function Dashboard() {
   const { user, logout } = useAuth();
+  const { socket } = useSocket();
   const navigate = useNavigate();
-  const { notes, loading, error, setNotes, reload } = useNotes();
+  const [filters, setFilters] = useState(EMPTY_FILTERS);
+  const debouncedSearch = useDebounce(filters.search, 350);
   const [pendingDelete, setPendingDelete] = useState(null);
   const [deleting, setDeleting] = useState(false);
+  const [importing, setImporting] = useState(false);
+  const fileInputRef = useRef(null);
+
+  const query = useMemo(() => {
+    const params = { sort: filters.sort };
+    if (debouncedSearch) params.search = debouncedSearch;
+    if (filters.from) params.from = filters.from;
+    if (filters.to) params.to = filters.to;
+    return params;
+  }, [debouncedSearch, filters.sort, filters.from, filters.to]);
+
+  const { notes, loading, error, setNotes, reload } = useNotes(query);
+
+  const updateFilter = useCallback((key, value) => {
+    setFilters((current) => ({ ...current, [key]: value }));
+  }, []);
+
+  useEffect(() => {
+    if (!socket) return undefined;
+
+    const onCreated = ({ note }) => {
+      setNotes((current) => (current.some((item) => item.id === note.id) ? current : [note, ...current]));
+    };
+    const onUpdated = ({ note }) => {
+      setNotes((current) => current.map((item) => (item.id === note.id ? note : item)));
+    };
+    const onDeleted = ({ id }) => {
+      setNotes((current) => current.filter((item) => item.id !== id));
+    };
+
+    socket.on('note:created', onCreated);
+    socket.on('note:updated', onUpdated);
+    socket.on('note:deleted', onDeleted);
+
+    return () => {
+      socket.off('note:created', onCreated);
+      socket.off('note:updated', onUpdated);
+      socket.off('note:deleted', onDeleted);
+    };
+  }, [socket, setNotes]);
 
   const countLabel = useMemo(() => {
     if (notes.length === 0) return 'No notes yet';
@@ -45,6 +92,40 @@ export default function Dashboard() {
     }
   }
 
+  async function handleExport() {
+    try {
+      const { blob, filename } = await exportNotes();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+      toast.success('Notes exported');
+    } catch (err) {
+      toast.error(getErrorMessage(err, 'Could not export your notes'));
+    }
+  }
+
+  async function handleImport(event) {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+
+    setImporting(true);
+    try {
+      const summary = await importNotes(file);
+      toast.success(`Imported ${summary.imported}, skipped ${summary.skipped}`);
+      await reload();
+    } catch (err) {
+      toast.error(getErrorMessage(err, 'Could not import that file'));
+    } finally {
+      setImporting(false);
+    }
+  }
+
   return (
     <main className="shell">
       <header className="app-header">
@@ -57,6 +138,9 @@ export default function Dashboard() {
           <button type="button" onClick={() => navigate('/notes/new')}>
             New note
           </button>
+          <button type="button" className="ghost" onClick={() => navigate('/profile')}>
+            Profile
+          </button>
           <button type="button" className="ghost" onClick={handleLogout}>
             Log out
           </button>
@@ -64,11 +148,43 @@ export default function Dashboard() {
       </header>
 
       <section className="card list-panel">
+        <SearchBar
+          search={filters.search}
+          onSearchChange={(value) => updateFilter('search', value)}
+          sort={filters.sort}
+          onSortChange={(value) => updateFilter('sort', value)}
+          from={filters.from}
+          onFromChange={(value) => updateFilter('from', value)}
+          to={filters.to}
+          onToChange={(value) => updateFilter('to', value)}
+        />
+
         <div className="list-panel__header">
           <h2>{countLabel}</h2>
-          <button type="button" className="ghost" onClick={reload} disabled={loading}>
-            Refresh
-          </button>
+          <div className="header-actions">
+            <button type="button" className="ghost" onClick={handleExport}>
+              Export
+            </button>
+            <button
+              type="button"
+              className="ghost"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={importing}
+            >
+              {importing ? 'Importing…' : 'Import'}
+            </button>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="application/json,.json"
+              onChange={handleImport}
+              className="visually-hidden"
+              aria-label="Import notes file"
+            />
+            <button type="button" className="ghost" onClick={reload} disabled={loading}>
+              Refresh
+            </button>
+          </div>
         </div>
 
         {loading && <p className="muted">Loading notes…</p>}
@@ -80,9 +196,9 @@ export default function Dashboard() {
 
         {!loading && !error && notes.length === 0 && (
           <div className="empty-state">
-            <p>Your notebook is empty.</p>
+            <p>{filters.search || filters.from || filters.to ? 'No notes match your filters.' : 'Your notebook is empty.'}</p>
             <button type="button" onClick={() => navigate('/notes/new')}>
-              Write your first note
+              Write a note
             </button>
           </div>
         )}

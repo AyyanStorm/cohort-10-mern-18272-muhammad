@@ -4,8 +4,10 @@ import app from './app.js';
 import { closeDatabase, pingDatabase } from './config/db.js';
 import env from './config/env.js';
 import { logger } from './config/logger.js';
+import { initSockets } from './sockets/index.js';
 
 const server = http.createServer(app);
+const io = initSockets(server);
 
 let shuttingDown = false;
 
@@ -14,6 +16,7 @@ async function shutdown(signal, exitCode = 0) {
   shuttingDown = true;
   logger.info({ signal }, 'shutting down');
 
+  io.close();
   server.close(async () => {
     await closeDatabase().catch((error) => logger.error({ err: error }, 'db close failed'));
     process.exit(exitCode);

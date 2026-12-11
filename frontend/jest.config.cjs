@@ -3,6 +3,7 @@ module.exports = {
   setupFilesAfterEnv: ['<rootDir>/jest.setup.js'],
   moduleNameMapper: {
     '\\.(css|less|scss)$': 'identity-obj-proxy',
+    '^.*config/env\\.js$': '<rootDir>/src/__mocks__/env.js',
   },
   transform: {
     '^.+\\.(js|jsx)$': [

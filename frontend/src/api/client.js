@@ -1,9 +1,10 @@
 import axios from 'axios';
 
+import { API_URL } from '../config/env.js';
 import { clearToken, getToken } from '../utils/storage.js';
 
 export const apiClient = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || '/api',
+  baseURL: API_URL,
   headers: { 'Content-Type': 'application/json' },
   timeout: 15000,
 });
