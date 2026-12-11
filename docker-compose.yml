@@ -1,29 +1,24 @@
-name: cohort10-mern
+name: notes-app
 
 services:
   db:
     image: mysql:8.4
-    container_name: cohort10-db
+    container_name: notes-db
     restart: unless-stopped
     environment:
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-rootpass}
-      MYSQL_DATABASE: ${MYSQL_DATABASE:-appdb}
-      MYSQL_USER: ${MYSQL_USER:-appuser}
-      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-apppass}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-notes_app}
+      MYSQL_USER: ${MYSQL_USER:-notes_user}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-notes_pass}
     command:
       - --character-set-server=utf8mb4
       - --collation-server=utf8mb4_0900_ai_ci
     ports:
-      - "${DB_PORT:-3307}:3306"
+      - "${MYSQL_PORT:-3306}:3306"
     volumes:
       - mysql_data:/var/lib/mysql
-      - ./backend/db/init:/docker-entrypoint-initdb.d:ro
     healthcheck:
-      test:
-        [
-          "CMD-SHELL",
-          "mysqladmin ping -h 127.0.0.1 -u root -p\"$$MYSQL_ROOT_PASSWORD\" --silent",
-        ]
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
       interval: 10s
       timeout: 5s
       retries: 12
@@ -32,19 +27,24 @@ services:
       - appnet
 
   backend:
+    profiles: ["app"]
     build:
       context: ./backend
-    container_name: cohort10-backend
+    container_name: notes-backend
     restart: unless-stopped
     environment:
       NODE_ENV: production
       PORT: 5000
       DB_HOST: db
       DB_PORT: 3306
-      DB_NAME: ${MYSQL_DATABASE:-appdb}
-      DB_USER: ${MYSQL_USER:-appuser}
-      DB_PASSWORD: ${MYSQL_PASSWORD:-apppass}
-      CORS_ORIGIN: ${CORS_ORIGIN:-*}
+      DB_NAME: ${MYSQL_DATABASE:-notes_app}
+      DB_USER: ${MYSQL_USER:-notes_user}
+      DB_PASSWORD: ${MYSQL_PASSWORD:-notes_pass}
+      JWT_SECRET: ${JWT_SECRET:-dev-secret-change-me-please-32chars}
+      JWT_EXPIRES_IN: 1h
+      BCRYPT_ROUNDS: 12
+      CLIENT_URL: ${CLIENT_URL:-http://localhost:8200}
+      LOG_LEVEL: info
     depends_on:
       db:
         condition: service_healthy
@@ -56,25 +56,57 @@ services:
           "CMD",
           "node",
           "-e",
-          "fetch('http://127.0.0.1:5000/api/health').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))",
+          "fetch('http://127.0.0.1:5000/health').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))",
         ]
       interval: 10s
       timeout: 5s
       retries: 6
-      start_period: 15s
+      start_period: 20s
     networks:
       - appnet
 
   frontend:
+    profiles: ["app"]
     build:
       context: ./frontend
-    container_name: cohort10-frontend
+    container_name: notes-frontend
     restart: unless-stopped
     depends_on:
       backend:
         condition: service_healthy
     ports:
       - "${FRONTEND_PORT:-8200}:80"
+    networks:
+      - appnet
+
+  # Phases 8-9 use this; kept behind the "quality" profile so it does not run by default.
+  sonarqube:
+    image: sonarqube:lts-community
+    profiles: ["quality"]
+    container_name: notes-sonarqube
+    environment:
+      SONAR_ES_BOOTSTRAP_CHECKS_DISABLE: "true"
+    ports:
+      - "9000:9000"
+    depends_on:
+      sonar-db:
+        condition: service_healthy
+    networks:
+      - appnet
+
+  sonar-db:
+    image: postgres:16-alpine
+    profiles: ["quality"]
+    container_name: notes-sonar-db
+    environment:
+      POSTGRES_USER: sonar
+      POSTGRES_PASSWORD: sonar
+      POSTGRES_DB: sonar
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sonar"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
     networks:
       - appnet
 
