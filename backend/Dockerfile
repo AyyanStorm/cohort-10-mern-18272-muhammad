@@ -9,7 +9,7 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev && npm cache clean --force
 
-COPY knexfile.js ./
+COPY knexfile.cjs ./
 COPY src ./src
 COPY db ./db
 

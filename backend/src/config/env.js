@@ -1,0 +1,41 @@
+import 'dotenv/config';
+
+function readNumber(value, fallback) {
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : fallback;
+}
+
+const nodeEnv = process.env.NODE_ENV || 'development';
+const isProduction = nodeEnv === 'production';
+const isTest = nodeEnv === 'test';
+
+const env = {
+  nodeEnv,
+  isProduction,
+  isTest,
+  port: readNumber(process.env.PORT, 5000),
+  logLevel: process.env.LOG_LEVEL || (isTest ? 'silent' : 'info'),
+  clientUrl: process.env.CLIENT_URL || 'http://localhost:5173',
+  db: {
+    host: process.env.DB_HOST || '127.0.0.1',
+    port: readNumber(process.env.DB_PORT, 3306),
+    name: process.env.DB_NAME || 'notes_app',
+    user: process.env.DB_USER || 'notes_user',
+    password: process.env.DB_PASSWORD || 'notes_pass',
+    pool: {
+      min: readNumber(process.env.DB_POOL_MIN, 2),
+      max: readNumber(process.env.DB_POOL_MAX, 10),
+    },
+  },
+  jwt: {
+    secret: process.env.JWT_SECRET || 'dev-secret-change-me-please-32chars',
+    expiresIn: process.env.JWT_EXPIRES_IN || '1h',
+  },
+  bcryptRounds: readNumber(process.env.BCRYPT_ROUNDS, isTest ? 4 : 12),
+};
+
+if (isProduction && !process.env.JWT_SECRET) {
+  throw new Error('JWT_SECRET must be set in production');
+}
+
+export default env;
