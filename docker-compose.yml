@@ -92,6 +92,10 @@ services:
     container_name: notes-sonarqube
     environment:
       SONAR_ES_BOOTSTRAP_CHECKS_DISABLE: "true"
+      # This host runs 30+ containers; keep the three JVMs from fighting for RAM.
+      SONAR_WEB_JAVAOPTS: "-Xmx512m"
+      SONAR_CE_JAVAOPTS: "-Xmx512m"
+      SONAR_SEARCH_JAVAOPTS: "-Xmx512m -Xms512m"
     ports:
       - "9000:9000"
     depends_on:
