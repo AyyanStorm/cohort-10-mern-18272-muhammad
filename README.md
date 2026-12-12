@@ -71,6 +71,34 @@ Frontend tests run on Jest + React Testing Library and write
 `frontend/coverage/lcov.info`. Both reports are the inputs for the SonarQube
 quality gate (Phase 8).
 
+## Code quality (SonarQube)
+
+`sonar-project.properties` analyses `backend/src` + `frontend/src`, treats
+`backend/tests` and `frontend/src/__tests__` as test code, and reads both lcov
+reports so coverage is attributed to the right files.
+
+```bash
+docker compose --profile quality up -d sonar-db sonarqube   # http://localhost:9000
+SONAR_TOKEN=<token from My Account → Security> ./scripts/sonar-scan.sh
+```
+
+The script regenerates both coverage reports, then runs
+`sonarsource/sonar-scanner-cli` against the server. For SonarCloud, also export
+`SONAR_ORGANIZATION` and point `SONAR_HOST_URL` at `https://sonarcloud.io`.
+
+The **Notes App Gate** (the project's default quality gate) fails when:
+
+- coverage < 80%
+- bugs > 0
+- vulnerabilities > 0
+- duplicated lines density > 3%
+
+Latest analysis: gate *OK* — coverage 94.5%, bugs 0, vulnerabilities 0,
+code smells 0, duplication 0.0%, reliability/security/maintainability ratings
+A. The single security hotspot (multer's 2 MB upload cap in
+`backend/src/middlewares/upload.js`) was reviewed and marked safe, since the cap
+is the intentional design.
+
 ## Environment variables
 
 Backend: `PORT`, `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`,
