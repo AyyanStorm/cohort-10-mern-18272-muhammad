@@ -4,6 +4,7 @@ import app from './app.js';
 import { closeDatabase, pingDatabase } from './config/db.js';
 import env from './config/env.js';
 import { logger } from './config/logger.js';
+import { registerAiHandler } from './services/aiSuggestions.js';
 import { startWorker, stopWorker } from './services/jobQueue.js';
 import { initSockets } from './sockets/index.js';
 
@@ -40,6 +41,7 @@ async function start() {
 
   server.listen(env.port, '0.0.0.0', () => {
     logger.info({ port: env.port, env: env.nodeEnv }, 'server listening');
+    registerAiHandler();
     startWorker();
   });
 }

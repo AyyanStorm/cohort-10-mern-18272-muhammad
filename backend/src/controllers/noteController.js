@@ -1,3 +1,4 @@
+import aiSuggestions from '../services/aiSuggestions.js';
 import noteService from '../services/noteService.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { AppError } from '../utils/AppError.js';
@@ -31,6 +32,16 @@ export const noteController = {
   remove: asyncHandler(async (req, res) => {
     await noteService.remove(req.user.id, parseId(req.params.id));
     res.status(204).end();
+  }),
+
+  acceptAi: asyncHandler(async (req, res) => {
+    const note = await aiSuggestions.acceptSuggestions(req.user.id, parseId(req.params.id), req.body);
+    res.json({ success: true, data: { note } });
+  }),
+
+  dismissAi: asyncHandler(async (req, res) => {
+    const note = await aiSuggestions.dismissSuggestions(req.user.id, parseId(req.params.id));
+    res.json({ success: true, data: { note } });
   }),
 
   exportNotes: asyncHandler(async (req, res) => {

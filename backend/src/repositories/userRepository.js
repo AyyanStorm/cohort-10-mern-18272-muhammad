@@ -1,6 +1,8 @@
 import { db } from '../config/db.js';
 
 const PUBLIC_COLUMNS = ['id', 'name', 'email', 'created_at', 'updated_at'];
+// Profile responses also carry the AI preference; auth responses keep their shape.
+const PROFILE_COLUMNS = [...PUBLIC_COLUMNS, 'ai_suggestions_enabled'];
 
 export const userRepository = {
   async create({ name, email, passwordHash }) {
@@ -18,6 +20,16 @@ export const userRepository = {
 
   async findById(id) {
     return db('users').select(PUBLIC_COLUMNS).where({ id }).first();
+  },
+
+  async findProfileById(id) {
+    return db('users').select(PROFILE_COLUMNS).where({ id }).first();
+  },
+
+  async updatePreferences(id, patch) {
+    if (Object.keys(patch).length === 0) return this.findProfileById(id);
+    await db('users').where({ id }).update(patch);
+    return this.findProfileById(id);
   },
 };
 

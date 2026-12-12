@@ -20,3 +20,9 @@ if (!process.env.DB_NAME || !process.env.DB_NAME.endsWith('_test')) {
 if (!process.env.LOG_LEVEL) {
   process.env.LOG_LEVEL = 'silent';
 }
+
+// Tests must never call a provider or queue AI jobs: the LLM client is stubbed
+// in unit tests, and any stray AI_ENABLED in the operator's shell would make the
+// note-creation path enqueue jobs and flip ai_status to pending mid-test.
+process.env.AI_ENABLED = 'false';
+process.env.AI_PROVIDER_API_KEY = '';

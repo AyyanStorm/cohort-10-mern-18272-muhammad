@@ -1,12 +1,21 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
 import { useNavigate, useParams } from 'react-router-dom';
 
-import { createNote, getNote, updateNote } from '../api/notes.js';
+import {
+  acceptAiSuggestions,
+  createNote,
+  dismissAiSuggestions,
+  getNote,
+  updateNote,
+} from '../api/notes.js';
 import ConfirmDialog from '../components/ConfirmDialog.jsx';
 import FullPageLoader from '../components/FullPageLoader.jsx';
 import RichTextEditor from '../components/RichTextEditor.jsx';
 import { getErrorMessage } from '../utils/errors.js';
+
+const AI_POLL_INTERVAL_MS = 3_000;
+const AI_POLL_TIMEOUT_MS = 60_000;
 
 export default function NoteEditor() {
   const { id } = useParams();
@@ -21,6 +30,9 @@ export default function NoteEditor() {
   const [error, setError] = useState('');
   const [dirty, setDirty] = useState(false);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const [aiSuggestions, setAiSuggestions] = useState(null);
+  const [aiBusy, setAiBusy] = useState(false);
+  const pollStartedAt = useRef(null);
 
   useEffect(() => {
     if (!isEditing) return undefined;
@@ -32,6 +44,7 @@ export default function NoteEditor() {
         if (!active) return;
         setTitle(note.title);
         setContent(note.content || '');
+        setAiSuggestions(note.aiSuggestions ?? null);
         setError('');
       })
       .catch((err) => {
@@ -45,6 +58,34 @@ export default function NoteEditor() {
       active = false;
     };
   }, [noteId, isEditing]);
+
+  // Poll only while the note is being analysed, and never for more than a minute.
+  useEffect(() => {
+    if (!isEditing || aiSuggestions?.status !== 'pending') return undefined;
+
+    pollStartedAt.current = pollStartedAt.current ?? Date.now();
+    const startedAt = pollStartedAt.current;
+
+    const timer = setInterval(async () => {
+      if (Date.now() - startedAt >= AI_POLL_TIMEOUT_MS) {
+        clearInterval(timer);
+        return;
+      }
+
+      try {
+        const note = await getNote(noteId);
+        setAiSuggestions(note.aiSuggestions ?? null);
+      } catch {
+        // A failed poll is not worth surfacing; the next tick tries again.
+      }
+    }, AI_POLL_INTERVAL_MS);
+
+    return () => clearInterval(timer);
+  }, [isEditing, noteId, aiSuggestions?.status]);
+
+  useEffect(() => {
+    if (aiSuggestions?.status !== 'pending') pollStartedAt.current = null;
+  }, [aiSuggestions?.status]);
 
   function markDirty() {
     setDirty(true);
@@ -83,6 +124,42 @@ export default function NoteEditor() {
     }
     navigate('/');
   }
+
+  async function handleAcceptAi() {
+    setAiBusy(true);
+    try {
+      const note = await acceptAiSuggestions(noteId, {
+        tags: aiSuggestions?.tags ?? [],
+        folder: aiSuggestions?.folder ?? '',
+      });
+      setAiSuggestions(note.aiSuggestions ?? null);
+      toast.success('Suggestions applied');
+    } catch (err) {
+      toast.error(getErrorMessage(err, 'Could not apply the suggestions'));
+    } finally {
+      setAiBusy(false);
+    }
+  }
+
+  async function handleDismissAi() {
+    setAiBusy(true);
+    try {
+      const note = await dismissAiSuggestions(noteId);
+      setAiSuggestions(note.aiSuggestions ?? null);
+    } catch (err) {
+      toast.error(getErrorMessage(err, 'Could not dismiss the suggestions'));
+    } finally {
+      setAiBusy(false);
+    }
+  }
+
+  const showAiPanel =
+    isEditing &&
+    aiSuggestions &&
+    (aiSuggestions.status === 'pending' ||
+      aiSuggestions.status === 'failed' ||
+      aiSuggestions.tags.length > 0 ||
+      Boolean(aiSuggestions.folder));
 
   if (loading) {
     return <FullPageLoader label="Loading note…" />;
@@ -137,6 +214,50 @@ export default function NoteEditor() {
           </button>
         </div>
       </form>
+
+      {showAiPanel && (
+        <section className="card ai-panel" aria-label="AI suggestions">
+          <div className="ai-panel-header">
+            <p className="eyebrow">AI suggestions</p>
+            {aiSuggestions.status === 'pending' && (
+              <span className="ai-analyzing" role="status">
+                Analyzing…
+              </span>
+            )}
+          </div>
+
+          {aiSuggestions.status === 'failed' && (
+            <p className="muted">No suggestions could be generated for this note.</p>
+          )}
+
+          {aiSuggestions.tags.length > 0 && (
+            <ul className="chip-list" aria-label="Suggested tags">
+              {aiSuggestions.tags.map((tag) => (
+                <li className="chip" key={tag}>
+                  {tag}
+                </li>
+              ))}
+            </ul>
+          )}
+
+          {aiSuggestions.folder && (
+            <p className="muted">
+              Suggested folder: <strong>{aiSuggestions.folder}</strong>
+            </p>
+          )}
+
+          {(aiSuggestions.tags.length > 0 || aiSuggestions.folder) && (
+            <div className="ai-actions">
+              <button type="button" onClick={handleAcceptAi} disabled={aiBusy}>
+                Accept suggestions
+              </button>
+              <button type="button" className="ghost" onClick={handleDismissAi} disabled={aiBusy}>
+                Dismiss
+              </button>
+            </div>
+          )}
+        </section>
+      )}
 
       <ConfirmDialog
         open={confirmDiscard}
