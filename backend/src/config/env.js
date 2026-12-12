@@ -37,11 +37,19 @@ const env = {
     secret: process.env.JWT_SECRET || 'dev-secret-change-me-please-32chars',
     expiresIn: process.env.JWT_EXPIRES_IN || '1h',
   },
+  // Reserved for upcoming AI features. Nothing reads the key yet; it is only
+  // exposed here so a later service can use it without touching config again.
+  ai: {
+    enabled: process.env.AI_ENABLED === 'true',
+    providerApiKey: process.env.AI_PROVIDER_API_KEY || '',
+  },
   bcryptRounds: readNumber(process.env.BCRYPT_ROUNDS, isTest ? 4 : 12),
 };
 
-if (isProduction && !process.env.JWT_SECRET) {
-  throw new Error('JWT_SECRET must be set in production');
+// A missing JWT_SECRET is only tolerable in development and test, where the
+// built-in fallback is used. Any other environment must supply its own secret.
+if (!process.env.JWT_SECRET && !['development', 'test'].includes(nodeEnv)) {
+  throw new Error('JWT_SECRET must be set unless NODE_ENV is development or test');
 }
 
 export default env;
