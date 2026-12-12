@@ -52,6 +52,19 @@ describe('notes search, filters, export and import', function () {
     expect(byShortToken.body.data.notes).to.have.length(1);
   });
 
+  it('rejects an unknown query parameter instead of returning unfiltered notes', async function () {
+    await createNote(owner.token, { title: 'Alpha roadmap' });
+
+    const response = await request(app)
+      .get('/api/notes?q=roadmap')
+      .set(authHeader(owner.token));
+
+    expect(response.status).to.equal(400);
+    expect(response.body.success).to.equal(false);
+    expect(response.body.error.code).to.equal('VALIDATION_ERROR');
+    expect(response.body.error.message).to.contain('"q" is not allowed');
+  });
+
   it('filters by created date range', async function () {
     const created = await createNote(owner.token, { title: 'Dated' });
     expect(created.status).to.equal(201);

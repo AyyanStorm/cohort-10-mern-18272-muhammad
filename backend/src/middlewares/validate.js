@@ -1,10 +1,21 @@
 import { AppError } from '../utils/AppError.js';
 
-export function validate(schema, source = 'body') {
+export function validate(schema, source = 'body', options = {}) {
+  // Query strings are a public contract: an unknown key (e.g. ?q= instead of
+  // ?search=) is a client bug and must fail loudly instead of silently
+  // returning unfiltered data. Bodies keep stripping unknown fields so older
+  // clients can keep sending extra metadata.
+  const defaults =
+    source === 'query'
+      ? { allowUnknown: false, stripUnknown: false }
+      : { allowUnknown: true, stripUnknown: true };
+  const { allowUnknown, stripUnknown } = { ...defaults, ...options };
+
   return function validationMiddleware(req, res, next) {
     const { error, value } = schema.validate(req[source], {
       abortEarly: false,
-      stripUnknown: true,
+      allowUnknown,
+      stripUnknown,
     });
 
     if (error) {
