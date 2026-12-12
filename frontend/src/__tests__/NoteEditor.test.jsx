@@ -1,14 +1,22 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 
 import { createNote, getNote, updateNote } from '../api/notes.js';
+import { acceptAiSuggestions, dismissAiSuggestions } from '../api/notes.js';
 import NoteEditor from '../pages/NoteEditor.jsx';
 
 jest.mock('../api/notes.js', () => ({
   createNote: jest.fn(),
   getNote: jest.fn(),
   updateNote: jest.fn(),
+  acceptAiSuggestions: jest.fn(),
+  dismissAiSuggestions: jest.fn(),
+}));
+
+jest.mock('react-hot-toast', () => ({
+  __esModule: true,
+  default: { success: jest.fn(), error: jest.fn() },
 }));
 
 jest.mock('../components/RichTextEditor.jsx', () => ({
@@ -91,5 +99,76 @@ describe('NoteEditor', () => {
     await user.click(screen.getByRole('button', { name: 'Cancel' }));
 
     expect(screen.getByRole('dialog', { name: 'Discard changes?' })).toBeInTheDocument();
+  });
+
+  describe('AI suggestions', () => {
+    const baseNote = {
+      id: 7,
+      title: 'Existing',
+      content: '<p>Body</p>',
+    };
+
+    it('renders suggested tags as chips', async () => {
+      getNote.mockResolvedValueOnce({
+        ...baseNote,
+        aiSuggestions: { title: 'Better title', tags: ['planning', 'design-team'], folder: 'Work', status: 'done' },
+      });
+
+      renderEditor('/notes/7');
+
+      expect(await screen.findByText('planning')).toBeInTheDocument();
+      expect(screen.getByText('design-team')).toBeInTheDocument();
+      expect(screen.getByText('Work')).toBeInTheDocument();
+    });
+
+    it('shows an analyzing indicator while the note is pending', async () => {
+      getNote.mockResolvedValue({
+        ...baseNote,
+        aiSuggestions: { title: '', tags: [], folder: '', status: 'pending' },
+      });
+
+      renderEditor('/notes/8');
+
+      expect(await screen.findByText('Analyzing…')).toBeInTheDocument();
+    });
+
+    it('accepts suggestions through the API', async () => {
+      const user = userEvent.setup();
+      getNote.mockResolvedValue({
+        ...baseNote,
+        aiSuggestions: { title: '', tags: ['planning'], folder: 'Work', status: 'done' },
+      });
+      acceptAiSuggestions.mockResolvedValue({
+        ...baseNote,
+        aiSuggestions: { title: '', tags: ['planning'], folder: 'Work', status: 'done' },
+      });
+
+      renderEditor('/notes/7');
+      await user.click(await screen.findByRole('button', { name: 'Accept suggestions' }));
+
+      expect(acceptAiSuggestions).toHaveBeenCalledWith(7, { tags: ['planning'], folder: 'Work' });
+    });
+
+    it('dismisses suggestions and hides the chips', async () => {
+      const user = userEvent.setup();
+      getNote.mockResolvedValue({
+        ...baseNote,
+        aiSuggestions: { title: '', tags: ['planning'], folder: '', status: 'done' },
+      });
+      dismissAiSuggestions.mockResolvedValue({
+        ...baseNote,
+        aiSuggestions: { title: '', tags: [], folder: '', status: 'disabled' },
+      });
+
+      renderEditor('/notes/7');
+      expect(await screen.findByText('planning')).toBeInTheDocument();
+
+      await user.click(screen.getByRole('button', { name: 'Dismiss' }));
+
+      await waitFor(() => {
+        expect(screen.queryByText('planning')).not.toBeInTheDocument();
+      });
+      expect(dismissAiSuggestions).toHaveBeenCalledWith(7);
+    });
   });
 });

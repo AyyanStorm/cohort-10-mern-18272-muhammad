@@ -1,8 +1,21 @@
 import { logger } from '../config/logger.js';
+import aiRepository, { toAiSuggestions } from '../repositories/aiRepository.js';
 import noteRepository from '../repositories/noteRepository.js';
+import { enqueueForNote } from './aiSuggestions.js';
 import { emitToUser } from '../sockets/emitter.js';
 import { AppError } from '../utils/AppError.js';
 import { sanitizeNoteContent, sanitizeTitle } from '../utils/sanitize.js';
+
+// AI enrichment must never break a save: a queueing failure is logged and the
+// note is returned as normal.
+async function queueSuggestions(noteId, userId) {
+  try {
+    await enqueueForNote(noteId, userId);
+  } catch (error) {
+    logger.error({ event: 'ai.enqueue_failed', noteId, userId, err: error }, 'could not queue ai job');
+  }
+}
+
 
 function ensureOwnership(note, userId) {
   if (!note) {
@@ -32,8 +45,13 @@ export const noteService = {
   },
 
   async get(userId, noteId) {
-    const note = await noteRepository.findById(noteId);
-    return ensureOwnership(note, userId);
+    const note = ensureOwnership(await noteRepository.findById(noteId), userId);
+    const aiRow = await aiRepository.findSuggestions(note.id);
+
+    return {
+      ...note,
+      aiSuggestions: aiRow ? toAiSuggestions(aiRow) : { title: '', tags: [], folder: '', status: 'disabled' },
+    };
   },
 
   async create(userId, { title, content }) {
@@ -45,6 +63,7 @@ export const noteService = {
 
     logger.info({ event: 'note.created', userId, noteId: note.id }, 'note created');
     emitToUser(userId, 'note:created', { note });
+    await queueSuggestions(note.id, userId);
     return note;
   },
 
@@ -59,9 +78,19 @@ export const noteService = {
       throw new AppError('No fields to update', 400, 'NO_FIELDS');
     }
 
+    // Stale suggestions belong to the old text; clear them when the body changes.
+    const contentChanged = patch.content !== undefined && patch.content !== existing.content;
+    if (contentChanged) {
+      patch.ai_title = null;
+      patch.ai_tags = null;
+      patch.ai_folder_suggestion = null;
+      patch.ai_status = 'disabled';
+    }
+
     const note = await noteRepository.updateForUser(existing.id, userId, patch);
     logger.info({ event: 'note.updated', userId, noteId: existing.id }, 'note updated');
     emitToUser(userId, 'note:updated', { note });
+    if (contentChanged) await queueSuggestions(note.id, userId);
     return note;
   },
 

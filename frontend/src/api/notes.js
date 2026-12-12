@@ -24,6 +24,16 @@ export async function deleteNote(id) {
   await apiClient.delete(`/notes/${id}`);
 }
 
+export async function acceptAiSuggestions(id, payload = {}) {
+  const response = await apiClient.post(`/notes/${id}/ai/accept`, payload);
+  return response.data.data.note;
+}
+
+export async function dismissAiSuggestions(id) {
+  const response = await apiClient.post(`/notes/${id}/ai/dismiss`);
+  return response.data.data.note;
+}
+
 export async function exportNotes() {
   const response = await apiClient.get('/notes/export', { responseType: 'blob' });
   const disposition = response.headers['content-disposition'] || '';

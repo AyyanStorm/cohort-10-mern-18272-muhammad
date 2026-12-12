@@ -6,6 +6,11 @@ export const userController = {
     const user = await userService.getProfile(req.user.id);
     res.json({ success: true, data: { user } });
   }),
+
+  updateMe: asyncHandler(async (req, res) => {
+    const user = await userService.updateProfile(req.user.id, req.body);
+    res.json({ success: true, data: { user } });
+  }),
 };
 
 export default userController;

@@ -103,7 +103,8 @@ is the intentional design.
 
 Backend: `PORT`, `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`,
 `DB_ALLOW_PUBLIC_KEY_RETRIEVAL`, `JWT_SECRET`, `JWT_EXPIRES_IN`,
-`BCRYPT_ROUNDS`, `CLIENT_URL`, `LOG_LEVEL`.
+`BCRYPT_ROUNDS`, `CLIENT_URL`, `LOG_LEVEL`, `AI_ENABLED`,
+`AI_PROVIDER_API_KEY`, `AI_API_BASE_URL`, `AI_MODEL`, `AI_TIMEOUT_MS`.
 Frontend: `VITE_API_URL`, `VITE_SOCKET_URL`.
 
 `DB_ALLOW_PUBLIC_KEY_RETRIEVAL` exists because MySQL 8.4 authenticates with
@@ -112,6 +113,32 @@ enabled. It defaults to on outside production and is set explicitly for the
 containerised backend, whose traffic stays on the private compose bridge.
 
 Never commit `.env` files; keep `.env.example` in sync.
+
+## AI suggestions
+
+When a note is created or its body changes, the API queues an `ai.tag` job
+(only if `AI_ENABLED=true` **and** the owner has "AI suggestions" switched on in
+Settings). A polling worker claims the job, converts the body to plain text, and
+asks an OpenAI-compatible endpoint for a JSON suggestion:
+
+```json
+{ "title": "…", "tags": ["lowercase", "hyphenated-ok"], "folder": "Work" }
+```
+
+Suggestions are stored on the note (`ai_title`, `ai_tags`,
+`ai_folder_suggestion`, `ai_status`) and never applied automatically. The editor
+shows them as chips; accepting copies the chosen tags into `note_tags` and the
+chosen folder into `folder_id`, creating the folder if needed. The user's own
+title, tags and folder are never overwritten.
+
+- `GET /api/notes/:id` → adds `aiSuggestions: { title, tags, folder, status }`
+- `POST /api/notes/:id/ai/accept` → `{ tags?: string[], folder?: string }`
+- `POST /api/notes/:id/ai/dismiss` → clears the suggestions
+- `PATCH /api/users/me` → `{ aiSuggestionsEnabled: boolean }`
+
+Invalid JSON from the provider is retried once, then the note is marked
+`failed`. Notes under 30 characters of plain text are skipped without a call.
+The API key is read from the environment on each call and is never logged.
 
 ## Security notes
 

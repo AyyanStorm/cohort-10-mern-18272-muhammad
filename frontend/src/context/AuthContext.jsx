@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 
 import { loginRequest, logoutRequest, signupRequest } from '../api/auth.js';
-import { fetchMe } from '../api/users.js';
+import { fetchMe, updateMe } from '../api/users.js';
 import { clearToken, getToken, setToken } from '../utils/storage.js';
 
 const AuthContext = createContext(null);
@@ -56,6 +56,12 @@ export function AuthProvider({ children }) {
     setUser(null);
   }, []);
 
+  const updatePreferences = useCallback(async (payload) => {
+    const updated = await updateMe(payload);
+    setUser(updated);
+    return updated;
+  }, []);
+
   const value = useMemo(
     () => ({
       user,
@@ -64,8 +70,9 @@ export function AuthProvider({ children }) {
       login,
       signup,
       logout,
+      updatePreferences,
     }),
-    [user, loading, login, signup, logout],
+    [user, loading, login, signup, logout, updatePreferences],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

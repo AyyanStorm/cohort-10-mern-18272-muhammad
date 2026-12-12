@@ -42,6 +42,9 @@ const env = {
   ai: {
     enabled: process.env.AI_ENABLED === 'true',
     providerApiKey: process.env.AI_PROVIDER_API_KEY || '',
+    apiBaseUrl: process.env.AI_API_BASE_URL || 'https://api.openai.com/v1',
+    model: process.env.AI_MODEL || 'gpt-4o-mini',
+    timeoutMs: readNumber(process.env.AI_TIMEOUT_MS, 15_000),
   },
   bcryptRounds: readNumber(process.env.BCRYPT_ROUNDS, isTest ? 4 : 12),
 };
