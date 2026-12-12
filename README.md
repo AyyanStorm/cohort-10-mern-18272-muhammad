@@ -74,7 +74,30 @@ quality gate (Phase 8).
 ## Environment variables
 
 Backend: `PORT`, `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`,
-`JWT_SECRET`, `JWT_EXPIRES_IN`, `BCRYPT_ROUNDS`, `CLIENT_URL`, `LOG_LEVEL`.
+`DB_ALLOW_PUBLIC_KEY_RETRIEVAL`, `JWT_SECRET`, `JWT_EXPIRES_IN`,
+`BCRYPT_ROUNDS`, `CLIENT_URL`, `LOG_LEVEL`.
 Frontend: `VITE_API_URL`, `VITE_SOCKET_URL`.
 
+`DB_ALLOW_PUBLIC_KEY_RETRIEVAL` exists because MySQL 8.4 authenticates with
+`caching_sha2_password`; mysql2 refuses the RSA key exchange unless it is
+enabled. It defaults to on outside production and is set explicitly for the
+containerised backend, whose traffic stays on the private compose bridge.
+
 Never commit `.env` files; keep `.env.example` in sync.
+
+## Security notes
+
+- **MySQL is bound to `127.0.0.1` only** in `docker-compose.yml`. Do not publish
+  `3306` on `0.0.0.0`: Docker's published ports bypass `ufw`, so an exposed
+  database is reachable from the internet regardless of firewall rules.
+- Rotate the MySQL root and application passwords, and keep them out of Git
+  (`.env` is ignored). Set a real `JWT_SECRET` in every deployed environment —
+  the backend refuses to start in production without one.
+- On 2026-12-11 this database was found with every table renamed `x_*` and a
+  ransom note (`RECOVER_YOUR_DATA_info`) left behind. The data was recovered by
+  renaming the tables back; no rows were lost. The exposure path was the
+  publicly published `3306` port with the compose default password, which is why
+  the port is now loopback-only and the passwords were rotated.
+- If you inherit a database in this state: dump it first, rename the tables back,
+  drop the note table, then rotate credentials and close the port.
+
