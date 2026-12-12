@@ -5,7 +5,7 @@ export async function migrateLatest() {
 }
 
 export async function truncateAll() {
-  const tables = ['revoked_tokens', 'notes', 'users'];
+  const tables = ['jobs', 'note_tags', 'notes', 'tags', 'folders', 'revoked_tokens', 'users'];
   await db.raw('SET FOREIGN_KEY_CHECKS = 0');
   for (const table of tables) {
     if (await db.schema.hasTable(table)) {

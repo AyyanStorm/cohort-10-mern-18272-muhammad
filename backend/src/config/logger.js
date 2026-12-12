@@ -11,6 +11,10 @@ const redactPaths = [
   '*.passwordHash',
   'token',
   '*.token',
+  'apiKey',
+  '*.apiKey',
+  'providerApiKey',
+  '*.providerApiKey',
 ];
 
 const usePrettyTransport = !env.isProduction && !env.isTest;

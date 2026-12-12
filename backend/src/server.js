@@ -4,6 +4,7 @@ import app from './app.js';
 import { closeDatabase, pingDatabase } from './config/db.js';
 import env from './config/env.js';
 import { logger } from './config/logger.js';
+import { startWorker, stopWorker } from './services/jobQueue.js';
 import { initSockets } from './sockets/index.js';
 
 const server = http.createServer(app);
@@ -15,6 +16,9 @@ async function shutdown(signal, exitCode = 0) {
   if (shuttingDown) return;
   shuttingDown = true;
   logger.info({ signal }, 'shutting down');
+
+  // Stop claiming jobs first so no new work starts while the pool is closing.
+  await stopWorker().catch((error) => logger.error({ err: error }, 'job worker stop failed'));
 
   io.close();
   server.close(async () => {
@@ -36,6 +40,7 @@ async function start() {
 
   server.listen(env.port, '0.0.0.0', () => {
     logger.info({ port: env.port, env: env.nodeEnv }, 'server listening');
+    startWorker();
   });
 }
 
