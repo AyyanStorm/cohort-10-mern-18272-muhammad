@@ -33,7 +33,7 @@ export default function Dashboard() {
     return params;
   }, [debouncedSearch, filters.sort, filters.from, filters.to]);
 
-  const { notes, loading, error, setNotes, reload } = useNotes(query);
+  const { notes, hasMore, loadingMore, loading, error, setNotes, reload, loadMore } = useNotes(query);
 
   const updateFilter = useCallback((key, value) => {
     setFilters((current) => ({ ...current, [key]: value }));
@@ -213,6 +213,14 @@ export default function Dashboard() {
             />
           ))}
         </div>
+
+        {hasMore && (
+          <div className="load-more">
+            <button type="button" className="ghost" onClick={loadMore} disabled={loading || loadingMore}>
+              {loadingMore ? 'Loading more…' : 'Load more notes'}
+            </button>
+          </div>
+        )}
       </section>
 
       <ConfirmDialog

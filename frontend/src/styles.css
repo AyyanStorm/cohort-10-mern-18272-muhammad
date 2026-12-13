@@ -498,6 +498,16 @@ select:focus {
   gap: var(--space-3);
 }
 
+.load-more {
+  display: flex;
+  justify-content: center;
+  margin-top: var(--space-4);
+}
+
+.load-more button {
+  min-width: 200px;
+}
+
 @media (min-width: 560px) {
   .notes-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -545,6 +555,15 @@ select:focus {
 
 .note-card__body:hover {
   background: transparent;
+}
+
+/* The base `button` rules paint the accent colour; the card body must stay
+   transparent on hover/active so only the border reacts. */
+button.note-card__body,
+button.note-card__body:hover:not(:disabled),
+button.note-card__body:active:not(:disabled) {
+  background: transparent;
+  color: inherit;
 }
 
 .note-card h3 {
