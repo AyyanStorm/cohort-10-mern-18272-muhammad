@@ -121,6 +121,29 @@ describe('NoteEditor', () => {
       expect(screen.getByText('Work')).toBeInTheDocument();
     });
 
+    it('shows a suggested title even when there are no tags or folder', async () => {
+      getNote.mockResolvedValueOnce({
+        ...baseNote,
+        aiSuggestions: { title: 'Quarterly planning notes', tags: [], folder: '', status: 'done' },
+      });
+
+      renderEditor('/notes/7');
+
+      expect(await screen.findByText('Quarterly planning notes')).toBeInTheDocument();
+      expect(screen.getByText(/Suggested title:/)).toBeInTheDocument();
+    });
+
+    it('explains when a note is too short to analyse', async () => {
+      getNote.mockResolvedValueOnce({
+        ...baseNote,
+        aiSuggestions: { title: '', tags: [], folder: '', status: 'done' },
+      });
+
+      renderEditor('/notes/7');
+
+      expect(await screen.findByText(/under 30 characters/)).toBeInTheDocument();
+    });
+
     it('shows an analyzing indicator while the note is pending', async () => {
       getNote.mockResolvedValue({
         ...baseNote,
