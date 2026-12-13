@@ -9,7 +9,7 @@ const JSON_INSTRUCTION = `You label notes for a personal notes app.
 Reply with ONLY a JSON object, no prose and no code fences:
 {"title": string, "tags": string[], "folder": string}
 Rules:
-- "title": a clearer version of the note title, max 80 characters.
+- "title": a short descriptive title that summarises what the note is about, based on its whole body — never a copy of the first sentence or opening words. Max 50 characters.
 - "tags": 0-5 short lowercase labels; single words or hyphenated (e.g. "meeting-notes").
 - "folder": a folder name max 50 characters, or "" when nothing fits.
 - Never invent facts that are not in the note.`;

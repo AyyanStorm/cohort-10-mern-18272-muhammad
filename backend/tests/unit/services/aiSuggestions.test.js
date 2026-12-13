@@ -45,6 +45,26 @@ describe('ai suggestions', function () {
   });
 
   describe('handleAiTagJob', function () {
+    it('shortens an over-long title to 50 characters at a word boundary', async function () {
+      const { noteId } = await seed();
+      sinon.stub(llmClient, 'suggestTags').resolves(
+        JSON.stringify({
+          title:
+            'Quarterly planning notes for the design team covering hiring, roadmap, budget and more',
+          tags: ['planning'],
+          folder: 'Work',
+        }),
+      );
+
+      const result = await handleAiTagJob({ noteId });
+
+      expect(result.status).to.equal('done');
+      const row = await db('notes').where({ id: noteId }).first();
+      expect(row.ai_title.length).to.be.at.most(50);
+      expect(row.ai_title).to.not.match(/[\s,;:.-]$/);
+      expect(row.ai_title.startsWith('Quarterly planning notes')).to.equal(true);
+    });
+
     it('stores valid suggestions and marks the note done', async function () {
       const { noteId } = await seed();
       sinon.stub(llmClient, 'suggestTags').resolves(

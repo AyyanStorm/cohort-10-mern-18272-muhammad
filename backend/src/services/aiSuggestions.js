@@ -10,7 +10,23 @@ import llmClient from './llmClient.js';
 export const AI_JOB_TYPE = 'ai.tag';
 export const MIN_PLAIN_TEXT_CHARS = 30;
 export const MAX_PROMPT_CHARS = 4_000;
+export const MAX_TITLE_CHARS = 50;
 const MAX_LLM_ATTEMPTS = 2; // first try + one retry
+
+// Models overshoot the length limit; shorten at a word boundary instead of
+// burning the retry (and failing the note) over a few trailing characters.
+function clampTitle(raw) {
+  if (typeof raw !== 'string') return raw;
+  const title = raw.trim();
+  if (title.length <= MAX_TITLE_CHARS) return title;
+
+  const cut = title.slice(0, MAX_TITLE_CHARS + 1);
+  const lastSpace = cut.lastIndexOf(' ');
+  const shortened =
+    lastSpace > 20 ? cut.slice(0, lastSpace) : title.slice(0, MAX_TITLE_CHARS);
+
+  return shortened.replace(/[\s,;:.\-–—]+$/, '').trim();
+}
 
 function parseModelJson(raw) {
   if (typeof raw !== 'string') return null;
@@ -77,6 +93,8 @@ export async function handleAiTagJob(payload = {}) {
       if (!parsed) {
         throw new Error('model did not return JSON');
       }
+
+      parsed.title = clampTitle(parsed.title);
 
       const { error, value } = aiSuggestionSchema.validate(parsed, { abortEarly: false });
       if (error) {
