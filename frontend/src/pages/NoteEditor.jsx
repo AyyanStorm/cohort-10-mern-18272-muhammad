@@ -91,10 +91,19 @@ export default function NoteEditor() {
     setDirty(true);
   }
 
+  // Explicit, user-initiated adoption of the suggestion: the AI never writes into
+  // the title field by itself, the user presses this button and then saves.
+  function applySuggestedTitle() {
+    if (!aiSuggestions?.title) return;
+    setTitle(aiSuggestions.title);
+    markDirty();
+  }
+
   async function handleSave(event) {
     event.preventDefault();
-    if (!title.trim()) {
-      setError('A title is required');
+    const hasContent = content.replace(/<[^>]*>/g, '').trim().length > 0;
+    if (!title.trim() && !hasContent) {
+      setError('Add a title or some content before saving');
       return;
     }
 
@@ -199,7 +208,6 @@ export default function NoteEditor() {
             setTitle(event.target.value);
             markDirty();
           }}
-          required
         />
 
         <label>Content</label>
@@ -245,7 +253,10 @@ export default function NoteEditor() {
 
           {aiSuggestions.title && (
             <p className="ai-suggested-title">
-              Suggested title: <strong>{aiSuggestions.title}</strong>
+              Suggested title: <strong>{aiSuggestions.title}</strong>{' '}
+              <button type="button" className="btn btn-ghost" onClick={applySuggestedTitle}>
+                Use this title
+              </button>
             </p>
           )}
 
