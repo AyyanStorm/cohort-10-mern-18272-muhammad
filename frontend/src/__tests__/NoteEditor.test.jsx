@@ -81,14 +81,49 @@ describe('NoteEditor', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Note not found');
   });
 
-  it('validates that a title is present', async () => {
+  it('requires a title or some content', async () => {
     const user = userEvent.setup();
 
     renderEditor('/notes/new');
     await user.click(screen.getByRole('button', { name: 'Save note' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('A title is required');
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Add a title or some content before saving',
+    );
     expect(createNote).not.toHaveBeenCalled();
+  });
+
+  it('saves a note that only has content, so it can be analysed for a title', async () => {
+    createNote.mockResolvedValue({ id: 11, title: '', content: '<p>Pasted body</p>' });
+    const user = userEvent.setup();
+
+    renderEditor('/notes/new');
+    await user.type(screen.getByLabelText('Note content'), '<p>Pasted body</p>');
+    await user.click(screen.getByRole('button', { name: 'Save note' }));
+
+    expect(createNote).toHaveBeenCalledWith({ title: '', content: '<p>Pasted body</p>' });
+    expect(await screen.findByText('Dashboard page')).toBeInTheDocument();
+  });
+
+  it('copies the suggested title into the title field on request', async () => {
+    getNote.mockResolvedValueOnce({
+      id: 7,
+      title: '',
+      content: '<p>Body</p>',
+      created_at: '2026-01-01T00:00:00.000Z',
+      updated_at: '2026-01-01T00:00:00.000Z',
+      aiSuggestions: { title: 'Quarterly planning notes', tags: [], folder: '', status: 'done' },
+    });
+    const user = userEvent.setup();
+
+    renderEditor('/notes/7');
+    await screen.findByText('Quarterly planning notes');
+
+    expect(screen.getByLabelText('Title')).toHaveValue('');
+
+    await user.click(screen.getByRole('button', { name: 'Use this title' }));
+
+    expect(screen.getByLabelText('Title')).toHaveValue('Quarterly planning notes');
   });
 
   it('asks before discarding unsaved changes', async () => {

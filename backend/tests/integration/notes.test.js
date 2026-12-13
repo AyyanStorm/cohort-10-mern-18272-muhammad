@@ -40,6 +40,21 @@ describe('notes API', function () {
     expect(response.body.data.note.user_id).to.equal(owner.user.id);
   });
 
+  it('accepts a note that only has content, so a title can be suggested', async function () {
+    const response = await createNote(owner.token, { content: '<p>Body without a title</p>' });
+
+    expect(response.status).to.equal(201);
+    expect(response.body.data.note.title).to.equal('');
+    expect(response.body.data.note.content).to.equal('<p>Body without a title</p>');
+  });
+
+  it('rejects a note with neither a title nor content', async function () {
+    const response = await createNote(owner.token, {});
+
+    expect(response.status).to.equal(400);
+    expect(response.body.error.message).to.match(/title or some content/i);
+  });
+
   it('lists only the current user\'s notes', async function () {
     await createNote(owner.token, { title: 'Owner note' });
     await createNote(stranger.token, { title: 'Stranger note' });

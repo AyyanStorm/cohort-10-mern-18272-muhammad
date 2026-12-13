@@ -1,12 +1,25 @@
 import Joi from 'joi';
 
-const title = Joi.string().trim().min(1).max(255);
+// A note may be saved before it has a title: people paste content first, and the
+// AI title suggestion only exists after the first save. At least one of
+// title/content must be non-empty so we never store a completely blank note.
+const title = Joi.string().trim().max(255).allow('');
 const content = Joi.string().allow('', null).max(200_000);
 
+function requireSomething(value, helpers) {
+  const hasTitle = (value.title ?? '').trim() !== '';
+  const hasContent = (value.content ?? '').trim() !== '';
+  if (!hasTitle && !hasContent) {
+    return helpers.message('A note needs a title or some content');
+  }
+  return value;
+}
+
 export const createNoteSchema = Joi.object({
-  title: title.required(),
+  title: title.default(''),
   content: content.default(''),
-});
+}).custom(requireSomething);
+
 
 export const updateNoteSchema = Joi.object({
   title,
@@ -25,7 +38,7 @@ export const listNotesQuerySchema = Joi.object({
 export const importPayloadSchema = Joi.array()
   .items(
     Joi.object({
-      title: title.required(),
+      title: title.default(''),
       content: content.default(''),
       // Files exported by this app carry id/created_at/updated_at; accept and ignore them.
     }).unknown(true),

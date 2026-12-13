@@ -2,6 +2,7 @@ import { formatDate, htmlToText } from '../utils/format.js';
 
 export default function NoteCard({ note, onOpen, onDelete }) {
   const preview = htmlToText(note.content).slice(0, 140);
+  const displayTitle = note.title?.trim() || 'Untitled note';
 
   return (
     <article className="note-card">
@@ -9,16 +10,16 @@ export default function NoteCard({ note, onOpen, onDelete }) {
         type="button"
         className="note-card__body"
         onClick={() => onOpen(note.id)}
-        aria-label={`Open ${note.title}`}
+        aria-label={`Open ${displayTitle}`}
       >
-        <h3>{note.title}</h3>
+        <h3>{displayTitle}</h3>
         <p className="note-card__preview">{preview || 'No content yet'}</p>
         <time dateTime={note.updated_at}>{formatDate(note.updated_at)}</time>
       </button>
       <button
         type="button"
         className="icon-button"
-        aria-label={`Delete ${note.title}`}
+        aria-label={`Delete ${displayTitle}`}
         onClick={() => onDelete(note)}
       >
         Delete
