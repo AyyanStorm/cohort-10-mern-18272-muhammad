@@ -5,7 +5,7 @@ const tagPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 // Shape we demand back from the model. Anything else is treated as invalid
 // output and triggers exactly one retry before the note is marked failed.
 export const aiSuggestionSchema = Joi.object({
-  title: Joi.string().trim().max(80).required(),
+  title: Joi.string().trim().max(50).required(),
   tags: Joi.array()
     .items(Joi.string().trim().lowercase().max(30).pattern(tagPattern).messages({
       'string.pattern.base': 'tags must be lowercase single words or hyphenated',
