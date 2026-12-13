@@ -158,8 +158,15 @@ export default function NoteEditor() {
     aiSuggestions &&
     (aiSuggestions.status === 'pending' ||
       aiSuggestions.status === 'failed' ||
+      aiSuggestions.status === 'done' ||
+      Boolean(aiSuggestions.title) ||
       aiSuggestions.tags.length > 0 ||
       Boolean(aiSuggestions.folder));
+
+  const aiHasSuggestions =
+    Boolean(aiSuggestions?.title) ||
+    (aiSuggestions?.tags?.length ?? 0) > 0 ||
+    Boolean(aiSuggestions?.folder);
 
   if (loading) {
     return <FullPageLoader label="Loading note…" />;
@@ -228,6 +235,18 @@ export default function NoteEditor() {
 
           {aiSuggestions.status === 'failed' && (
             <p className="muted">No suggestions could be generated for this note.</p>
+          )}
+
+          {aiSuggestions.status === 'done' && !aiHasSuggestions && (
+            <p className="muted">
+              Nothing to suggest yet — notes under 30 characters are skipped.
+            </p>
+          )}
+
+          {aiSuggestions.title && (
+            <p className="ai-suggested-title">
+              Suggested title: <strong>{aiSuggestions.title}</strong>
+            </p>
           )}
 
           {aiSuggestions.tags.length > 0 && (
