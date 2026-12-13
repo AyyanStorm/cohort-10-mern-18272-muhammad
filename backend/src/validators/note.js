@@ -18,12 +18,15 @@ function requireSomething(value, helpers) {
 export const createNoteSchema = Joi.object({
   title: title.default(''),
   content: content.default(''),
+  folder: Joi.string().trim().max(100).allow('').default(''),
 }).custom(requireSomething);
+
 
 
 export const updateNoteSchema = Joi.object({
   title,
   content,
+  folder: Joi.string().trim().max(100).allow(''),
 }).min(1);
 
 export const listNotesQuerySchema = Joi.object({

@@ -13,6 +13,11 @@ export default function NoteCard({ note, onOpen, onDelete }) {
         aria-label={`Open ${displayTitle}`}
       >
         <h3>{displayTitle}</h3>
+        {note.folder && (
+          <span className="chip chip--folder" aria-label={`Folder ${note.folder}`}>
+            {note.folder}
+          </span>
+        )}
         <p className="note-card__preview">{preview || 'No content yet'}</p>
         <time dateTime={note.updated_at}>{formatDate(note.updated_at)}</time>
       </button>

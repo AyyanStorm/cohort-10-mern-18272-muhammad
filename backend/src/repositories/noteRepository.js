@@ -1,6 +1,14 @@
 import { db } from '../config/db.js';
 
-const COLUMNS = ['id', 'user_id', 'title', 'content', 'created_at', 'updated_at'];
+const COLUMNS = [
+  'id',
+  'user_id',
+  'title',
+  'content',
+  'folder_id',
+  'created_at',
+  'updated_at',
+];
 
 const SORTS = {
   newest: ['created_at', 'desc'],
@@ -24,35 +32,68 @@ function applyFilters(query, { search, from, to }) {
   return query;
 }
 
+// Folder names are resolved with a second batched lookup rather than a join, so
+// the search and date filters above stay unambiguous.
+async function attachFolderNames(rows) {
+  if (rows.length === 0) return rows;
+
+  const folderIds = [...new Set(rows.map((row) => row.folder_id).filter(Boolean))];
+  if (folderIds.length === 0) {
+    return rows.map((row) => ({ ...row, folder: null }));
+  }
+
+  const folders = await db('folders').select('id', 'name').whereIn('id', folderIds);
+  const names = new Map(folders.map((folder) => [folder.id, folder.name]));
+
+  return rows.map((row) => ({
+    ...row,
+    folder: row.folder_id ? names.get(row.folder_id) ?? null : null,
+  }));
+}
+
 export const noteRepository = {
-  async create({ userId, title, content }) {
-    const [id] = await db('notes').insert({ user_id: userId, title, content });
+  async create({ userId, title, content, folderId = null }) {
+    const [id] = await db('notes').insert({
+      user_id: userId,
+      title,
+      content,
+      folder_id: folderId,
+    });
     return this.findByIdForUser(id, userId);
   },
 
   async insertMany(userId, notes) {
     if (notes.length === 0) return [];
 
-    return db.transaction(async (trx) => {
-      const ids = [];
+    const ids = await db.transaction(async (trx) => {
+      const inserted = [];
       for (const note of notes) {
         const [id] = await trx('notes').insert({
           user_id: userId,
           title: note.title,
           content: note.content,
         });
-        ids.push(id);
+        inserted.push(id);
       }
-      return trx('notes').select(COLUMNS).whereIn('id', ids).orderBy('id', 'asc');
+      return inserted;
     });
+
+    const rows = await db('notes').select(COLUMNS).whereIn('id', ids).orderBy('id', 'asc');
+    return attachFolderNames(rows);
   },
 
   async findById(id) {
-    return db('notes').select(COLUMNS).where({ id }).first();
+    const row = await db('notes').select(COLUMNS).where({ id }).first();
+    if (!row) return row;
+    const [withFolder] = await attachFolderNames([row]);
+    return withFolder;
   },
 
   async findByIdForUser(id, userId) {
-    return db('notes').select(COLUMNS).where({ id, user_id: userId }).first();
+    const row = await db('notes').select(COLUMNS).where({ id, user_id: userId }).first();
+    if (!row) return row;
+    const [withFolder] = await attachFolderNames([row]);
+    return withFolder;
   },
 
   async listForUser(userId, filters) {
@@ -69,11 +110,15 @@ export const noteRepository = {
       .limit(limit)
       .offset((page - 1) * limit);
 
-    return { rows, total: Number(total) };
+    return { rows: await attachFolderNames(rows), total: Number(total) };
   },
 
   async allForUser(userId) {
-    return db('notes').select(COLUMNS).where('user_id', userId).orderBy('created_at', 'asc');
+    const rows = await db('notes')
+      .select(COLUMNS)
+      .where('user_id', userId)
+      .orderBy('created_at', 'asc');
+    return attachFolderNames(rows);
   },
 
   async updateForUser(id, userId, patch) {

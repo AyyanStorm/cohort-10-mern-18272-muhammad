@@ -25,6 +25,7 @@ export default function NoteEditor() {
   const isEditing = Boolean(id);
 
   const [title, setTitle] = useState('');
+  const [folder, setFolder] = useState('');
   const [content, setContent] = useState('');
   const [loading, setLoading] = useState(isEditing);
   const [saving, setSaving] = useState(false);
@@ -44,6 +45,7 @@ export default function NoteEditor() {
       .then((note) => {
         if (!active) return;
         setTitle(note.title);
+        setFolder(note.folder || '');
         setContent(note.content || '');
         setAiSuggestions(note.aiSuggestions ?? null);
         setError('');
@@ -112,9 +114,9 @@ export default function NoteEditor() {
     setError('');
     try {
       if (isEditing) {
-        await updateNote(noteId, { title: title.trim(), content });
+        await updateNote(noteId, { title: title.trim(), content, folder: folder.trim() });
       } else {
-        await createNote({ title: title.trim(), content });
+        await createNote({ title: title.trim(), content, folder: folder.trim() });
       }
       toast.success('Note saved');
       navigate('/', { replace: true });
@@ -217,6 +219,21 @@ export default function NoteEditor() {
           placeholder="Note title"
           onChange={(event) => {
             setTitle(event.target.value);
+            markDirty();
+          }}
+        />
+
+        <label htmlFor="note-folder">
+          Folder <span className="muted">(optional)</span>
+        </label>
+        <input
+          id="note-folder"
+          name="folder"
+          value={folder}
+          maxLength={100}
+          placeholder="No folder"
+          onChange={(event) => {
+            setFolder(event.target.value);
             markDirty();
           }}
         />

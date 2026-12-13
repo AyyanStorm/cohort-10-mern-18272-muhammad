@@ -55,6 +55,30 @@ describe('notes API', function () {
     expect(response.body.error.message).to.match(/title or some content/i);
   });
 
+  it('stores, returns and clears a folder', async function () {
+    const created = await createNote(owner.token, {
+      title: 'Filed note',
+      content: '<p>body</p>',
+      folder: 'Operating Systems',
+    });
+
+    expect(created.status).to.equal(201);
+    expect(created.body.data.note.folder).to.equal('Operating Systems');
+    expect(created.body.data.note.folder_id).to.be.a('number');
+
+    const listed = await request(app).get('/api/notes').set(authHeader(owner.token));
+    expect(listed.body.data.notes[0].folder).to.equal('Operating Systems');
+
+    const cleared = await request(app)
+      .put(`/api/notes/${created.body.data.note.id}`)
+      .set(authHeader(owner.token))
+      .send({ folder: '' });
+
+    expect(cleared.status).to.equal(200);
+    expect(cleared.body.data.note.folder).to.equal(null);
+    expect(cleared.body.data.note.folder_id).to.equal(null);
+  });
+
   it('lists only the current user\'s notes', async function () {
     await createNote(owner.token, { title: 'Owner note' });
     await createNote(stranger.token, { title: 'Stranger note' });

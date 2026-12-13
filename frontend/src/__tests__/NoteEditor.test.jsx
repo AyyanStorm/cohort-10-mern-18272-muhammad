@@ -57,7 +57,7 @@ describe('NoteEditor', () => {
     await user.type(screen.getByLabelText('Note content'), '<p>Hello</p>');
     await user.click(screen.getByRole('button', { name: 'Save note' }));
 
-    expect(createNote).toHaveBeenCalledWith({ title: 'Fresh', content: '<p>Hello</p>' });
+    expect(createNote).toHaveBeenCalledWith({ title: 'Fresh', content: '<p>Hello</p>', folder: '' });
     expect(await screen.findByText('Dashboard page')).toBeInTheDocument();
   });
 
@@ -74,7 +74,11 @@ describe('NoteEditor', () => {
     await user.type(titleInput, 'Renamed');
     await user.click(screen.getByRole('button', { name: 'Save note' }));
 
-    expect(updateNote).toHaveBeenCalledWith(7, { title: 'Renamed', content: '<p>Body</p>' });
+    expect(updateNote).toHaveBeenCalledWith(7, {
+      title: 'Renamed',
+      content: '<p>Body</p>',
+      folder: '',
+    });
     expect(await screen.findByText('Dashboard page')).toBeInTheDocument();
   });
 
@@ -106,7 +110,11 @@ describe('NoteEditor', () => {
     await user.type(screen.getByLabelText('Note content'), '<p>Pasted body</p>');
     await user.click(screen.getByRole('button', { name: 'Save note' }));
 
-    expect(createNote).toHaveBeenCalledWith({ title: '', content: '<p>Pasted body</p>' });
+    expect(createNote).toHaveBeenCalledWith({
+      title: '',
+      content: '<p>Pasted body</p>',
+      folder: '',
+    });
     expect(await screen.findByText('Dashboard page')).toBeInTheDocument();
   });
 

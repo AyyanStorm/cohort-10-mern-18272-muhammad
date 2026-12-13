@@ -54,11 +54,15 @@ export const noteService = {
     };
   },
 
-  async create(userId, { title, content }) {
+  async create(userId, { title, content, folder }) {
+    const folderName = typeof folder === 'string' ? folder.trim() : '';
+    const folderId = folderName ? await aiRepository.ensureFolder(userId, folderName) : null;
+
     const note = await noteRepository.create({
       userId,
       title: sanitizeTitle(title),
       content: sanitizeNoteContent(content),
+      folderId,
     });
 
     logger.info({ event: 'note.created', userId, noteId: note.id }, 'note created');
@@ -73,6 +77,10 @@ export const noteService = {
     const patch = {};
     if (payload.title !== undefined) patch.title = sanitizeTitle(payload.title);
     if (payload.content !== undefined) patch.content = sanitizeNoteContent(payload.content);
+    if (payload.folder !== undefined) {
+      const folderName = typeof payload.folder === 'string' ? payload.folder.trim() : '';
+      patch.folder_id = folderName ? await aiRepository.ensureFolder(userId, folderName) : null;
+    }
 
     if (Object.keys(patch).length === 0) {
       throw new AppError('No fields to update', 400, 'NO_FIELDS');
