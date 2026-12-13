@@ -13,8 +13,10 @@ RUN npm run build
 
 FROM nginx:1.29-alpine AS runtime
 
+ARG BUILD_REF=dev
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /app/dist /usr/share/nginx/html
+RUN echo "${BUILD_REF} $(date -u +%Y-%m-%dT%H:%M:%SZ)" > /usr/share/nginx/html/version.txt
 
 EXPOSE 80
 
