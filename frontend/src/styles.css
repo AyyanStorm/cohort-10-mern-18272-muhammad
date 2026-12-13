@@ -534,6 +534,14 @@ a:hover {
   font-size: 0.85rem;
 }
 
+.chip--folder {
+  display: inline-block;
+  margin: 0.15rem 0 0.35rem;
+  background: #ecfdf5;
+  color: #065f46;
+  font-size: 0.75rem;
+}
+
 .ai-actions {
   display: flex;
   flex-wrap: wrap;
