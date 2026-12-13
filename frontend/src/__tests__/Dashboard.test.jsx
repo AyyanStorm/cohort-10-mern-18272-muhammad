@@ -114,4 +114,29 @@ describe('Dashboard', () => {
 
     expect(await screen.findByText('Editor page')).toBeInTheDocument();
   });
+
+  it('loads the next page from the Load more button', async () => {
+    listNotes
+      .mockResolvedValueOnce({
+        notes: [NOTE],
+        hasMore: true,
+        pagination: { page: 1, limit: 20, total: 2, pages: 2, hasMore: true },
+      })
+      .mockResolvedValueOnce({
+        notes: [{ ...NOTE, id: 2, title: 'Beta follow-up' }],
+        hasMore: false,
+        pagination: { page: 2, limit: 20, total: 2, pages: 2, hasMore: false },
+      });
+    const user = userEvent.setup();
+
+    renderDashboard();
+    await screen.findByText('Alpha plan');
+
+    await user.click(screen.getByRole('button', { name: 'Load more notes' }));
+
+    expect(await screen.findByText('Beta follow-up')).toBeInTheDocument();
+    expect(screen.getByText('Alpha plan')).toBeInTheDocument();
+    expect(listNotes).toHaveBeenLastCalledWith({ sort: 'newest', page: 2 });
+    expect(screen.queryByRole('button', { name: 'Load more notes' })).not.toBeInTheDocument();
+  });
 });

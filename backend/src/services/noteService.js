@@ -38,9 +38,17 @@ export const noteService = {
       limit,
     });
 
+    const pages = Math.max(1, Math.ceil(total / limit));
+    const hasMore = page < pages;
+
     return {
       notes: rows,
-      pagination: { page, limit, total, pages: Math.max(1, Math.ceil(total / limit)) },
+      // `total` and `hasMore` are also mirrored at the top level so a client can
+      // page without reading the pagination block. Every existing field keeps
+      // its old name and meaning.
+      total,
+      hasMore,
+      pagination: { page, limit, total, pages, hasMore },
     };
   },
 

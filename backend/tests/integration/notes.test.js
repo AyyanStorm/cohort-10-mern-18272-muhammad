@@ -178,8 +178,18 @@ describe('notes API', function () {
       .set(authHeader(owner.token));
 
     expect(first.body.data.notes).to.have.length(2);
-    expect(first.body.data.pagination).to.deep.equal({ page: 1, limit: 2, total: 3, pages: 2 });
+    expect(first.body.data.pagination).to.deep.equal({
+      page: 1,
+      limit: 2,
+      total: 3,
+      pages: 2,
+      hasMore: true,
+    });
+    expect(first.body.data.total).to.equal(3);
+    expect(first.body.data.hasMore).to.equal(true);
     expect(second.body.data.notes).to.have.length(1);
+    expect(second.body.data.pagination.hasMore).to.equal(false);
+    expect(second.body.data.hasMore).to.equal(false);
   });
 
   it('searches titles and content', async function () {

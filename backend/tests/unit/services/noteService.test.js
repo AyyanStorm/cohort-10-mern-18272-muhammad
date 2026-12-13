@@ -27,7 +27,15 @@ describe('noteService', function () {
     const result = await noteService.list(1, { page: '2', limit: '20' });
 
     expect(result.notes).to.have.length(1);
-    expect(result.pagination).to.deep.equal({ page: 2, limit: 20, total: 41, pages: 3 });
+    expect(result.pagination).to.deep.equal({
+      page: 2,
+      limit: 20,
+      total: 41,
+      pages: 3,
+      hasMore: true,
+    });
+    expect(result.total).to.equal(41);
+    expect(result.hasMore).to.equal(true);
   });
 
   it('clamps the page size to the maximum', async function () {
