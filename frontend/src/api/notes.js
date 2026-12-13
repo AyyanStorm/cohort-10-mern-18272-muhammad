@@ -34,6 +34,11 @@ export async function dismissAiSuggestions(id) {
   return response.data.data.note;
 }
 
+export async function refreshAiSuggestions(id) {
+  const response = await apiClient.post(`/notes/${id}/ai/refresh`);
+  return response.data.data;
+}
+
 export async function exportNotes() {
   const response = await apiClient.get('/notes/export', { responseType: 'blob' });
   const disposition = response.headers['content-disposition'] || '';

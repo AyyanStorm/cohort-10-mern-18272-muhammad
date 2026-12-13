@@ -20,5 +20,6 @@ router.put('/:id', validateIdParam, validate(updateNoteSchema), noteController.u
 router.delete('/:id', validateIdParam, noteController.remove);
 router.post('/:id/ai/accept', validateIdParam, validate(aiAcceptSchema), noteController.acceptAi);
 router.post('/:id/ai/dismiss', validateIdParam, noteController.dismissAi);
+router.post('/:id/ai/refresh', validateIdParam, noteController.refreshAi);
 
 export default router;

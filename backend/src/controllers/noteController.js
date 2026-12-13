@@ -44,6 +44,14 @@ export const noteController = {
     res.json({ success: true, data: { note } });
   }),
 
+  refreshAi: asyncHandler(async (req, res) => {
+    const { queued, note } = await aiSuggestions.refreshSuggestions(
+      req.user.id,
+      parseId(req.params.id),
+    );
+    res.json({ success: true, data: { note, queued } });
+  }),
+
   exportNotes: asyncHandler(async (req, res) => {
     const data = await noteService.exportNotes(req.user.id);
     const stamp = new Date().toISOString().slice(0, 10);

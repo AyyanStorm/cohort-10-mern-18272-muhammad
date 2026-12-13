@@ -173,10 +173,26 @@ export async function dismissSuggestions(userId, noteId) {
   return shapeNote(updated);
 }
 
+/**
+ * Re-run the analysis on demand — used by the "Suggest again" button after a
+ * note has been dismissed, failed, or produced nothing. Returns the note plus
+ * whether a job was actually queued (false when AI is off globally or for
+ * this user, so the UI can explain it instead of spinning forever).
+ */
+export async function refreshSuggestions(userId, noteId) {
+  const note = await loadOwnedNote(noteId, userId);
+
+  const queued = await enqueueForNote(noteId, userId);
+  const updated = (await aiRepository.findNoteById(noteId)) ?? note;
+
+  return { queued, note: shapeNote(updated) };
+}
+
 export default {
   enqueueForNote,
   handleAiTagJob,
   registerAiHandler,
   acceptSuggestions,
   dismissSuggestions,
+  refreshSuggestions,
 };
