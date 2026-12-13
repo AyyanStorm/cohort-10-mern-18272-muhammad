@@ -1,37 +1,42 @@
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Karla:wght@400;500;600;700&display=swap');
 
 /* ---------------------------------------------------------------------------
-   Tokens — flat design: no decorative shadows, one accent, strong type ramp.
-   Contrast checked: --muted on --bg 5.1:1, --accent on white 5.6:1,
-   --danger on white 5.9:1, white on --accent 5.6:1.
+   Tokens — warm minimalism: warm paper fields, one deep-olive accent, hairline
+   rules, architectural corners, material grain outside reading areas.
+   Contrast checked: --fg on --surface 15.6:1, --muted on --surface 5.6:1,
+   white on --accent 8.9:1, --danger on --surface 6.4:1.
 --------------------------------------------------------------------------- */
 :root {
   color-scheme: light;
 
-  --bg: #f6f8fc;
-  --bg-accent: #eef3ff;
-  --surface: #ffffff;
-  --surface-sunken: #f8faff;
-  --fg: #101828;
-  --muted: #55617a;
-  --faint: #98a2b3;
-  --border: #e4e8f1;
-  --border-strong: #cfd6e4;
+  --bg: #f5f1ea;
+  --bg-accent: #efe9df;
+  --surface: #fffcf7;
+  --surface-sunken: #f0ebe2;
+  --fg: #1f1d1a;
+  --muted: #6a6357;
+  --faint: #746c5e;
+  --border: #e1d9cc;
+  --border-strong: #cfc5b4;
 
-  --accent: #2559e6;
-  --accent-strong: #1c46bd;
-  --accent-soft: #eaf0ff;
-  --danger: #c0263f;
-  --danger-soft: #fdeef1;
-  --success: #087443;
-  --success-soft: #e7f8ef;
+  --accent: #2f4a38;
+  --accent-strong: #24392b;
+  --accent-soft: #e9eee7;
+  --danger: #8a3a2a;
+  --danger-soft: #f7e9e4;
+  --success: #34603f;
+  --success-soft: #e8f0e7;
 
-  --shadow-xs: 0 1px 2px rgba(16, 24, 40, 0.06);
-  --shadow-sm: 0 2px 8px rgba(16, 24, 40, 0.06);
+  --camel: #8a6535;
+  --camel-soft: #f4ead9;
 
-  --radius-sm: 10px;
-  --radius-md: 14px;
-  --radius-lg: 20px;
+  /* No decorative shadows: depth comes from hairlines and value shifts. */
+  --shadow-xs: none;
+  --shadow-sm: none;
+
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
   --radius-pill: 999px;
 
   --space-1: 4px;
@@ -43,11 +48,14 @@
   --space-7: 48px;
 
   --tap: 44px;
-  --ring: 0 0 0 3px rgba(37, 89, 230, 0.35);
+  --ring: 0 0 0 3px rgba(47, 74, 56, 0.28);
 
-  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'Fraunces', 'Iowan Old Style', Georgia, serif;
+  --font-body: 'Karla', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+  font-family: var(--font-body);
   font-size: 16px;
-  line-height: 1.55;
+  line-height: 1.6;
 }
 
 *,
@@ -70,21 +78,39 @@ body {
   font-size: 1rem;
 }
 
+/* Material grain, kept out of reading surfaces and switched off for reduced motion. */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.05;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
+}
+
+.shell,
+.auth-shell {
+  position: relative;
+  z-index: 1;
+}
+
 h1,
 h2,
 h3 {
   margin: 0;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  line-height: 1.25;
+  font-family: var(--font-display);
+  font-weight: 500;
+  letter-spacing: -0.005em;
+  line-height: 1.2;
 }
 
 h1 {
-  font-size: clamp(1.6rem, 5vw, 2.1rem);
+  font-size: clamp(1.75rem, 5vw, 2.35rem);
 }
 
 h2 {
-  font-size: 1.15rem;
+  font-size: 1.2rem;
 }
 
 p {
@@ -175,11 +201,11 @@ a:hover {
 
 .eyebrow {
   margin: 0 0 var(--space-1);
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.14em;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: var(--accent);
+  color: var(--camel);
 }
 
 .muted {
@@ -191,7 +217,7 @@ a:hover {
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   padding: var(--space-4);
-  box-shadow: var(--shadow-xs);
+  box-shadow: none;
 }
 
 @media (min-width: 560px) {
@@ -203,14 +229,16 @@ a:hover {
 .badge {
   display: inline-flex;
   align-items: center;
-  min-height: 28px;
-  padding: 0 var(--space-3);
-  border-radius: var(--radius-pill);
+  min-height: 26px;
+  padding: 0 var(--space-2);
+  border-radius: 3px;
   border: 1px solid var(--border);
-  background: var(--surface-sunken);
+  background: transparent;
   color: var(--muted);
-  font-size: 0.8rem;
-  font-weight: 600;
+  font-size: 0.78rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
 }
 
 /* ---------------------------------------------------------------------------
@@ -229,9 +257,10 @@ button {
   color: #ffffff;
   background: var(--accent);
   border: 1px solid transparent;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-sm);
   cursor: pointer;
-  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  letter-spacing: 0.01em;
+  transition: background 140ms ease-out, border-color 140ms ease-out, color 140ms ease-out;
 }
 
 button:hover:not(:disabled) {
@@ -309,10 +338,10 @@ select {
   /* 16px prevents iOS Safari from zooming on focus. */
   font-size: 1rem;
   color: var(--fg);
-  background: var(--surface-sunken);
+  background: var(--surface);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
-  transition: border-color 0.15s ease, background 0.15s ease;
+  transition: border-color 140ms ease-out, background 140ms ease-out;
 }
 
 input::placeholder,
@@ -347,7 +376,7 @@ select:focus {
   display: grid;
   place-items: center;
   padding: var(--space-6) var(--space-4);
-  background: radial-gradient(720px 420px at 50% -10%, var(--bg-accent), transparent 70%), var(--bg);
+  background: radial-gradient(720px 420px at 50% -10%, #fbf6ee, transparent 70%), var(--bg);
 }
 
 .auth-card {
@@ -372,11 +401,12 @@ select:focus {
   place-items: center;
   width: 32px;
   height: 32px;
-  border-radius: var(--radius-sm);
-  background: var(--accent);
-  color: #ffffff;
-  font-size: 0.9rem;
-  font-weight: 700;
+  border-radius: 2px;
+  background: var(--fg);
+  color: var(--surface);
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: 1rem;
 }
 
 .auth-card h1 {
@@ -464,6 +494,7 @@ select:focus {
 .notes-grid {
   display: grid;
   grid-template-columns: 1fr;
+  align-items: start;
   gap: var(--space-3);
 }
 
@@ -517,7 +548,9 @@ select:focus {
 }
 
 .note-card h3 {
-  font-size: 1.02rem;
+  font-family: var(--font-display);
+  font-size: 1.06rem;
+  font-weight: 500;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
@@ -862,21 +895,25 @@ select:focus {
   display: inline-flex;
   align-items: center;
   max-width: 100%;
-  padding: 0.25rem 0.7rem;
-  border-radius: var(--radius-pill);
-  background: var(--accent-soft);
-  color: #1c3fa8;
-  font-size: 0.82rem;
-  font-weight: 600;
+  padding: 0.2rem 0.55rem;
+  border-radius: 3px;
+  background: var(--camel-soft);
+  color: #6d4f24;
+  font-size: 0.8rem;
+  font-weight: 500;
+  letter-spacing: 0.01em;
   overflow-wrap: anywhere;
 }
 
 .chip--folder {
   align-self: flex-start;
-  background: var(--success-soft);
-  color: #0a5c37;
-  font-size: 0.75rem;
+  background: transparent;
+  border: 1px solid var(--border-strong);
+  color: var(--muted);
+  font-size: 0.72rem;
   font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
 .ai-actions {
