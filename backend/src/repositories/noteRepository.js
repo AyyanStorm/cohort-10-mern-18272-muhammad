@@ -1,4 +1,5 @@
 import { db } from '../config/db.js';
+import { buildBooleanSearch } from '../utils/searchQuery.js';
 
 const COLUMNS = [
   'id',
@@ -19,13 +20,12 @@ const SORTS = {
 
 function applyFilters(query, { search, from, to }) {
   if (search) {
-    const like = `%${search}%`;
-    query.andWhere((builder) => {
-      builder
-        .whereRaw('MATCH(title, content) AGAINST (? IN BOOLEAN MODE)', [search])
-        .orWhere('title', 'like', like)
-        .orWhere('content', 'like', like);
-    });
+    // The ngram full-text index handles partial words; no LIKE fallback is
+    // needed, and skipping it keeps every search on an index instead of a scan.
+    const booleanQuery = buildBooleanSearch(search);
+    if (booleanQuery) {
+      query.whereRaw('MATCH(title, content) AGAINST (? IN BOOLEAN MODE)', [booleanQuery]);
+    }
   }
   if (from) query.andWhere('created_at', '>=', from);
   if (to) query.andWhere('created_at', '<=', to);
