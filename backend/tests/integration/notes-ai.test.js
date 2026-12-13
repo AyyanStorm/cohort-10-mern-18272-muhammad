@@ -58,6 +58,27 @@ describe('notes AI endpoints', function () {
     expect(response.status).to.equal(403);
   });
 
+  it('refuses refresh from a different user with 403', async function () {
+    const response = await request(app)
+      .post(`/api/notes/${noteId}/ai/refresh`)
+      .set(authHeader(stranger.token));
+
+    expect(response.status).to.equal(403);
+    expect(response.body.error.code).to.equal('NOTE_FORBIDDEN');
+  });
+
+  it('lets the owner refresh suggestions, reporting whether a job was queued', async function () {
+    // AI_ENABLED is false in the test environment, so nothing is queued — the
+    // endpoint must still answer 200 and say so instead of failing silently.
+    const response = await request(app)
+      .post(`/api/notes/${noteId}/ai/refresh`)
+      .set(authHeader(owner.token));
+
+    expect(response.status).to.equal(200);
+    expect(response.body.data.queued).to.equal(false);
+    expect(response.body.data.note.aiSuggestions.status).to.equal('disabled');
+  });
+
   it('accepts suggestions for the owner', async function () {
     await db('notes').where({ id: noteId }).update({
       ai_status: 'done',

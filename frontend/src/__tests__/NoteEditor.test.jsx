@@ -3,7 +3,11 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 
 import { createNote, getNote, updateNote } from '../api/notes.js';
-import { acceptAiSuggestions, dismissAiSuggestions } from '../api/notes.js';
+import {
+  acceptAiSuggestions,
+  dismissAiSuggestions,
+  refreshAiSuggestions,
+} from '../api/notes.js';
 import NoteEditor from '../pages/NoteEditor.jsx';
 
 jest.mock('../api/notes.js', () => ({
@@ -12,6 +16,7 @@ jest.mock('../api/notes.js', () => ({
   updateNote: jest.fn(),
   acceptAiSuggestions: jest.fn(),
   dismissAiSuggestions: jest.fn(),
+  refreshAiSuggestions: jest.fn(),
 }));
 
 jest.mock('react-hot-toast', () => ({
@@ -227,6 +232,31 @@ describe('NoteEditor', () => {
         expect(screen.queryByText('planning')).not.toBeInTheDocument();
       });
       expect(dismissAiSuggestions).toHaveBeenCalledWith(7);
+      // The panel stays available so the analysis can be requested again.
+      expect(screen.getByRole('button', { name: 'Generate suggestions' })).toBeInTheDocument();
+    });
+
+    it('re-runs the analysis from the panel', async () => {
+      const user = userEvent.setup();
+      getNote.mockResolvedValue({
+        ...baseNote,
+        aiSuggestions: { title: '', tags: [], folder: '', status: 'disabled' },
+      });
+      refreshAiSuggestions.mockResolvedValue({
+        queued: true,
+        note: {
+          ...baseNote,
+          aiSuggestions: { title: '', tags: [], folder: '', status: 'pending' },
+        },
+      });
+
+      renderEditor('/notes/7');
+      await user.click(
+        await screen.findByRole('button', { name: 'Generate suggestions' }),
+      );
+
+      expect(refreshAiSuggestions).toHaveBeenCalledWith(7);
+      expect(await screen.findByText('Analyzing…')).toBeInTheDocument();
     });
   });
 });

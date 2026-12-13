@@ -7,6 +7,7 @@ import {
   createNote,
   dismissAiSuggestions,
   getNote,
+  refreshAiSuggestions,
   updateNote,
 } from '../api/notes.js';
 import ConfirmDialog from '../components/ConfirmDialog.jsx';
@@ -162,15 +163,25 @@ export default function NoteEditor() {
     }
   }
 
-  const showAiPanel =
-    isEditing &&
-    aiSuggestions &&
-    (aiSuggestions.status === 'pending' ||
-      aiSuggestions.status === 'failed' ||
-      aiSuggestions.status === 'done' ||
-      Boolean(aiSuggestions.title) ||
-      aiSuggestions.tags.length > 0 ||
-      Boolean(aiSuggestions.folder));
+  // Re-run the analysis on demand: the only way back after a dismiss, a failure,
+  // or a note that was too short the first time.
+  async function handleRefreshAi() {
+    setAiBusy(true);
+    try {
+      const { note, queued } = await refreshAiSuggestions(noteId);
+      setAiSuggestions(note.aiSuggestions ?? null);
+      if (!queued) {
+        toast.error('AI suggestions are turned off — enable them in your profile');
+      }
+    } catch (err) {
+      toast.error(getErrorMessage(err, 'Could not request suggestions'));
+    } finally {
+      setAiBusy(false);
+    }
+  }
+
+  const aiStatus = aiSuggestions?.status ?? 'disabled';
+  const showAiPanel = isEditing;
 
   const aiHasSuggestions =
     Boolean(aiSuggestions?.title) ||
@@ -234,24 +245,31 @@ export default function NoteEditor() {
         <section className="card ai-panel" aria-label="AI suggestions">
           <div className="ai-panel-header">
             <p className="eyebrow">AI suggestions</p>
-            {aiSuggestions.status === 'pending' && (
+            {aiStatus === 'pending' && (
               <span className="ai-analyzing" role="status">
                 Analyzing…
               </span>
             )}
           </div>
 
-          {aiSuggestions.status === 'failed' && (
+          {aiStatus === 'disabled' && (
+            <p className="muted">
+              No suggestions yet for this note. Generate them once it has more than 30
+              characters of text.
+            </p>
+          )}
+
+          {aiStatus === 'failed' && (
             <p className="muted">No suggestions could be generated for this note.</p>
           )}
 
-          {aiSuggestions.status === 'done' && !aiHasSuggestions && (
+          {aiStatus === 'done' && !aiHasSuggestions && (
             <p className="muted">
               Nothing to suggest yet — notes under 30 characters are skipped.
             </p>
           )}
 
-          {aiSuggestions.title && (
+          {aiSuggestions?.title && (
             <p className="ai-suggested-title">
               Suggested title: <strong>{aiSuggestions.title}</strong>{' '}
               <button type="button" className="btn btn-ghost" onClick={applySuggestedTitle}>
@@ -260,7 +278,7 @@ export default function NoteEditor() {
             </p>
           )}
 
-          {aiSuggestions.tags.length > 0 && (
+          {aiSuggestions?.tags?.length > 0 && (
             <ul className="chip-list" aria-label="Suggested tags">
               {aiSuggestions.tags.map((tag) => (
                 <li className="chip" key={tag}>
@@ -270,19 +288,36 @@ export default function NoteEditor() {
             </ul>
           )}
 
-          {aiSuggestions.folder && (
+          {aiSuggestions?.folder && (
             <p className="muted">
               Suggested folder: <strong>{aiSuggestions.folder}</strong>
             </p>
           )}
 
-          {(aiSuggestions.tags.length > 0 || aiSuggestions.folder) && (
+          {aiStatus !== 'pending' && (
             <div className="ai-actions">
-              <button type="button" onClick={handleAcceptAi} disabled={aiBusy}>
-                Accept suggestions
-              </button>
-              <button type="button" className="ghost" onClick={handleDismissAi} disabled={aiBusy}>
-                Dismiss
+              {(aiSuggestions?.tags?.length > 0 || aiSuggestions?.folder) && (
+                <button type="button" onClick={handleAcceptAi} disabled={aiBusy}>
+                  Accept suggestions
+                </button>
+              )}
+              {aiHasSuggestions && (
+                <button
+                  type="button"
+                  className="ghost"
+                  onClick={handleDismissAi}
+                  disabled={aiBusy}
+                >
+                  Dismiss
+                </button>
+              )}
+              <button
+                type="button"
+                className="ghost"
+                onClick={handleRefreshAi}
+                disabled={aiBusy}
+              >
+                {aiHasSuggestions ? 'Suggest again' : 'Generate suggestions'}
               </button>
             </div>
           )}
