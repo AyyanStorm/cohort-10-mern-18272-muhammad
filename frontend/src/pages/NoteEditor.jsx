@@ -248,7 +248,7 @@ export default function NoteEditor() {
           }}
         />
 
-        <div className="editor-actions">
+        <div className="editor-actions editor-actions--sticky">
           <button type="submit" disabled={saving}>
             {saving ? 'Saving…' : 'Save note'}
           </button>

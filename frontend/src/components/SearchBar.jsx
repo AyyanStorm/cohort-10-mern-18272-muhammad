@@ -1,3 +1,5 @@
+import { useState } from 'react';
+
 export default function SearchBar({
   search,
   onSearchChange,
@@ -8,6 +10,18 @@ export default function SearchBar({
   to,
   onToChange,
 }) {
+  const [filtersOpen, setFiltersOpen] = useState(false);
+
+  const activeFilters = [sort !== 'newest', Boolean(from), Boolean(to)].filter(Boolean).length;
+  const hasFilters = Boolean(search) || activeFilters > 0;
+
+  function clearFilters() {
+    onSearchChange('');
+    onSortChange('newest');
+    onFromChange('');
+    onToChange('');
+  }
+
   return (
     <div className="search-bar">
       <div className="search-bar__search">
@@ -21,7 +35,22 @@ export default function SearchBar({
         />
       </div>
 
-      <div className="search-bar__filters">
+      <button
+        type="button"
+        className="ghost search-bar__toggle"
+        onClick={() => setFiltersOpen((open) => !open)}
+        aria-expanded={filtersOpen}
+        aria-controls="notes-filters"
+      >
+        Filters
+        {activeFilters > 0 && <span className="search-bar__count">{activeFilters}</span>}
+      </button>
+
+      <div
+        id="notes-filters"
+        className="search-bar__filters"
+        data-open={filtersOpen ? 'true' : 'false'}
+      >
         <div>
           <label htmlFor="notes-sort">Sort</label>
           <select
@@ -56,6 +85,12 @@ export default function SearchBar({
           />
         </div>
       </div>
+
+      {hasFilters && (
+        <button type="button" className="ghost search-bar__clear" onClick={clearFilters}>
+          Clear search and filters
+        </button>
+      )}
     </div>
   );
 }

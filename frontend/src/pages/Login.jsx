@@ -41,6 +41,12 @@ export default function Login() {
   return (
     <main className="auth-shell">
       <section className="card auth-card">
+        <p className="brand">
+          <span className="brand__mark" aria-hidden="true">
+            N
+          </span>
+          Notes
+        </p>
         <h1>Welcome back</h1>
         <p className="muted">Log in to your private notes.</p>
 
