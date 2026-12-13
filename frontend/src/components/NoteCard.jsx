@@ -13,17 +13,15 @@ export default function NoteCard({ note, onOpen, onDelete }) {
         aria-label={`Open ${displayTitle}`}
       >
         <h3>{displayTitle}</h3>
-        {note.folder && (
-          <span className="chip chip--folder" aria-label={`Folder ${note.folder}`}>
-            {note.folder}
-          </span>
-        )}
         <p className="note-card__preview">{preview || 'No content yet'}</p>
-        <time dateTime={note.updated_at}>{formatDate(note.updated_at)}</time>
+        <span className="note-card__meta">
+          <time dateTime={note.updated_at}>{formatDate(note.updated_at)}</time>
+          {note.folder && <span className="chip chip--folder">{note.folder}</span>}
+        </span>
       </button>
       <button
         type="button"
-        className="icon-button"
+        className="note-card__delete"
         aria-label={`Delete ${displayTitle}`}
         onClick={() => onDelete(note)}
       >

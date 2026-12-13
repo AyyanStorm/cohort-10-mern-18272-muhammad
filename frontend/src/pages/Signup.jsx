@@ -54,6 +54,12 @@ export default function Signup() {
   return (
     <main className="auth-shell">
       <section className="card auth-card">
+        <p className="brand">
+          <span className="brand__mark" aria-hidden="true">
+            N
+          </span>
+          Notes
+        </p>
         <h1>Create account</h1>
         <p className="muted">Your notes stay private to you.</p>
 

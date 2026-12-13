@@ -160,8 +160,8 @@ export default function Dashboard() {
         />
 
         <div className="list-panel__header">
-          <h2>{countLabel}</h2>
-          <div className="header-actions">
+          <h2 className="badge">{countLabel}</h2>
+          <div className="list-panel__tools">
             <button type="button" className="ghost" onClick={handleExport}>
               Export
             </button>
