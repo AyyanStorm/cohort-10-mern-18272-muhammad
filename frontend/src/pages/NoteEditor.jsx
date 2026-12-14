@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
 import { useNavigate, useParams } from 'react-router-dom';
 
@@ -22,6 +22,10 @@ const AI_POLL_TIMEOUT_MS = 60_000;
 const AUTOSAVE_DELAY_MS = 2_000;
 const TAG_MAX_LENGTH = 50;
 
+function formatSavedAt(date) {
+  return date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+}
+
 export default function NoteEditor() {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -33,8 +37,11 @@ export default function NoteEditor() {
   const [content, setContent] = useState('');
   const [loading, setLoading] = useState(isEditing);
   const [saving, setSaving] = useState(false);
+  const [saveStatus, setSaveStatus] = useState('idle');
+  const [savedAt, setSavedAt] = useState(null);
   const [error, setError] = useState('');
-  const [dirty, setDirty] = useState(false);
+  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
+  const metaDirty = useRef(false);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [aiSuggestions, setAiSuggestions] = useState(null);
   const [aiBusy, setAiBusy] = useState(false);
@@ -47,6 +54,12 @@ export default function NoteEditor() {
   // What the backend currently has, so the autosave can tell real edits from the
   // initial load and from a save it has already completed.
   const savedContent = useRef(null);
+  // Latest body, readable from callbacks that outlive the render that made them.
+  const contentRef = useRef('');
+  // Content that failed to save: blocks the debounce from silently re-firing;
+  // the retry button clears it.
+  const failedContent = useRef(null);
+  const retryKind = useRef('content');
 
   useEffect(() => {
     if (!isEditing) return undefined;
@@ -59,7 +72,10 @@ export default function NoteEditor() {
         setTitle(note.title);
         setFolder(note.folder || '');
         setContent(note.content || '');
+        contentRef.current = note.content || '';
         savedContent.current = note.content || '';
+        metaDirty.current = false;
+        setHasUnsavedChanges(false);
         setAiSuggestions(note.aiSuggestions ?? null);
         setTags(note.tags ?? []);
         setError('');
@@ -122,32 +138,77 @@ export default function NoteEditor() {
     if (aiSuggestions?.status !== 'pending') pollStartedAt.current = null;
   }, [aiSuggestions?.status]);
 
+  const saveContent = useCallback(
+    async (pending) => {
+      setSaving(true);
+      setSaveStatus('saving');
+      setError('');
+      try {
+        await updateNote(noteId, { content: pending });
+        savedContent.current = pending;
+        failedContent.current = null;
+        setSavedAt(new Date());
+        setSaveStatus('saved');
+        // Only clean if nothing newer arrived while the request was in flight and
+        // no title/folder edit is still waiting for the Save button.
+        if (contentRef.current === pending && !metaDirty.current) {
+          setHasUnsavedChanges(false);
+        }
+      } catch {
+        // The status line carries the failure and the Retry action; the raw
+        // network/server message is not shown to the user.
+        failedContent.current = pending;
+        retryKind.current = 'content';
+        setSaveStatus('error');
+      } finally {
+        setSaving(false);
+      }
+    },
+    [noteId],
+  );
+
   // Debounced content save: one request per pause, never one per keystroke, and
   // never while a save is already in flight. Only the body is sent, so a slow
   // autosave can never overwrite a newer title or folder.
   useEffect(() => {
     if (!isEditing || loading || saving) return undefined;
     if (savedContent.current === null || content === savedContent.current) return undefined;
+    // After a failure the debounce must not loop on its own; the retry button
+    // (or a fresh edit) starts the next attempt.
+    if (failedContent.current === content) return undefined;
 
     const pending = content;
-    const timer = setTimeout(async () => {
-      setSaving(true);
-      setError('');
-      try {
-        await updateNote(noteId, { content: pending });
-        savedContent.current = pending;
-      } catch (err) {
-        setError(getErrorMessage(err, 'Could not autosave the note'));
-      } finally {
-        setSaving(false);
-      }
-    }, AUTOSAVE_DELAY_MS);
+    const timer = setTimeout(() => saveContent(pending), AUTOSAVE_DELAY_MS);
 
     return () => clearTimeout(timer);
-  }, [content, isEditing, loading, saving, noteId]);
+  }, [content, isEditing, loading, saving, noteId, saveContent]);
+
+  function handleRetrySave() {
+    if (retryKind.current === 'full') {
+      persistFull();
+      return;
+    }
+    const pending = contentRef.current;
+    failedContent.current = null;
+    if (pending !== savedContent.current) saveContent(pending);
+  }
+
+  // Warn before the tab closes when edits have not reached the server yet.
+  useEffect(() => {
+    if (!hasUnsavedChanges) return undefined;
+
+    function handleBeforeUnload(event) {
+      event.preventDefault();
+      event.returnValue = '';
+      return '';
+    }
+
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, [hasUnsavedChanges]);
 
   function markDirty() {
-    setDirty(true);
+    setHasUnsavedChanges(true);
   }
 
   // Explicit, user-initiated adoption of the suggestion: the AI never writes into
@@ -155,11 +216,11 @@ export default function NoteEditor() {
   function applySuggestedTitle() {
     if (!aiSuggestions?.title) return;
     setTitle(aiSuggestions.title);
+    metaDirty.current = true;
     markDirty();
   }
 
-  async function handleSave(event) {
-    event.preventDefault();
+  async function persistFull() {
     const hasContent = content.replace(/<[^>]*>/g, '').trim().length > 0;
     if (!title.trim() && !hasContent) {
       setError('Add a title or some content before saving');
@@ -167,6 +228,8 @@ export default function NoteEditor() {
     }
 
     setSaving(true);
+    setSaveStatus('saving');
+    retryKind.current = 'full';
     setError('');
     try {
       if (isEditing) {
@@ -175,15 +238,27 @@ export default function NoteEditor() {
         await createNote({ title: title.trim(), content, folder: folder.trim() });
       }
       savedContent.current = content;
+      failedContent.current = null;
+      metaDirty.current = false;
+      setHasUnsavedChanges(false);
+      setSavedAt(new Date());
+      setSaveStatus('saved');
       toast.success('Note saved');
       navigate('/', { replace: true });
     } catch (err) {
+      failedContent.current = contentRef.current;
+      setSaveStatus('error');
       const message = getErrorMessage(err, 'Could not save the note');
       setError(message);
       toast.error(message);
     } finally {
       setSaving(false);
     }
+  }
+
+  function handleSave(event) {
+    event.preventDefault();
+    persistFull();
   }
 
   async function handleAddTag() {
@@ -232,7 +307,7 @@ export default function NoteEditor() {
   }
 
   function handleCancel() {
-    if (dirty) {
+    if (hasUnsavedChanges) {
       setConfirmDiscard(true);
       return;
     }
@@ -305,6 +380,30 @@ export default function NoteEditor() {
         </div>
       </header>
 
+      {saveStatus !== 'idle' && (
+        <div
+          className="save-status"
+          data-state={saveStatus}
+          role="status"
+          data-testid="save-status"
+        >
+          {saveStatus === 'saving' && <span>Saving…</span>}
+          {saveStatus === 'saved' && savedAt && (
+            <span>
+              Saved at <time dateTime={savedAt.toISOString()}>{formatSavedAt(savedAt)}</time>
+            </span>
+          )}
+          {saveStatus === 'error' && (
+            <>
+              <span>Couldn&apos;t save — retry</span>
+              <button type="button" className="ghost save-status__retry" onClick={handleRetrySave}>
+                Retry
+              </button>
+            </>
+          )}
+        </div>
+      )}
+
       {error && (
         <p className="alert" role="alert">
           {error}
@@ -321,6 +420,7 @@ export default function NoteEditor() {
           placeholder="Note title"
           onChange={(event) => {
             setTitle(event.target.value);
+            metaDirty.current = true;
             markDirty();
           }}
         />
@@ -336,6 +436,7 @@ export default function NoteEditor() {
           placeholder="No folder"
           onChange={(event) => {
             setFolder(event.target.value);
+            metaDirty.current = true;
             markDirty();
           }}
         />
@@ -403,6 +504,7 @@ export default function NoteEditor() {
           key={id || 'new'}
           initialContent={content}
           onChange={(html) => {
+            contentRef.current = html;
             setContent(html);
             markDirty();
           }}
