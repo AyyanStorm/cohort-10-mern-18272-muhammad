@@ -41,16 +41,18 @@ describe('AuthContext', () => {
     jest.clearAllMocks();
   });
 
-  it('finishes loading with no user when no token is stored', async () => {
+  it('asks the API who the session belongs to on boot', async () => {
+    fetchMe.mockRejectedValue(new Error('401'));
+
     renderAuth();
 
     await waitFor(() => expect(screen.getByTestId('loading')).toHaveTextContent('false'));
     expect(screen.getByTestId('user')).toHaveTextContent('none');
-    expect(fetchMe).not.toHaveBeenCalled();
+    // There is no local token to check any more, so the cookie is the only way.
+    expect(fetchMe).toHaveBeenCalledTimes(1);
   });
 
-  it('restores the session from a stored token', async () => {
-    window.localStorage.setItem('notes.token', 'stored-token');
+  it('restores the session from the cookie', async () => {
     fetchMe.mockResolvedValue({ id: 1, email: 'ada@example.com' });
 
     renderAuth();
@@ -58,8 +60,7 @@ describe('AuthContext', () => {
     await waitFor(() => expect(screen.getByTestId('user')).toHaveTextContent('ada@example.com'));
   });
 
-  it('clears an invalid stored token', async () => {
-    window.localStorage.setItem('notes.token', 'stale-token');
+  it('stays logged out when the cookie is invalid', async () => {
     fetchMe.mockRejectedValue(new Error('401'));
 
     renderAuth();
@@ -69,7 +70,7 @@ describe('AuthContext', () => {
     expect(window.localStorage.getItem('notes.token')).toBeNull();
   });
 
-  it('stores the token and user on login', async () => {
+  it('sets the user on login without storing a token', async () => {
     loginRequest.mockResolvedValue({ token: 'fresh-token', user: { id: 2, email: 'new@example.com' } });
     const user = userEvent.setup();
     renderAuth();
@@ -77,12 +78,11 @@ describe('AuthContext', () => {
     await user.click(screen.getByRole('button', { name: 'login' }));
 
     await waitFor(() => expect(screen.getByTestId('user')).toHaveTextContent('new@example.com'));
-    expect(window.localStorage.getItem('notes.token')).toBe('fresh-token');
+    expect(window.localStorage.getItem('notes.token')).toBeNull();
   });
 
-  it('logs in after signup', async () => {
+  it('logs in directly after signup, without a second login call', async () => {
     signupRequest.mockResolvedValue({ user: { id: 3, email: 'sign@example.com' } });
-    loginRequest.mockResolvedValue({ token: 'token-3', user: { id: 3, email: 'sign@example.com' } });
 
     render(
       <AuthProvider>
@@ -94,14 +94,10 @@ describe('AuthContext', () => {
     await user.click(screen.getByRole('button', { name: 'signup' }));
 
     await waitFor(() => expect(signupRequest).toHaveBeenCalled());
-    expect(loginRequest).toHaveBeenCalledWith({
-      email: 'sign@example.com',
-      password: 'password123',
-    });
+    expect(loginRequest).not.toHaveBeenCalled();
   });
 
   it('logs out locally even when the API call fails', async () => {
-    window.localStorage.setItem('notes.token', 'stored-token');
     fetchMe.mockResolvedValue({ id: 4, email: 'bye@example.com' });
     logoutRequest.mockRejectedValue(new Error('500'));
 
@@ -112,7 +108,6 @@ describe('AuthContext', () => {
     await user.click(screen.getByRole('button', { name: 'logout' }));
 
     await waitFor(() => expect(screen.getByTestId('user')).toHaveTextContent('none'));
-    expect(window.localStorage.getItem('notes.token')).toBeNull();
   });
 });
 

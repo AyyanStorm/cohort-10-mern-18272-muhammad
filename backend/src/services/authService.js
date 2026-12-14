@@ -25,8 +25,11 @@ export const authService = {
     const passwordHash = await hashPassword(password);
     const user = await userRepository.create({ name, email, passwordHash });
 
-    logger.info({ event: 'auth.signup', userId: user.id }, 'user signed up');
-    return { user: toPublicUser(user) };
+    // Signing up logs the user in: the same token/cookie flow as login, so the
+    // client never has to send a second request with the password it just typed.
+    const { token, jti } = signAccessToken(user);
+    logger.info({ event: 'auth.signup', userId: user.id, jti }, 'user signed up');
+    return { user: toPublicUser(user), token };
   },
 
   async login({ email, password }) {

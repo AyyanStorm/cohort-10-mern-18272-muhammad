@@ -1,9 +1,4 @@
-const mockInstance = {
-  interceptors: {
-    request: { use: jest.fn() },
-    response: { use: jest.fn() },
-  },
-};
+const mockInstance = {};
 
 jest.mock('axios', () => ({ create: jest.fn(() => mockInstance) }));
 
@@ -11,48 +6,23 @@ describe('apiClient', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     jest.resetModules();
-    window.localStorage.clear();
   });
 
-  it('adds the bearer token to outgoing requests', async () => {
-    window.localStorage.setItem('notes.token', 'abc123');
+  it('sends the auth cookie with every request', async () => {
     await import('../api/client.js');
 
-    const requestHandler = mockInstance.interceptors.request.use.mock.calls[0][0];
-    const config = requestHandler({ headers: {} });
-    expect(config.headers.Authorization).toBe('Bearer abc123');
+    const { create } = jest.requireMock('axios');
+    const config = create.mock.calls[0][0];
+    expect(config.withCredentials).toBe(true);
+    expect(config.headers).not.toHaveProperty('Authorization');
   });
 
-  it('leaves requests alone without a token', async () => {
+  it('never reads or writes a token in browser storage', async () => {
+    window.localStorage.setItem('notes.token', 'stale');
     await import('../api/client.js');
 
-    const requestHandler = mockInstance.interceptors.request.use.mock.calls[0][0];
-    const config = requestHandler({ headers: {} });
-    expect(config.headers.Authorization).toBeUndefined();
-  });
-
-  it('clears the token and redirects on 401 responses', async () => {
-    window.localStorage.setItem('notes.token', 'abc123');
-    await import('../api/client.js');
-
-    const responseError = mockInstance.interceptors.response.use.mock.calls[0][1];
-    await expect(responseError({ response: { status: 401 } })).rejects.toBeTruthy();
-    expect(window.localStorage.getItem('notes.token')).toBeNull();
-  });
-
-  it('passes other errors through untouched', async () => {
-    await import('../api/client.js');
-
-    const responseError = mockInstance.interceptors.response.use.mock.calls[0][1];
-    const error = { response: { status: 500 } };
-    await expect(responseError(error)).rejects.toBe(error);
-  });
-
-  it('keeps a successful response intact', async () => {
-    await import('../api/client.js');
-
-    const successHandler = mockInstance.interceptors.response.use.mock.calls[0][0];
-    const response = { data: { ok: true } };
-    expect(successHandler(response)).toBe(response);
+    expect(window.localStorage.getItem('notes.token')).toBe('stale');
+    const { create } = jest.requireMock('axios');
+    expect(JSON.stringify(create.mock.calls)).not.toContain('Bearer');
   });
 });

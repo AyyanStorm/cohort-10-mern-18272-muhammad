@@ -4,10 +4,14 @@ import { asyncHandler } from '../utils/asyncHandler.js';
 import { verifyAccessToken } from '../utils/jwt.js';
 
 export const authMiddleware = asyncHandler(async (req, res, next) => {
+  // Cookie first (the browser attaches it automatically), header second so
+  // existing API clients and the integration tests keep working until the
+  // frontend migration is confirmed.
   const header = req.headers.authorization || '';
-  const [scheme, token] = header.split(' ');
+  const [scheme, headerToken] = header.split(' ');
+  const token = req.cookies?.token || (scheme === 'Bearer' ? headerToken : null);
 
-  if (scheme !== 'Bearer' || !token) {
+  if (!token) {
     throw new AppError('Authentication required', 401, 'UNAUTHENTICATED');
   }
 

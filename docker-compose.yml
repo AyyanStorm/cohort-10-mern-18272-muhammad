@@ -50,6 +50,8 @@ services:
       JWT_EXPIRES_IN: 1h
       BCRYPT_ROUNDS: 12
       CLIENT_URL: ${CLIENT_URL:-http://localhost:8200}
+      # Empty means "default": Secure in production. Set to false for plain-HTTP demos.
+      COOKIE_SECURE: ${COOKIE_SECURE:-}
       # One nginx hop in front of the API; rate limiting keys on X-Forwarded-For.
       TRUST_PROXY_HOPS: ${TRUST_PROXY_HOPS:-1}
       LOG_LEVEL: info

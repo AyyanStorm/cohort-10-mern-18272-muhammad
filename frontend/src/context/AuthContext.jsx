@@ -2,17 +2,16 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 
 import { loginRequest, logoutRequest, signupRequest } from '../api/auth.js';
 import { fetchMe, updateMe } from '../api/users.js';
-import { clearToken, getToken, setToken } from '../utils/storage.js';
 
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(() => Boolean(getToken()));
+  // Always ask the API who we are on boot: the session cookie is httpOnly, so
+  // the browser is the only source of truth and JS cannot look for a token.
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (!getToken()) return undefined;
-
     let active = true;
 
     (async () => {
@@ -20,7 +19,7 @@ export function AuthProvider({ children }) {
         const me = await fetchMe();
         if (active) setUser(me);
       } catch {
-        clearToken();
+        // No valid session: stay logged out.
       } finally {
         if (active) setLoading(false);
       }
@@ -33,26 +32,24 @@ export function AuthProvider({ children }) {
 
   const login = useCallback(async (credentials) => {
     const data = await loginRequest(credentials);
-    setToken(data.token);
     setUser(data.user);
     return data.user;
   }, []);
 
-  const signup = useCallback(
-    async (payload) => {
-      await signupRequest(payload);
-      return login({ email: payload.email, password: payload.password });
-    },
-    [login],
-  );
+  const signup = useCallback(async (payload) => {
+    // Signup returns the user and sets the cookie, so there is no second login
+    // round-trip with the password the user just typed.
+    const data = await signupRequest(payload);
+    setUser(data.user);
+    return data.user;
+  }, []);
 
   const logout = useCallback(async () => {
     try {
       await logoutRequest();
     } catch {
-      // The token may already be invalid; local logout still applies.
+      // The session may already be gone; local logout still applies.
     }
-    clearToken();
     setUser(null);
   }, []);
 

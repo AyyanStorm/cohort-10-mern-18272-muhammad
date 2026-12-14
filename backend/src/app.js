@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 
+import cookieParser from 'cookie-parser';
 import cors from 'cors';
 import express from 'express';
 import helmet from 'helmet';
@@ -11,6 +12,15 @@ import { logger } from './config/logger.js';
 import { errorHandler, notFound } from './middlewares/errorHandler.js';
 import apiRoutes from './routes/index.js';
 
+function socketOrigin() {
+  const raw = process.env.VITE_SOCKET_URL || env.clientUrl;
+  try {
+    return new URL(raw).origin;
+  } catch {
+    return "'self'";
+  }
+}
+
 export function createApp() {
   const app = express();
 
@@ -19,8 +29,30 @@ export function createApp() {
   // request looks like it came from nginx, so rate limiting (and req.ip) buckets
   // the whole world under one address.
   app.set('trust proxy', env.trustProxyHops);
-  app.use(helmet());
-  app.use(cors({ origin: env.clientUrl, credentials: false, exposedHeaders: ['x-request-id'] }));
+  // The policy is served with API responses; the SPA itself is served by nginx,
+  // so a page-level CSP belongs there. connect-src allows the socket origin
+  // (VITE_SOCKET_URL when set, otherwise the configured client URL).
+  app.use(
+    helmet({
+      contentSecurityPolicy: {
+        useDefaults: false,
+        directives: {
+          'default-src': ["'self'"],
+          'script-src': ["'self'"],
+          'connect-src': ["'self'", socketOrigin()],
+          'img-src': ["'self'", 'data:'],
+          'style-src': ["'self'"],
+          'object-src': ["'none'"],
+          'base-uri': ["'self'"],
+          'frame-ancestors': ["'none'"],
+        },
+      },
+    }),
+  );
+  app.use(cookieParser());
+  // The browser only attaches the auth cookie to a cross-origin XHR when the
+  // response allows credentials; same-origin calls through nginx are unaffected.
+  app.use(cors({ origin: env.clientUrl, credentials: true, exposedHeaders: ['x-request-id'] }));
   app.use(express.json({ limit: '2mb' }));
 
   app.use(

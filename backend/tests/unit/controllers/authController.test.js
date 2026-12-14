@@ -10,12 +10,22 @@ function createResponse() {
   return {
     statusCode: 200,
     body: undefined,
+    cookies: [],
+    clearedCookies: [],
     status(code) {
       this.statusCode = code;
       return this;
     },
     json(payload) {
       this.body = payload;
+      return this;
+    },
+    cookie(name, value, options) {
+      this.cookies.push({ name, value, options });
+      return this;
+    },
+    clearCookie(name, options) {
+      this.clearedCookies.push({ name, options });
       return this;
     },
   };
@@ -28,8 +38,8 @@ describe('auth controllers', function () {
     sinon.restore();
   });
 
-  it('signup responds 201 with the created user', async function () {
-    sinon.stub(authService, 'signup').resolves({ user: { id: 1, email: 'a@b.co' } });
+  it('signup responds 201 with the created user and sets the auth cookie', async function () {
+    sinon.stub(authService, 'signup').resolves({ user: { id: 1, email: 'a@b.co' }, token: 'jwt-token' });
     const req = { body: { name: 'A', email: 'a@b.co', password: 'password123' } };
     const res = createResponse();
 
@@ -37,10 +47,16 @@ describe('auth controllers', function () {
     await flush();
 
     expect(res.statusCode).to.equal(201);
-    expect(res.body).to.deep.equal({ success: true, data: { user: { id: 1, email: 'a@b.co' } } });
+    expect(res.body).to.deep.equal({
+      success: true,
+      data: { user: { id: 1, email: 'a@b.co' }, token: 'jwt-token' },
+    });
+    expect(res.cookies).to.have.lengthOf(1);
+    expect(res.cookies[0].name).to.equal('token');
+    expect(res.cookies[0].options).to.include({ httpOnly: true, sameSite: 'strict', path: '/api' });
   });
 
-  it('login responds 200 with the token', async function () {
+  it('login responds 200 with the token and sets the auth cookie', async function () {
     sinon.stub(authService, 'login').resolves({ token: 'jwt-token', user: { id: 2 } });
     const res = createResponse();
 
@@ -49,6 +65,7 @@ describe('auth controllers', function () {
 
     expect(res.statusCode).to.equal(200);
     expect(res.body.data.token).to.equal('jwt-token');
+    expect(res.cookies[0]).to.include({ name: 'token', value: 'jwt-token' });
   });
 
   it('logout forwards jti, user id and expiry to the service', async function () {
@@ -60,6 +77,7 @@ describe('auth controllers', function () {
     await flush();
 
     expect(logoutStub.calledOnceWith({ jti: 'j1', userId: 4, exp: 1234 })).to.equal(true);
+    expect(res.clearedCookies[0]).to.include({ name: 'token' });
     expect(res.body.data.message).to.equal('Logged out');
   });
 
