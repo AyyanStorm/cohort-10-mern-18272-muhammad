@@ -1,3 +1,6 @@
+import { once } from 'node:events';
+
+import { logger } from '../config/logger.js';
 import aiSuggestions from '../services/aiSuggestions.js';
 import noteService from '../services/noteService.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
@@ -53,11 +56,34 @@ export const noteController = {
   }),
 
   exportNotes: asyncHandler(async (req, res) => {
-    const data = await noteService.exportNotes(req.user.id);
     const stamp = new Date().toISOString().slice(0, 10);
     res.setHeader('Content-Type', 'application/json');
     res.setHeader('Content-Disposition', `attachment; filename="notes-export-${stamp}.json"`);
-    res.json({ success: true, data });
+
+    // Streamed: one batch at a time straight to the socket, so memory stays flat
+    // no matter how many notes the user has.
+    res.write(`{"exportedAt":${JSON.stringify(new Date().toISOString())},"version":1,"notes":[`);
+
+    let first = true;
+    try {
+      for await (const batch of noteService.iterateExport(req.user.id)) {
+        let payload = '';
+        for (const note of batch) {
+          payload += `${first ? '' : ','}${JSON.stringify(note)}`;
+          first = false;
+        }
+        // Respect backpressure instead of buffering the whole file in the socket.
+        if (!res.write(payload)) await once(res, 'drain');
+        if (res.writableEnded) return;
+      }
+    } catch (error) {
+      logger.error({ event: 'note.export_failed', userId: req.user.id, err: error }, 'export failed');
+      // Headers are already sent, so the only honest signal is to cut the stream.
+      res.destroy(error);
+      return;
+    }
+
+    res.end(']}');
   }),
 
   importNotes: asyncHandler(async (req, res) => {

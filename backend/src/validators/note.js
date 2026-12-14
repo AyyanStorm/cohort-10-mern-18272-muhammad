@@ -46,5 +46,6 @@ export const importPayloadSchema = Joi.array()
       // Files exported by this app carry id/created_at/updated_at; accept and ignore them.
     }).unknown(true),
   )
-  .min(1)
-  .max(500);
+  .min(1);
+  // No upper .max(): the 2 MB upload limit is the real bound, and imports are
+  // processed in batches of 500 rather than one insert per note.

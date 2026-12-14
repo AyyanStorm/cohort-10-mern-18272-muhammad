@@ -22,25 +22,39 @@ describe('noteService import/export', function () {
     setSocketServer(null);
   });
 
-  it('exports the notes with metadata', async function () {
-    sinon.stub(noteRepository, 'allForUser').resolves([
-      { id: 1, user_id: 3, title: 'One', content: '<p>a</p>', created_at: 'c', updated_at: 'u' },
-    ]);
+  it('streams the notes in batches with their export fields', async function () {
+    const pageStub = sinon.stub(noteRepository, 'pageForExport');
+    pageStub
+      .onFirstCall()
+      .resolves([
+        { id: 1, title: 'One', content: '<p>a</p>', created_at: 'c', updated_at: 'u' },
+        { id: 2, title: 'Two', content: '<p>b</p>', created_at: 'c', updated_at: 'u' },
+      ])
+      .onSecondCall()
+      .resolves([]);
 
-    const result = await noteService.exportNotes(3);
+    const batches = [];
+    for await (const batch of noteService.iterateExport(3, 2)) {
+      batches.push(batch);
+    }
 
-    expect(result.version).to.equal(1);
-    expect(result.notes).to.have.length(1);
-    expect(result.notes[0]).to.deep.include({ id: 1, title: 'One' });
-    expect(result.exportedAt).to.be.a('string');
+    expect(batches).to.have.length(1);
+    expect(batches[0]).to.have.length(2);
+    expect(batches[0][0]).to.deep.include({ id: 1, title: 'One' });
+    expect(pageStub.firstCall.args[1]).to.deep.equal({ afterId: 0, limit: 2 });
+    expect(pageStub.secondCall.args[1]).to.deep.equal({ afterId: 2, limit: 2 });
   });
 
   it('imports new notes, skips duplicates and reports invalid entries', async function () {
     sinon.stub(noteRepository, 'allForUser').resolves([
       { id: 1, user_id: 3, title: 'Existing', content: '<p>dup</p>' },
     ]);
-    const insertStub = sinon.stub(noteRepository, 'insertMany').callsFake(async (userId, notes) =>
-      notes.map((note, index) => ({ id: 100 + index, user_id: userId, ...note })),
+    sinon.stub(noteRepository, 'runInTransaction').callsFake(async (fn) => fn({ trx: true }));
+    const insertStub = sinon
+      .stub(noteRepository, 'insertChunk')
+      .callsFake(async (trx, userId, notes) => notes.map((_, index) => 100 + index));
+    sinon.stub(noteRepository, 'findByIdsForUser').callsFake(async (userId, ids) =>
+      ids.map((id) => ({ id, user_id: userId, title: 'Fresh', content: '<p>new</p>' })),
     );
 
     const result = await noteService.importNotes(3, [
@@ -52,7 +66,12 @@ describe('noteService import/export', function () {
     expect(result.imported).to.equal(1);
     expect(result.skipped).to.equal(1);
     expect(result.errors).to.have.length(1);
-    expect(insertStub.firstCall.args[1]).to.deep.equal([{ title: 'Fresh', content: '<p>new</p>' }]);
+    expect(insertStub.firstCall.args[2]).to.have.length(1);
+    expect(insertStub.firstCall.args[2][0]).to.deep.include({
+      title: 'Fresh',
+      content: '<p>new</p>',
+    });
+    expect(insertStub.firstCall.args[2][0].contentHash).to.match(/^[a-f0-9]{64}$/);
     expect(emitted).to.have.length(1);
     expect(emitted[0].event).to.equal('note:created');
     expect(emitted[0].room).to.equal('user:3');
