@@ -101,6 +101,82 @@ A. The single security hotspot (multer's 2 MB upload cap in
 `backend/src/middlewares/upload.js`) was reviewed and marked safe, since the cap
 is the intentional design.
 
+## Backups
+
+`scripts/backup-mysql.sh` runs `mysqldump --single-transaction --routines --triggers`
+against the application database, gzips the output to
+`backups/mysql-YYYYMMDD-HHMMSS.sql.gz`, and deletes dumps older than
+`BACKUP_RETENTION_DAYS` (default `14`). Credentials are read from the
+environment (`DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`); nothing
+is hardcoded, and the password reaches `mysqldump` via `MYSQL_PWD` so it does not
+show up in `ps`.
+
+The `backup` compose service runs the script daily at `BACKUP_HOUR_UTC`
+(default `2` = 02:00 UTC) and mounts `./backups` into the container. It is part
+of the `app` profile (`docker compose --profile app up -d --build` starts it) and
+can also be run on its own:
+
+```bash
+docker compose --profile backup up -d backup              # daily scheduler
+docker compose --profile backup run --rm --entrypoint /usr/local/bin/backup-mysql.sh backup  # one dump now
+```
+
+`BACKUP_RUN_ON_START=true` makes the scheduler take a dump immediately on start
+before waiting for the next 02:00 UTC. `./backups` is gitignored — dumps contain
+every note and user row and must never be committed. Dumps are written `0600`
+by the container's user, so `BACKUP_UID`/`BACKUP_GID` (default `1000`) must match
+the host user that should be able to read them (`id -u` / `id -g`).
+
+To run the script directly on the host (needs a MySQL client):
+
+```bash
+DB_HOST=127.0.0.1 \
+DB_NAME="$(grep -m1 '^MYSQL_DATABASE=' .env | cut -d= -f2-)" \
+DB_USER="$(grep -m1 '^MYSQL_USER=' .env | cut -d= -f2-)" \
+DB_PASSWORD="$(grep -m1 '^MYSQL_PASSWORD=' .env | cut -d= -f2-)" \
+./scripts/backup-mysql.sh
+```
+
+(Read the variables out of `.env` with `grep` rather than `source`-ing the file:
+`MAIL_FROM=Notes <no-reply@notes.local>` contains spaces, so `. ./.env` fails in bash.)
+
+### Restore
+
+Stop the backend first so it cannot write while the tables are being replaced:
+
+```bash
+docker compose --profile app stop backend
+```
+
+Restore the dump into the application database with the exact command below
+(the dump has `DROP TABLE IF EXISTS` + `CREATE TABLE` for every table, so it
+replaces the current schema and data for `notes_app`):
+
+```bash
+MYSQL_ROOT_PASSWORD="$(grep -m1 '^MYSQL_ROOT_PASSWORD=' .env | cut -d= -f2-)"
+gunzip -c backups/mysql-YYYYMMDD-HHMMSS.sql.gz | docker exec -i notes-db mysql -u root -p"$MYSQL_ROOT_PASSWORD" notes_app
+```
+
+`MYSQL_ROOT_PASSWORD` is read from `.env` with `grep` (do not `source .env` — it
+contains `MAIL_FROM=Notes <no-reply@notes.local>`, which bash parses as a
+redirection). With a MySQL
+client installed on the host instead of Docker:
+
+```bash
+gunzip -c backups/mysql-YYYYMMDD-HHMMSS.sql.gz | mysql -h 127.0.0.1 -P 3306 -u root -p notes_app
+```
+
+Then bring the backend back and confirm it is healthy:
+
+```bash
+docker compose --profile app start backend
+curl -s http://localhost:8100/health
+```
+
+Restoring an *older* dump after new migrations have run leaves the schema at the
+dump's version; run `docker compose exec -T backend npm run migrate` afterwards
+only if the dump predates the current migrations.
+
 ## Environment variables
 
 Backend: `PORT`, `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`,

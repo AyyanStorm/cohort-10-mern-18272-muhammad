@@ -101,6 +101,41 @@ services:
     networks:
       - appnet
 
+  # Daily mysqldump of the application database into ./backups (02:00 UTC by
+  # default). mysql:8.4 has no cron daemon, so scripts/backup-schedule.sh waits
+  # for the scheduled hour and runs scripts/backup-mysql.sh. Starts with the
+  # app profile and standalone with `--profile backup`; the base file still
+  # starts only the database.
+  backup:
+    image: mysql:8.4
+    profiles: ["app", "backup"]
+    container_name: notes-backup
+    restart: unless-stopped
+    # Run as the host user so dumps stay readable by whoever runs the restore
+    # (they are written 0600). Set BACKUP_UID/BACKUP_GID in .env if `id -u`
+    # is not 1000 on your machine.
+    user: "${BACKUP_UID:-1000}:${BACKUP_GID:-1000}"
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_NAME: ${MYSQL_DATABASE:-notes_app}
+      DB_USER: ${MYSQL_USER:-notes_user}
+      DB_PASSWORD: ${MYSQL_PASSWORD:-notes_pass}
+      BACKUP_DIR: /backups
+      BACKUP_RETENTION_DAYS: ${BACKUP_RETENTION_DAYS:-14}
+      BACKUP_HOUR_UTC: ${BACKUP_HOUR_UTC:-2}
+      BACKUP_RUN_ON_START: ${BACKUP_RUN_ON_START:-false}
+    volumes:
+      - ./scripts/backup-mysql.sh:/usr/local/bin/backup-mysql.sh:ro
+      - ./scripts/backup-schedule.sh:/usr/local/bin/backup-schedule.sh:ro
+      - ./backups:/backups
+    entrypoint: ["/bin/bash", "/usr/local/bin/backup-schedule.sh"]
+    networks:
+      - appnet
+
   # Phases 8-9 use this; kept behind the "quality" profile so it does not run by default.
   sonarqube:
     image: sonarqube:lts-community
