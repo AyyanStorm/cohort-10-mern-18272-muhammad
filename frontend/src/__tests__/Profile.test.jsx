@@ -45,6 +45,8 @@ function auth(overrides = {}) {
 describe('Profile page', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    window.localStorage.removeItem('theme');
+    document.documentElement.removeAttribute('data-theme');
   });
 
   it('shows the editable details and the join date', () => {
@@ -291,5 +293,24 @@ describe('Profile page', () => {
     await waitFor(() =>
       expect(screen.getByRole('button', { name: 'Change password' })).toBeEnabled(),
     );
+  });
+
+  it('sets data-theme on the document element when the theme toggle changes', async () => {
+    const user = userEvent.setup();
+    auth();
+    renderProfile();
+
+    await user.click(screen.getByRole('radio', { name: 'Dark' }));
+    expect(document.documentElement).toHaveAttribute('data-theme', 'dark');
+    expect(window.localStorage.getItem('theme')).toBe('dark');
+
+    await user.click(screen.getByRole('radio', { name: 'Light' }));
+    expect(document.documentElement).toHaveAttribute('data-theme', 'light');
+    expect(window.localStorage.getItem('theme')).toBe('light');
+
+    // System asks matchMedia; with no dark preference in jsdom that resolves to light.
+    await user.click(screen.getByRole('radio', { name: 'System' }));
+    expect(window.localStorage.getItem('theme')).toBe('system');
+    expect(document.documentElement).toHaveAttribute('data-theme', 'light');
   });
 });

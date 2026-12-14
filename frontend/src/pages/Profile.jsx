@@ -5,6 +5,9 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import { getErrorMessage } from '../utils/errors.js';
 import { formatDate } from '../utils/format.js';
+import { THEME_CHOICES, getStoredTheme, setThemeChoice } from '../utils/theme.js';
+
+const THEME_LABELS = { light: 'Light', dark: 'Dark', system: 'System' };
 
 function errorDetails(err) {
   return {
@@ -272,6 +275,42 @@ function ChangePasswordForm({ onSave }) {
   );
 }
 
+function ThemeToggle() {
+  const [choice, setChoice] = useState(() => getStoredTheme());
+
+  function handleChange(value) {
+    setThemeChoice(value);
+    setChoice(value);
+  }
+
+  return (
+    <section className="card profile-card" aria-labelledby="appearance-heading">
+      <div>
+        <h2 id="appearance-heading">Appearance</h2>
+        <p className="muted">Choose how Notes looks on this device.</p>
+      </div>
+      <fieldset className="theme-options">
+        <legend className="visually-hidden">Theme</legend>
+        {THEME_CHOICES.map((value) => (
+          <label
+            key={value}
+            className={`theme-option${choice === value ? ' theme-option--active' : ''}`}
+          >
+            <input
+              type="radio"
+              name="theme"
+              value={value}
+              checked={choice === value}
+              onChange={() => handleChange(value)}
+            />
+            {THEME_LABELS[value]}
+          </label>
+        ))}
+      </fieldset>
+    </section>
+  );
+}
+
 export default function Profile() {
   const { user, logout, updatePreferences, updateProfile } = useAuth();
   const navigate = useNavigate();
@@ -322,6 +361,8 @@ export default function Profile() {
         />
         <ChangePasswordForm onSave={updateProfile} />
       </div>
+
+      <ThemeToggle />
 
       <section className="card profile-card">
         <div className="preference">
