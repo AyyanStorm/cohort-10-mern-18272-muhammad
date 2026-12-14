@@ -57,3 +57,13 @@ export async function importNotes(file) {
   });
   return response.data.data;
 }
+
+
+export async function uploadAttachment(noteId, file) {
+  const form = new FormData();
+  form.append('image', file);
+  const response = await apiClient.post(`/notes/${noteId}/attachments`, form, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+  });
+  return response.data.data.attachment;
+}

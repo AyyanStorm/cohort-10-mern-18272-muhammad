@@ -25,3 +25,6 @@ npm-debug.log*
 
 # Database backups (scripts/backup-mysql.sh) — never commit dumps
 backups/
+
+# Local image uploads (backend dev)
+backend/uploads/

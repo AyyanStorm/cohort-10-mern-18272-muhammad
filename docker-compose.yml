@@ -56,6 +56,8 @@ services:
       SMTP_URL: ${SMTP_URL:-}
       MAIL_FROM: ${MAIL_FROM:-Notes <no-reply@notes.local>}
       PASSWORD_RESET_TTL_MINUTES: ${PASSWORD_RESET_TTL_MINUTES:-30}
+      # Uploaded note images live on a named volume so rebuilds keep them.
+      UPLOAD_DIR: ${UPLOAD_DIR:-/app/uploads}
       # One nginx hop in front of the API; rate limiting keys on X-Forwarded-For.
       TRUST_PROXY_HOPS: ${TRUST_PROXY_HOPS:-1}
       LOG_LEVEL: info
@@ -70,6 +72,8 @@ services:
     depends_on:
       db:
         condition: service_healthy
+    volumes:
+      - uploads_data:/app/uploads
     ports:
       - "${BACKEND_PORT:-8100}:5000"
     healthcheck:
@@ -173,6 +177,7 @@ services:
 
 volumes:
   mysql_data:
+  uploads_data:
 
 networks:
   appnet:

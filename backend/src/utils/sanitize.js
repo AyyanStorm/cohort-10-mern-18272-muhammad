@@ -20,14 +20,19 @@ const ALLOWED_TAGS = [
   'code',
   'pre',
   'span',
+  'img',
 ];
 
 export function sanitizeNoteContent(content) {
   if (typeof content !== 'string') return '';
   return sanitizeHtml(content, {
     allowedTags: ALLOWED_TAGS,
-    allowedAttributes: { a: ['href', 'target', 'rel'] },
+    allowedAttributes: { a: ['href', 'target', 'rel'], img: ['src', 'alt'] },
     allowedSchemes: ['http', 'https', 'mailto'],
+    // Only images served by our own attachment endpoint may be embedded; this
+    // keeps out tracking pixels and external hotlinks.
+    exclusiveFilter: (frame) =>
+      frame.tag === 'img' && !/^\/api\/attachments\/\d+$/.test(frame.attribs.src || ''),
     transformTags: {
       a: sanitizeHtml.simpleTransform('a', { rel: 'noopener noreferrer', target: '_blank' }),
     },

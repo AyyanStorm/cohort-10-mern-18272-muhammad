@@ -1,3 +1,6 @@
+import os from 'node:os';
+import path from 'node:path';
+
 // Loaded by .mocharc.json before any test file, so it runs before env.js reads
 // process.env. The test suite truncates tables; pointing it at a database whose
 // name does not end in `_test` would wipe real data (that is exactly what happened
@@ -26,3 +29,6 @@ if (!process.env.LOG_LEVEL) {
 // note-creation path enqueue jobs and flip ai_status to pending mid-test.
 process.env.AI_ENABLED = 'false';
 process.env.AI_PROVIDER_API_KEY = '';
+
+// Test uploads go to a throwaway folder so they never mix with local dev files.
+process.env.UPLOAD_DIR = process.env.UPLOAD_DIR || path.join(os.tmpdir(), `notes-app-test-uploads-${process.pid}`);
