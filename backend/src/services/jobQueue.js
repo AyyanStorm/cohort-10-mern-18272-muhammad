@@ -51,7 +51,7 @@ function normalizePayload(payload) {
  * @param {{runAfter?: Date, database?: import('knex').Knex}} options
  * @returns {Promise<number>} job id
  */
-export async function enqueue(type, payload = {}, { runAfter = null, database = db } = {}) {
+export async function enqueue(type, payload = {}, { runAfter = null, database = db, userId = null } = {}) {
   if (typeof type !== 'string' || type.trim() === '') {
     throw new Error('job type must be a non-empty string');
   }
@@ -63,6 +63,8 @@ export async function enqueue(type, payload = {}, { runAfter = null, database = 
     attempts: 0,
   };
   if (runAfter) record.run_after = runAfter;
+  // Who the work is billed to; the daily AI cap counts rows by this column.
+  if (userId !== null && userId !== undefined) record.user_id = userId;
 
   const [id] = await database('jobs').insert(record);
   logger.info({ jobId: id, type }, 'job enqueued');

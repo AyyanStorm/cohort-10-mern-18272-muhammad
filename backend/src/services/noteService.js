@@ -4,6 +4,7 @@ import noteRepository from '../repositories/noteRepository.js';
 import { enqueueForNote } from './aiSuggestions.js';
 import { emitToUser } from '../sockets/emitter.js';
 import { AppError } from '../utils/AppError.js';
+import { contentHash } from '../utils/contentHash.js';
 import { sanitizeNoteContent, sanitizeTitle } from '../utils/sanitize.js';
 
 // AI enrichment must never break a save: a queueing failure is logged and the
@@ -66,11 +67,15 @@ export const noteService = {
     const folderName = typeof folder === 'string' ? folder.trim() : '';
     const folderId = folderName ? await aiRepository.ensureFolder(userId, folderName) : null;
 
+    const cleanTitle = sanitizeTitle(title);
+    const cleanContent = sanitizeNoteContent(content);
+
     const note = await noteRepository.create({
       userId,
-      title: sanitizeTitle(title),
-      content: sanitizeNoteContent(content),
+      title: cleanTitle,
+      content: cleanContent,
       folderId,
+      contentHash: contentHash(cleanTitle, cleanContent),
     });
 
     logger.info({ event: 'note.created', userId, noteId: note.id }, 'note created');
@@ -94,6 +99,15 @@ export const noteService = {
       throw new AppError('No fields to update', 400, 'NO_FIELDS');
     }
 
+    // The fingerprint covers exactly what the AI would read, so a save that only
+    // moves a note into a folder (or re-sends identical text) costs nothing.
+    const nextTitle = patch.title !== undefined ? patch.title : existing.title;
+    const nextContent = patch.content !== undefined ? patch.content : existing.content;
+    const nextHash = contentHash(nextTitle, nextContent);
+    const storedHash = await noteRepository.hashForUser(existing.id, userId);
+    const textChanged = storedHash !== nextHash;
+    patch.content_hash = nextHash;
+
     // Stale suggestions belong to the old text; clear them when the body changes.
     const contentChanged = patch.content !== undefined && patch.content !== existing.content;
     if (contentChanged) {
@@ -106,7 +120,7 @@ export const noteService = {
     const note = await noteRepository.updateForUser(existing.id, userId, patch);
     logger.info({ event: 'note.updated', userId, noteId: existing.id }, 'note updated');
     emitToUser(userId, 'note:updated', { note });
-    if (contentChanged) await queueSuggestions(note.id, userId);
+    if (textChanged) await queueSuggestions(note.id, userId);
     return note;
   },
 

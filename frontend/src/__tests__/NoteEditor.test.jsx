@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 
@@ -265,6 +265,56 @@ describe('NoteEditor', () => {
 
       expect(refreshAiSuggestions).toHaveBeenCalledWith(7);
       expect(await screen.findByText('Analyzing…')).toBeInTheDocument();
+    });
+  });
+
+  describe('content autosave', () => {
+    afterEach(() => {
+      jest.useRealTimers();
+    });
+
+    it('saves the body only after two seconds of inactivity', async () => {
+      getNote.mockResolvedValue({ id: 7, title: 'Existing', content: '<p>Old</p>' });
+      updateNote.mockResolvedValue({ id: 7, title: 'Existing', content: '<p>New body</p>' });
+
+      renderEditor('/notes/7');
+      const content = await screen.findByLabelText('Note content');
+
+      jest.useFakeTimers();
+      fireEvent.change(content, { target: { value: '<p>New</p>' } });
+
+      await act(async () => {
+        jest.advanceTimersByTime(1500);
+      });
+      expect(updateNote).not.toHaveBeenCalled();
+
+      // A second keystroke restarts the wait.
+      fireEvent.change(content, { target: { value: '<p>New body</p>' } });
+      await act(async () => {
+        jest.advanceTimersByTime(1999);
+      });
+      expect(updateNote).not.toHaveBeenCalled();
+
+      await act(async () => {
+        jest.advanceTimersByTime(1);
+      });
+      expect(updateNote).toHaveBeenCalledTimes(1);
+      expect(updateNote).toHaveBeenCalledWith(7, { content: '<p>New body</p>' });
+    });
+
+    it('does not autosave when the body is untouched', async () => {
+      getNote.mockResolvedValue({ id: 7, title: 'Existing', content: '<p>Old</p>' });
+
+      renderEditor('/notes/7');
+      const content = await screen.findByLabelText('Note content');
+
+      jest.useFakeTimers();
+      fireEvent.change(content, { target: { value: '<p>Old</p>' } });
+
+      await act(async () => {
+        jest.advanceTimersByTime(3000);
+      });
+      expect(updateNote).not.toHaveBeenCalled();
     });
   });
 });
