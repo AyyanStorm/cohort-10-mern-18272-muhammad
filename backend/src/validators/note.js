@@ -34,6 +34,7 @@ export const listNotesQuerySchema = Joi.object({
   sort: Joi.string().valid('newest', 'oldest', 'title', 'updated'),
   from: Joi.date().iso(),
   to: Joi.date().iso(),
+  tag: Joi.number().integer().min(1),
   page: Joi.number().integer().min(1).default(1),
   limit: Joi.number().integer().min(1).max(50).default(20),
 });

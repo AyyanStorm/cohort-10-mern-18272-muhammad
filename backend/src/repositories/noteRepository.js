@@ -18,7 +18,7 @@ const SORTS = {
   updated: ['updated_at', 'desc'],
 };
 
-function applyFilters(query, { search, from, to }) {
+function applyFilters(query, { search, from, to, tag }, userId) {
   if (search) {
     // The ngram full-text index handles partial words; no LIKE fallback is
     // needed, and skipping it keeps every search on an index instead of a scan.
@@ -30,6 +30,17 @@ function applyFilters(query, { search, from, to }) {
       // can match, so the search matches no notes rather than every note.
       query.whereRaw('1 = 0');
     }
+  }
+  if (tag) {
+    // Join through tags so a tag id belonging to another user matches nothing.
+    query.whereExists(function tagFilter() {
+      this.select(db.raw('1'))
+        .from('note_tags')
+        .join('tags', 'tags.id', 'note_tags.tag_id')
+        .whereRaw('note_tags.note_id = notes.id')
+        .andWhere('note_tags.tag_id', tag)
+        .andWhere('tags.user_id', userId);
+    });
   }
   if (from) query.andWhere('created_at', '>=', from);
   if (to) query.andWhere('created_at', '<=', to);
@@ -138,7 +149,7 @@ export const noteRepository = {
 
   async listForUser(userId, filters) {
     const { page = 1, limit = 20, sort = 'newest' } = filters;
-    const base = applyFilters(db('notes').where('user_id', userId), filters);
+    const base = applyFilters(db('notes').where('user_id', userId), filters, userId);
 
     const [{ total }] = await base.clone().count({ total: 'id' });
     const [column, direction] = SORTS[sort] || SORTS.newest;

@@ -253,4 +253,48 @@ describe('user tags', function () {
     expect(await db('note_tags').where({ note_id: myNote.id })).to.have.length(0);
     expect(await db('note_tags').where({ note_id: theirNote.id })).to.have.length(1);
   });
+
+  it('filters the notes list to a tag id, but never another user’s tag', async function () {
+    const work = (await createTag(owner.token, 'work')).body.data.tag;
+    const home = (await createTag(owner.token, 'home')).body.data.tag;
+    const workNote = await createNote(owner.token, 'Work note');
+    const homeNote = await createNote(owner.token, 'Home note');
+    const untagged = await createNote(owner.token, 'Untagged note');
+
+    await request(app)
+      .post(`/api/notes/${workNote.id}/tags`)
+      .set(authHeader(owner.token))
+      .send({ tagId: work.id });
+    await request(app)
+      .post(`/api/notes/${homeNote.id}/tags`)
+      .set(authHeader(owner.token))
+      .send({ tagId: home.id });
+
+    const filtered = await request(app)
+      .get('/api/notes')
+      .query({ tag: work.id })
+      .set(authHeader(owner.token));
+
+    expect(filtered.status).to.equal(200);
+    expect(filtered.body.data.notes.map((note) => note.title)).to.deep.equal(['Work note']);
+    expect(filtered.body.data.total).to.equal(1);
+    expect(filtered.body.data.notes[0].id).to.not.equal(untagged.id);
+
+    // Another user's tag id is not usable as a filter and leaks nothing.
+    const foreign = await request(app)
+      .get('/api/notes')
+      .query({ tag: work.id })
+      .set(authHeader(other.token));
+    expect(foreign.status).to.equal(200);
+    expect(foreign.body.data.notes).to.deep.equal([]);
+    expect(foreign.body.data.total).to.equal(0);
+
+    // Non-numeric tag ids are rejected by the strict query validator.
+    const invalid = await request(app)
+      .get('/api/notes')
+      .query({ tag: 'work' })
+      .set(authHeader(owner.token));
+    expect(invalid.status).to.equal(400);
+    expect(invalid.body.error.code).to.equal('VALIDATION_ERROR');
+  });
 });
