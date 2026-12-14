@@ -6,9 +6,11 @@ import ProtectedRoute from './components/ProtectedRoute.jsx';
 import { AuthProvider } from './context/AuthContext.jsx';
 import { SocketProvider } from './context/SocketContext.jsx';
 import Dashboard from './pages/Dashboard.jsx';
+import ForgotPassword from './pages/ForgotPassword.jsx';
 import Login from './pages/Login.jsx';
 import NoteEditor from './pages/NoteEditor.jsx';
 import Profile from './pages/Profile.jsx';
+import ResetPassword from './pages/ResetPassword.jsx';
 import Signup from './pages/Signup.jsx';
 
 function Protected({ children }) {
@@ -24,6 +26,8 @@ export default function App() {
             <Routes>
               <Route path="/login" element={<Login />} />
               <Route path="/signup" element={<Signup />} />
+              <Route path="/forgot" element={<ForgotPassword />} />
+              <Route path="/reset" element={<ResetPassword />} />
               <Route
                 path="/"
                 element={

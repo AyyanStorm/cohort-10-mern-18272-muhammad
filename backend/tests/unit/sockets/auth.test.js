@@ -2,6 +2,7 @@ import { expect } from 'chai';
 import sinon from 'sinon';
 
 import tokenRepository from '../../../src/repositories/tokenRepository.js';
+import userRepository from '../../../src/repositories/userRepository.js';
 import { authenticateSocket } from '../../../src/sockets/index.js';
 import { signAccessToken } from '../../../src/utils/jwt.js';
 
@@ -20,6 +21,7 @@ describe('socket authentication', function () {
 
   it('joins the user room for a valid token', async function () {
     sinon.stub(tokenRepository, 'isRevoked').resolves(false);
+    sinon.stub(userRepository, 'findAuthById').resolves({ id: 12, token_version: 0 });
     const { token } = signAccessToken({ id: 12, email: 'socket@example.com' });
     const socket = createSocket(token);
     const next = sinon.spy();

@@ -13,3 +13,13 @@ export async function loginRequest(payload) {
 export async function logoutRequest() {
   await apiClient.post('/auth/logout');
 }
+
+export async function forgotPasswordRequest(email) {
+  const response = await apiClient.post('/auth/forgot-password', { email });
+  return response.data.data;
+}
+
+export async function resetPasswordRequest({ token, password }) {
+  const response = await apiClient.post('/auth/reset-password', { token, password });
+  return response.data.data;
+}

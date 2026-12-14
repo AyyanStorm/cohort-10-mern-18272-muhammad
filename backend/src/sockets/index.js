@@ -3,6 +3,7 @@ import { Server } from 'socket.io';
 import env from '../config/env.js';
 import { logger } from '../config/logger.js';
 import tokenRepository from '../repositories/tokenRepository.js';
+import userRepository from '../repositories/userRepository.js';
 import { verifyAccessToken } from '../utils/jwt.js';
 import { setSocketServer } from './emitter.js';
 
@@ -33,6 +34,11 @@ export async function authenticateSocket(socket, next) {
 
   try {
     if (await tokenRepository.isRevoked(payload.jti)) {
+      return next(new Error('TOKEN_REVOKED'));
+    }
+
+    const account = await userRepository.findAuthById(Number(payload.sub));
+    if (!account || Number(account.token_version) !== Number(payload.ver ?? 0)) {
       return next(new Error('TOKEN_REVOKED'));
     }
   } catch (error) {

@@ -112,7 +112,6 @@ export const noteRepository = {
     const rows = [];
     for (let index = 0; index < ids.length; index += 1000) {
       const slice = ids.slice(index, index + 1000);
-      // eslint-disable-next-line no-await-in-loop -- bounded number of chunks
       const chunk = await db('notes').select(COLUMNS).where('user_id', userId).whereIn('id', slice);
       rows.push(...chunk);
     }

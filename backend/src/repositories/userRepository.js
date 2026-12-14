@@ -22,6 +22,23 @@ export const userRepository = {
     return db('users').select(PUBLIC_COLUMNS).where({ id }).first();
   },
 
+  // Auth middleware needs the token version to reject JWTs issued before a
+  // password reset; kept separate so it never leaks into API responses.
+  async findAuthById(id) {
+    return db('users').select(['id', 'token_version']).where({ id }).first();
+  },
+
+  // Password reset: new hash and a version bump in one statement, so every JWT
+  // signed with the old version stops matching immediately.
+  async updatePassword(trx, id, passwordHash) {
+    await trx('users')
+      .where({ id })
+      .update({
+        password_hash: passwordHash,
+        token_version: trx.raw('token_version + 1'),
+      });
+  },
+
   async findProfileById(id) {
     return db('users').select(PROFILE_COLUMNS).where({ id }).first();
   },

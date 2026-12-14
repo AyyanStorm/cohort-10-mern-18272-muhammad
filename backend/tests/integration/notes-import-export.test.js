@@ -20,7 +20,6 @@ async function seedNotes(userId, count) {
         content: `<p>body ${index}</p>`,
       });
     }
-    // eslint-disable-next-line no-await-in-loop -- seeding, not the code under test
     await db('notes').insert(rows);
   }
 }

@@ -19,7 +19,16 @@ export async function migrateLatest() {
 
 export async function truncateAll() {
   assertTestDatabase();
-  const tables = ['jobs', 'note_tags', 'notes', 'tags', 'folders', 'revoked_tokens', 'users'];
+  const tables = [
+    'jobs',
+    'note_tags',
+    'notes',
+    'tags',
+    'folders',
+    'revoked_tokens',
+    'password_reset_tokens',
+    'users',
+  ];
   await db.raw('SET FOREIGN_KEY_CHECKS = 0');
   for (const table of tables) {
     if (await db.schema.hasTable(table)) {
