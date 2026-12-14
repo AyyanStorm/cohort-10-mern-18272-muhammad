@@ -14,6 +14,7 @@ export default function Login() {
   const [submitting, setSubmitting] = useState(false);
 
   const redirectTo = location.state?.from || '/';
+  const notice = location.state?.notice || '';
 
   function updateField(event) {
     const { name, value } = event.target;
@@ -49,6 +50,11 @@ export default function Login() {
         </p>
         <h1>Welcome back</h1>
         <p className="muted">Log in to your private notes.</p>
+        {notice && (
+          <p className="notice" role="status">
+            {notice}
+          </p>
+        )}
 
         <form onSubmit={handleSubmit} noValidate>
           <label htmlFor="email">Email</label>
@@ -85,7 +91,7 @@ export default function Login() {
         </form>
 
         <p className="muted auth-switch">
-          <Link to="/forgot">Forgot your password?</Link>
+          <Link to="/forgot">Forgot password?</Link>
         </p>
 
         <p className="muted auth-switch">
