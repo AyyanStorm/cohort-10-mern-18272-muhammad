@@ -7,6 +7,10 @@ import { AppError } from '../utils/AppError.js';
 import { contentHash } from '../utils/contentHash.js';
 import { sanitizeNoteContent, sanitizeTitle } from '../utils/sanitize.js';
 
+// Export/import work in batches so a large library never has to fit in memory.
+const EXPORT_BATCH_SIZE = 500;
+const IMPORT_CHUNK_SIZE = 500;
+
 // AI enrichment must never break a save: a queueing failure is logged and the
 // note is returned as normal.
 async function queueSuggestions(noteId, userId) {
@@ -132,50 +136,77 @@ export const noteService = {
     emitToUser(userId, 'note:deleted', { id: existing.id });
   },
 
-  async exportNotes(userId) {
-    const notes = await noteRepository.allForUser(userId);
-    logger.info({ event: 'note.exported', userId, count: notes.length }, 'notes exported');
+  /**
+   * Yields the user's notes in id order, one batch at a time, so the caller can
+   * write them straight to the response without ever holding the whole library
+   * in memory. Keyset pagination (id > last seen) keeps it stable if the user
+   * writes during the export.
+   */
+  async *iterateExport(userId, batchSize = EXPORT_BATCH_SIZE) {
+    let afterId = 0;
+    let exported = 0;
 
-    return {
-      exportedAt: new Date().toISOString(),
-      version: 1,
-      notes: notes.map(({ id, title, content, created_at, updated_at }) => ({
-        id,
-        title,
-        content,
-        created_at,
-        updated_at,
-      })),
-    };
+    for (;;) {
+      const rows = await noteRepository.pageForExport(userId, { afterId, limit: batchSize });
+      if (rows.length === 0) break;
+
+      exported += rows.length;
+      yield rows;
+
+      afterId = rows[rows.length - 1].id;
+      if (rows.length < batchSize) break;
+    }
+
+    logger.info({ event: 'note.exported', userId, count: exported }, 'notes exported');
   },
 
+  /**
+   * Import in chunks of 500 inside a single transaction: either the whole file
+   * lands or nothing does. Per-note validation and de-duplication are unchanged
+   * — a note without a title is reported back, a duplicate is skipped.
+   */
   async importNotes(userId, rawNotes) {
     const existing = await noteRepository.allForUser(userId);
     const seen = new Set(existing.map((note) => `${note.title}\u0000${note.content}`));
 
-    const accepted = [];
     const errors = [];
+    const ids = [];
     let skipped = 0;
 
-    rawNotes.forEach((item, index) => {
-      const title = sanitizeTitle(item.title);
-      if (!title) {
-        errors.push({ index, message: 'title is required' });
-        return;
+    await noteRepository.runInTransaction(async (trx) => {
+      let chunk = [];
+
+      const flush = async () => {
+        if (chunk.length === 0) return;
+        const inserted = await noteRepository.insertChunk(trx, userId, chunk);
+        ids.push(...inserted);
+        chunk = [];
+      };
+
+      for (const [index, item] of rawNotes.entries()) {
+        const title = sanitizeTitle(item.title);
+        if (!title) {
+          errors.push({ index, message: 'title is required' });
+          continue;
+        }
+
+        const content = sanitizeNoteContent(item.content || '');
+        const key = `${title}\u0000${content}`;
+        if (seen.has(key)) {
+          skipped += 1;
+          continue;
+        }
+
+        seen.add(key);
+        chunk.push({ title, content, contentHash: contentHash(title, content) });
+
+        if (chunk.length >= IMPORT_CHUNK_SIZE) await flush();
       }
 
-      const content = sanitizeNoteContent(item.content || '');
-      const key = `${title}\u0000${content}`;
-      if (seen.has(key)) {
-        skipped += 1;
-        return;
-      }
-
-      seen.add(key);
-      accepted.push({ title, content });
+      await flush();
     });
 
-    const created = await noteRepository.insertMany(userId, accepted);
+    const created = await noteRepository.findByIdsForUser(userId, ids);
     created.forEach((note) => emitToUser(userId, 'note:created', { note }));
 
     logger.info(

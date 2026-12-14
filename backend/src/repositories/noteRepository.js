@@ -70,24 +70,53 @@ export const noteRepository = {
     return row?.content_hash ?? null;
   },
 
-  async insertMany(userId, notes) {
+  /**
+   * Insert up to `notes.length` rows in one statement inside the caller's
+   * transaction. MySQL allocates a contiguous id block for a single multi-row
+   * INSERT, so the ids can be derived from the first one; a later SELECT with
+   * those ids returns the stored rows for the realtime events.
+   */
+  async insertChunk(trx, userId, notes) {
     if (notes.length === 0) return [];
 
-    const ids = await db.transaction(async (trx) => {
-      const inserted = [];
-      for (const note of notes) {
-        const [id] = await trx('notes').insert({
-          user_id: userId,
-          title: note.title,
-          content: note.content,
-        });
-        inserted.push(id);
-      }
-      return inserted;
-    });
+    const rows = notes.map((note) => ({
+      user_id: userId,
+      title: note.title,
+      content: note.content,
+      content_hash: note.contentHash ?? null,
+    }));
 
-    const rows = await db('notes').select(COLUMNS).whereIn('id', ids).orderBy('id', 'asc');
-    return attachFolderNames(rows);
+    const result = await trx('notes').insert(rows);
+    const firstId = Number(Array.isArray(result) ? result[0] : result);
+    return rows.map((_, index) => firstId + index);
+  },
+
+  runInTransaction(fn) {
+    return db.transaction(fn);
+  },
+
+  // Keyset pagination for the export stream: one index range scan per batch, no
+  // OFFSET drift while the user keeps writing.
+  async pageForExport(userId, { afterId = 0, limit = 500 } = {}) {
+    return db('notes')
+      .select(['id', 'title', 'content', 'created_at', 'updated_at'])
+      .where('user_id', userId)
+      .andWhere('id', '>', afterId)
+      .orderBy('id', 'asc')
+      .limit(limit);
+  },
+
+  async findByIdsForUser(userId, ids) {
+    if (ids.length === 0) return [];
+
+    const rows = [];
+    for (let index = 0; index < ids.length; index += 1000) {
+      const slice = ids.slice(index, index + 1000);
+      // eslint-disable-next-line no-await-in-loop -- bounded number of chunks
+      const chunk = await db('notes').select(COLUMNS).where('user_id', userId).whereIn('id', slice);
+      rows.push(...chunk);
+    }
+    return rows.sort((a, b) => a.id - b.id).map((row) => ({ ...row, folder: null }));
   },
 
   async findById(id) {

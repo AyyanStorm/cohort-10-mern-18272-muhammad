@@ -105,9 +105,10 @@ describe('notes search, filters, export and import', function () {
     expect(response.status).to.equal(200);
     expect(response.headers['content-disposition']).to.include('attachment');
     expect(response.headers['content-disposition']).to.include('.json');
-    expect(response.body.success).to.equal(true);
-    expect(response.body.data.version).to.equal(1);
-    expect(response.body.data.notes).to.have.length(2);
+    // Streamed export: the document is the body itself, not a { success, data } envelope.
+    const exported = JSON.parse(response.text);
+    expect(exported.version).to.equal(1);
+    expect(exported.notes).to.have.length(2);
   });
 
   it('re-imports its own export without rejecting the metadata fields', async function () {
@@ -118,7 +119,7 @@ describe('notes search, filters, export and import', function () {
       .get('/api/notes/export')
       .set(authHeader(owner.token));
 
-    const response = await importFile(owner.token, exported.body);
+    const response = await importFile(owner.token, JSON.parse(exported.text));
 
     expect(response.status).to.equal(201);
     expect(response.body.data.imported).to.equal(0);
