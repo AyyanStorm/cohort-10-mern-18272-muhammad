@@ -1,18 +1,5 @@
 import { getErrorMessage } from '../utils/errors.js';
 import { formatDate, htmlToText } from '../utils/format.js';
-import { clearToken, getToken, setToken } from '../utils/storage.js';
-
-describe('storage helpers', () => {
-  beforeEach(() => window.localStorage.clear());
-
-  it('stores, reads and clears the token', () => {
-    expect(getToken()).toBeNull();
-    setToken('abc');
-    expect(getToken()).toBe('abc');
-    clearToken();
-    expect(getToken()).toBeNull();
-  });
-});
 
 describe('getErrorMessage', () => {
   it('prefers the API error message', () => {

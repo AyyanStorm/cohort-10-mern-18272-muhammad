@@ -6,9 +6,18 @@ import tokenRepository from '../repositories/tokenRepository.js';
 import { verifyAccessToken } from '../utils/jwt.js';
 import { setSocketServer } from './emitter.js';
 
+function tokenFromCookie(header = '') {
+  const entry = header
+    .split(';')
+    .map((part) => part.trim())
+    .find((part) => part.startsWith('token='));
+  return entry ? decodeURIComponent(entry.slice('token='.length)) : '';
+}
+
 export async function authenticateSocket(socket, next) {
   const raw =
     socket.handshake?.auth?.token ||
+    tokenFromCookie(socket.handshake?.headers?.cookie) ||
     (socket.handshake?.headers?.authorization || '').replace(/^Bearer /i, '');
 
   if (!raw) {
@@ -37,8 +46,11 @@ export async function authenticateSocket(socket, next) {
 }
 
 export function initSockets(httpServer) {
+  // Mounted under /api so the auth cookie (Path=/api) is sent with the
+  // handshake; the default /socket.io path would never carry it.
   const io = new Server(httpServer, {
-    cors: { origin: env.clientUrl, credentials: false },
+    path: '/api/socket.io',
+    cors: { origin: env.clientUrl, credentials: true },
   });
 
   io.use(authenticateSocket);
