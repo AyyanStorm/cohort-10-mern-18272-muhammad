@@ -20,6 +20,7 @@ const AI_POLL_INTERVAL_MS = 3_000;
 const AI_POLL_TIMEOUT_MS = 60_000;
 // Typing fires a change per keystroke; wait for a pause before spending a save.
 const AUTOSAVE_DELAY_MS = 2_000;
+const TAG_MAX_LENGTH = 50;
 
 export default function NoteEditor() {
   const { id } = useParams();
@@ -41,6 +42,7 @@ export default function NoteEditor() {
   const [allTags, setAllTags] = useState([]);
   const [tagInput, setTagInput] = useState('');
   const [tagBusy, setTagBusy] = useState(false);
+  const [tagNotice, setTagNotice] = useState('');
   const pollStartedAt = useRef(null);
   // What the backend currently has, so the autosave can tell real edits from the
   // initial load and from a save it has already completed.
@@ -185,11 +187,18 @@ export default function NoteEditor() {
   }
 
   async function handleAddTag() {
-    const raw = tagInput.replace(/^#+/, '').trim();
+    const raw = tagInput.replace(/^#+/, '').trim().slice(0, TAG_MAX_LENGTH);
     if (!raw || tagBusy || !isEditing) return;
+
+    // Already on this note (case-insensitive): say so instead of round-tripping.
+    if (tags.some((tag) => tag.name.toLowerCase() === raw.toLowerCase())) {
+      setTagNotice('Tag already added');
+      return;
+    }
 
     const existing = allTags.find((tag) => tag.name.toLowerCase() === raw.toLowerCase());
     setTagBusy(true);
+    setTagNotice('');
     try {
       const data = existing
         ? await attachTagToNote(noteId, { tagId: existing.id })
@@ -211,6 +220,7 @@ export default function NoteEditor() {
   async function handleRemoveTag(tagId) {
     if (tagBusy) return;
     setTagBusy(true);
+    setTagNotice('');
     try {
       const data = await detachTagFromNote(noteId, tagId);
       setTags(data.tags ?? []);
@@ -356,17 +366,26 @@ export default function NoteEditor() {
               name="tag"
               list="tag-suggestions"
               value={tagInput}
-              maxLength={50}
+              maxLength={TAG_MAX_LENGTH}
               placeholder="Add a tag and press Enter"
-              onChange={(event) => setTagInput(event.target.value)}
+              onChange={(event) => {
+                setTagInput(event.target.value);
+                if (tagNotice) setTagNotice('');
+              }}
               onKeyDown={(event) => {
-                if (event.key === 'Enter') {
-                  // Enter adds a tag; it must not submit the note form.
+                if (event.key === 'Enter' || event.key === ',') {
+                  // Enter or comma adds a tag; neither may submit the note form
+                  // or leave the comma in the input.
                   event.preventDefault();
                   handleAddTag();
                 }
               }}
             />
+            {tagNotice && (
+              <p className="tag-notice" role="alert">
+                {tagNotice}
+              </p>
+            )}
             <datalist id="tag-suggestions">
               {allTags
                 .filter((tag) => !tags.some((onNote) => onNote.id === tag.id))

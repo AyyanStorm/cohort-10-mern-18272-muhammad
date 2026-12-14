@@ -25,6 +25,7 @@ export default function Dashboard() {
   const [deleting, setDeleting] = useState(false);
   const [importing, setImporting] = useState(false);
   const [tags, setTags] = useState([]);
+  const [activeTagId, setActiveTagId] = useState(null);
   const fileInputRef = useRef(null);
 
   const query = useMemo(() => {
@@ -32,10 +33,20 @@ export default function Dashboard() {
     if (debouncedSearch) params.search = debouncedSearch;
     if (filters.from) params.from = filters.from;
     if (filters.to) params.to = filters.to;
+    if (activeTagId) params.tag = activeTagId;
     return params;
-  }, [debouncedSearch, filters.sort, filters.from, filters.to]);
+  }, [debouncedSearch, filters.sort, filters.from, filters.to, activeTagId]);
 
   const { notes, hasMore, loadingMore, loading, error, setNotes, reload, loadMore } = useNotes(query);
+
+  const activeTag = useMemo(
+    () => tags.find((tag) => tag.id === activeTagId) ?? null,
+    [tags, activeTagId],
+  );
+
+  const toggleTag = useCallback((tagId) => {
+    setActiveTagId((current) => (current === tagId ? null : tagId));
+  }, []);
 
   // Sidebar tag counts follow the list: refreshed on mount and whenever the
   // loaded notes change (create/delete/open-another-page).
@@ -174,10 +185,17 @@ export default function Dashboard() {
             <ul className="sidebar-list">
               {tags.map((tag) => (
                 <li className="sidebar-tag" key={tag.id}>
-                  <span className="sidebar-tag__name">{tag.name}</span>
-                  <span className="sidebar-tag__count" aria-label={`${tag.noteCount} notes`}>
-                    {tag.noteCount}
-                  </span>
+                  <button
+                    type="button"
+                    className="sidebar-tag__button"
+                    aria-pressed={activeTagId === tag.id}
+                    onClick={() => toggleTag(tag.id)}
+                  >
+                    <span className="sidebar-tag__name">{tag.name}</span>
+                    <span className="sidebar-tag__count" aria-label={`${tag.noteCount} notes`}>
+                      {tag.noteCount}
+                    </span>
+                  </button>
                 </li>
               ))}
             </ul>
@@ -199,6 +217,11 @@ export default function Dashboard() {
         <div className="list-panel__header">
           <h2 className="badge">{countLabel}</h2>
           <div className="list-panel__tools">
+            {activeTag && (
+              <button type="button" className="ghost" onClick={() => setActiveTagId(null)}>
+                Clear tag filter
+              </button>
+            )}
             <button type="button" className="ghost" onClick={handleExport}>
               Export
             </button>
@@ -236,9 +259,11 @@ export default function Dashboard() {
             <p>
               {debouncedSearch
                 ? `No notes match "${debouncedSearch}"`
-                : filters.from || filters.to
-                  ? 'No notes match your filters.'
-                  : 'Your notebook is empty.'}
+                : activeTag
+                  ? `No notes tagged "${activeTag.name}".`
+                  : filters.from || filters.to
+                    ? 'No notes match your filters.'
+                    : 'Your notebook is empty.'}
             </p>
             <button type="button" onClick={() => navigate('/notes/new')}>
               Write a note

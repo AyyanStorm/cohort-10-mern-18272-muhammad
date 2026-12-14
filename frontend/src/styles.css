@@ -1231,6 +1231,42 @@ button.note-card__body:active:not(:disabled) {
   text-align: center;
 }
 
+.sidebar-tag__button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  width: 100%;
+  padding: 0.25rem 0.45rem;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.sidebar-tag__button:hover:not(:disabled),
+.sidebar-tag__button:active:not(:disabled) {
+  background: transparent;
+  border-color: var(--border-strong);
+}
+
+.sidebar-tag__button[aria-pressed='true'],
+.sidebar-tag__button[aria-pressed='true']:hover:not(:disabled),
+.sidebar-tag__button[aria-pressed='true']:active:not(:disabled) {
+  background: var(--camel-soft);
+  border-color: var(--camel);
+  color: #6d4f24;
+}
+
+.tag-notice {
+  margin: 0;
+  color: var(--danger);
+  font-size: 0.85rem;
+}
+
 @media (min-width: 940px) {
   .dashboard-layout {
     grid-template-columns: 220px minmax(0, 1fr);

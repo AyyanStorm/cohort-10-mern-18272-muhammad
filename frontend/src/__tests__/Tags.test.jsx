@@ -1,8 +1,8 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 
-import { getNote } from '../api/notes.js';
+import { getNote, listNotes } from '../api/notes.js';
 import { attachTagToNote, detachTagFromNote, listTags } from '../api/tags.js';
 import { AuthProvider } from '../context/AuthContext.jsx';
 import Dashboard from '../pages/Dashboard.jsx';
@@ -66,6 +66,7 @@ describe('tags UI', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     listTags.mockResolvedValue({ tags: [] });
+    listNotes.mockResolvedValue({ notes: [], total: 0, hasMore: false, pagination: {} });
   });
 
   it('shows the note’s tags as chips and removes one', async () => {
@@ -138,5 +139,79 @@ describe('tags UI', () => {
     expect(await screen.findByText('work')).toBeInTheDocument();
     expect(sidebar).toHaveTextContent('work4');
     expect(sidebar).toHaveTextContent('ideas0');
+  });
+
+  it('adds a tag when a comma is typed, trimming whitespace', async () => {
+    const user = userEvent.setup();
+    getNote.mockResolvedValue({ id: 7, title: 'Existing', content: '<p>Body</p>', tags: [] });
+    attachTagToNote.mockResolvedValue({ tags: [{ id: 9, name: 'long' }] });
+
+    renderEditor();
+    const input = await screen.findByLabelText('Tags');
+    expect(input).toHaveAttribute('maxLength', '50');
+
+    await user.type(input, '  long,');
+
+    await waitFor(() => expect(attachTagToNote).toHaveBeenCalledWith(7, { name: 'long' }));
+    expect(await screen.findByText('long')).toBeInTheDocument();
+    expect(input).toHaveValue('');
+  });
+
+  it('caps a tag name at 50 characters', async () => {
+    getNote.mockResolvedValue({ id: 7, title: 'Existing', content: '<p>Body</p>', tags: [] });
+    attachTagToNote.mockResolvedValue({ tags: [] });
+
+    renderEditor();
+    const input = await screen.findByLabelText('Tags');
+
+    fireEvent.change(input, { target: { value: 'x'.repeat(60) } });
+    fireEvent.keyDown(input, { key: 'Enter' });
+
+    await waitFor(() =>
+      expect(attachTagToNote).toHaveBeenCalledWith(7, { name: 'x'.repeat(50) }),
+    );
+  });
+
+  it('rejects a duplicate tag with "Tag already added" and calls no API', async () => {
+    const user = userEvent.setup();
+    getNote.mockResolvedValue({
+      id: 7,
+      title: 'Existing',
+      content: '<p>Body</p>',
+      tags: [{ id: 1, name: 'work' }],
+    });
+    listTags.mockResolvedValue({ tags: [{ id: 1, name: 'work', noteCount: 1 }] });
+
+    renderEditor();
+    const input = await screen.findByLabelText('Tags');
+
+    await user.type(input, ' Work {Enter}');
+
+    expect(await screen.findByText('Tag already added')).toBeInTheDocument();
+    expect(attachTagToNote).not.toHaveBeenCalled();
+  });
+
+  it('filters the notes list when a sidebar tag is clicked and clears on a second click', async () => {
+    const user = userEvent.setup();
+    listTags.mockResolvedValue({ tags: [{ id: 1, name: 'work', noteCount: 4 }] });
+
+    renderDashboard();
+    const tagButton = await screen.findByRole('button', { name: /work/ });
+    expect(tagButton).toHaveAttribute('aria-pressed', 'false');
+
+    await user.click(tagButton);
+
+    await waitFor(() =>
+      expect(listNotes).toHaveBeenLastCalledWith({ sort: 'newest', tag: 1, page: 1 }),
+    );
+    expect(tagButton).toHaveAttribute('aria-pressed', 'true');
+    expect(await screen.findByText('No notes tagged "work".')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Clear tag filter' })).toBeInTheDocument();
+
+    await user.click(tagButton);
+
+    await waitFor(() => expect(listNotes).toHaveBeenLastCalledWith({ sort: 'newest', page: 1 }));
+    expect(tagButton).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.queryByRole('button', { name: 'Clear tag filter' })).not.toBeInTheDocument();
   });
 });
