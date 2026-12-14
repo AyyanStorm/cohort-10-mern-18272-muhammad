@@ -414,5 +414,29 @@ describe('NoteEditor', () => {
       window.dispatchEvent(dirtyEvent);
       expect(dirtyEvent.defaultPrevented).toBe(true);
     });
+
+    it('keeps the draft and shows only the retry status when a save is rate-limited (429)', async () => {
+      getNote.mockResolvedValue({ id: 7, title: 'Existing', content: '<p>Old</p>' });
+      updateNote.mockRejectedValue({
+        response: { status: 429, data: { error: { code: 'RATE_LIMITED', message: 'Slow down' } } },
+      });
+
+      renderEditor('/notes/7');
+      const content = await screen.findByLabelText('Note content');
+
+      jest.useFakeTimers();
+      fireEvent.change(content, { target: { value: '<p>My unsaved draft</p>' } });
+
+      await act(async () => {
+        jest.advanceTimersByTime(2000);
+      });
+
+      const status = screen.getByTestId('save-status');
+      expect(status).toHaveTextContent("Couldn't save — retry");
+      // The rate-limit wording stays in the global toast, never in the status line.
+      expect(status).not.toHaveTextContent(/Slow down a little/i);
+      // The draft itself is still in the editor.
+      expect(content).toHaveValue('<p>My unsaved draft</p>');
+    });
   });
 });
