@@ -13,12 +13,19 @@ function errorDetails(err) {
   };
 }
 
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+// Fixed, user-facing wording for the two API errors this screen owns.
+const ERROR_TEXT = {
+  EMAIL_IN_USE: 'That email is already in use',
+  INVALID_CURRENT_PASSWORD: 'Current password is incorrect',
+};
+
 /**
  * Name/email form. Remounted by the parent (key on the stored user) whenever a
  * save changes the user, so the inputs show the canonical server values without
  * needing an effect that copies props into state.
  */
-function AccountDetailsForm({ user, onSave }) {
+function AccountDetailsForm({ user, onSave, saved, onSaved, onDirty }) {
   const [name, setName] = useState(user?.name ?? '');
   const [email, setEmail] = useState(user?.email ?? '');
   const [errors, setErrors] = useState({});
@@ -27,10 +34,22 @@ function AccountDetailsForm({ user, onSave }) {
   async function handleSubmit(event) {
     event.preventDefault();
     setErrors({});
+    onDirty();
 
-    const payload = {};
     const cleanName = name.trim();
     const cleanEmail = email.trim().toLowerCase();
+
+    const clientErrors = {};
+    if (!cleanName) clientErrors.name = 'Enter your name.';
+    else if (cleanName.length > 100) clientErrors.name = 'Name must be 100 characters or fewer.';
+    if (!cleanEmail) clientErrors.email = 'Enter your email address.';
+    else if (!EMAIL_PATTERN.test(cleanEmail)) clientErrors.email = 'Enter a valid email address.';
+    if (Object.keys(clientErrors).length > 0) {
+      setErrors(clientErrors);
+      return;
+    }
+
+    const payload = {};
     if (cleanName !== (user?.name ?? '').trim()) payload.name = cleanName;
     if (cleanEmail !== (user?.email ?? '').trim().toLowerCase()) payload.email = cleanEmail;
 
@@ -42,14 +61,15 @@ function AccountDetailsForm({ user, onSave }) {
     setSaving(true);
     try {
       await onSave(payload);
+      onSaved();
       toast.success(
         payload.email ? 'Details saved. Other sessions were signed out.' : 'Details saved',
       );
     } catch (err) {
       const { code, message } = errorDetails(err);
       const fallback = getErrorMessage(err, 'Could not save your details');
-      if (code === 'EMAIL_IN_USE') {
-        setErrors({ email: message || fallback });
+      if (ERROR_TEXT[code]) {
+        setErrors({ [code === 'EMAIL_IN_USE' ? 'email' : 'general']: ERROR_TEXT[code] });
       } else if (code === 'VALIDATION_ERROR') {
         let field = 'general';
         if (/email/i.test(message)) field = 'email';
@@ -76,7 +96,10 @@ function AccountDetailsForm({ user, onSave }) {
           maxLength={100}
           autoComplete="name"
           value={name}
-          onChange={(event) => setName(event.target.value)}
+          onChange={(event) => {
+            setName(event.target.value);
+            onDirty();
+          }}
           required
         />
         {errors.name && (
@@ -92,7 +115,10 @@ function AccountDetailsForm({ user, onSave }) {
           type="email"
           autoComplete="email"
           value={email}
-          onChange={(event) => setEmail(event.target.value)}
+          onChange={(event) => {
+            setEmail(event.target.value);
+            onDirty();
+          }}
           required
         />
         {errors.email && (
@@ -110,6 +136,11 @@ function AccountDetailsForm({ user, onSave }) {
         <button type="submit" disabled={saving}>
           {saving ? 'Saving…' : 'Save details'}
         </button>
+        {saved && (
+          <p className="saved-note" role="status">
+            Saved
+          </p>
+        )}
       </form>
       <p className="muted">Changing your email signs out your other sessions.</p>
     </section>
@@ -120,15 +151,18 @@ function ChangePasswordForm({ onSave }) {
   const [passwords, setPasswords] = useState({ current: '', next: '', confirm: '' });
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
 
   function updateField(event) {
     const { name: field, value } = event.target;
     setPasswords((current) => ({ ...current, [field]: value }));
+    if (saved) setSaved(false);
   }
 
   async function handleSubmit(event) {
     event.preventDefault();
     setErrors({});
+    setSaved(false);
 
     if (!passwords.current) {
       setErrors({ current: 'Enter your current password.' });
@@ -147,12 +181,13 @@ function ChangePasswordForm({ onSave }) {
     try {
       await onSave({ currentPassword: passwords.current, newPassword: passwords.next });
       setPasswords({ current: '', next: '', confirm: '' });
+      setSaved(true);
       toast.success('Password changed. Other sessions were signed out.');
     } catch (err) {
       const { code, message } = errorDetails(err);
       const fallback = getErrorMessage(err, 'Could not change your password');
       if (code === 'INVALID_CURRENT_PASSWORD') {
-        setErrors({ current: message || fallback });
+        setErrors({ current: ERROR_TEXT.INVALID_CURRENT_PASSWORD });
       } else if (code === 'VALIDATION_ERROR') {
         const field = /currentPassword/i.test(message) ? 'current' : 'next';
         setErrors({ [field]: message || fallback });
@@ -227,6 +262,11 @@ function ChangePasswordForm({ onSave }) {
         <button type="submit" disabled={saving}>
           {saving ? 'Changing…' : 'Change password'}
         </button>
+        {saved && (
+          <p className="saved-note" role="status">
+            Saved
+          </p>
+        )}
       </form>
     </section>
   );
@@ -236,6 +276,9 @@ export default function Profile() {
   const { user, logout, updatePreferences, updateProfile } = useAuth();
   const navigate = useNavigate();
   const [savingPreference, setSavingPreference] = useState(false);
+  // Lives on the page, not the form: saving a name/email remounts the form
+  // (keyed on the stored user), which would wipe a local confirmation.
+  const [accountSaved, setAccountSaved] = useState(false);
 
   async function handleLogout() {
     await logout();
@@ -273,6 +316,9 @@ export default function Profile() {
           key={`${user?.id}:${user?.name}:${user?.email}`}
           user={user}
           onSave={updateProfile}
+          saved={accountSaved}
+          onSaved={() => setAccountSaved(true)}
+          onDirty={() => setAccountSaved(false)}
         />
         <ChangePasswordForm onSave={updateProfile} />
       </div>

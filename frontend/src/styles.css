@@ -1029,6 +1029,13 @@ button.note-card__body:active:not(:disabled) {
   font-size: 0.85rem;
 }
 
+.saved-note {
+  margin: var(--space-2) 0 0;
+  color: var(--success);
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
 .preference {
   display: grid;
   gap: var(--space-2);
