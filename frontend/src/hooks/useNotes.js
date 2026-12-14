@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 
 import { listNotes } from '../api/notes.js';
-import { getErrorMessage } from '../utils/errors.js';
+
+const LIST_ERROR_MESSAGE = 'Could not load your notes';
 
 function mergeById(previous, incoming) {
   const seen = new Set(previous.map((note) => note.id));
@@ -33,8 +34,10 @@ export function useNotes(params = {}) {
         setHasMore(Boolean(data.hasMore ?? data.pagination?.hasMore));
         setPage(targetPage);
         setError('');
-      } catch (err) {
-        setError(getErrorMessage(err, 'Could not load your notes'));
+      } catch {
+        // Never surface the raw server/axios message: a bad search term or an
+        // upstream failure should read as a plain retry hint, not as internals.
+        setError(LIST_ERROR_MESSAGE);
         // A failed first page leaves the list empty and stops further paging;
         // a failed extra page keeps whatever is already on screen.
         if (!append) {
