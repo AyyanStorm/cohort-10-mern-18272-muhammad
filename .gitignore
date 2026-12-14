@@ -22,3 +22,6 @@ npm-debug.log*
 .idea/
 .vscode/
 *.swp
+
+# Database backups (scripts/backup-mysql.sh) — never commit dumps
+backups/
