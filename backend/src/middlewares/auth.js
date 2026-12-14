@@ -1,4 +1,5 @@
 import tokenRepository from '../repositories/tokenRepository.js';
+import userRepository from '../repositories/userRepository.js';
 import { AppError } from '../utils/AppError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { verifyAccessToken } from '../utils/jwt.js';
@@ -26,8 +27,16 @@ export const authMiddleware = asyncHandler(async (req, res, next) => {
     throw new AppError('Token has been revoked', 401, 'TOKEN_REVOKED');
   }
 
+  const userId = Number(payload.sub);
+  // A password reset bumps users.token_version; every JWT signed before that
+  // carries the old number and dies here, even though the signature is valid.
+  const account = await userRepository.findAuthById(userId);
+  if (!account || Number(account.token_version) !== Number(payload.ver ?? 0)) {
+    throw new AppError('Your session has ended. Please log in again.', 401, 'TOKEN_REVOKED');
+  }
+
   req.user = {
-    id: Number(payload.sub),
+    id: userId,
     email: payload.email,
     jti: payload.jti,
     exp: payload.exp,

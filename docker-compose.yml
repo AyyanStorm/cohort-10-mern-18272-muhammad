@@ -53,6 +53,9 @@ services:
       # Empty means "default": Secure in production. Set to false for plain-HTTP demos.
       COOKIE_SECURE: ${COOKIE_SECURE:-}
       NOTE_WRITE_RATE_LIMIT: ${NOTE_WRITE_RATE_LIMIT:-60}
+      SMTP_URL: ${SMTP_URL:-}
+      MAIL_FROM: ${MAIL_FROM:-Notes <no-reply@notes.local>}
+      PASSWORD_RESET_TTL_MINUTES: ${PASSWORD_RESET_TTL_MINUTES:-30}
       # One nginx hop in front of the API; rate limiting keys on X-Forwarded-For.
       TRUST_PROXY_HOPS: ${TRUST_PROXY_HOPS:-1}
       LOG_LEVEL: info

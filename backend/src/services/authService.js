@@ -1,9 +1,13 @@
 import { logger } from '../config/logger.js';
+import env from '../config/env.js';
+import passwordResetTokenRepository from '../repositories/passwordResetTokenRepository.js';
 import tokenRepository from '../repositories/tokenRepository.js';
 import userRepository from '../repositories/userRepository.js';
 import { AppError } from '../utils/AppError.js';
 import { signAccessToken } from '../utils/jwt.js';
 import { hashPassword, verifyPassword } from '../utils/password.js';
+import { createResetToken, hashResetToken } from '../utils/resetToken.js';
+import mailer from './mailer.js';
 
 function toPublicUser(user) {
   if (!user) return null;
@@ -58,6 +62,67 @@ export const authService = {
     });
 
     logger.info({ event: 'auth.logout', userId, jti }, 'user logged out');
+  },
+
+  /**
+   * Always resolves successfully and always answers the same way, whether or
+   * not the address is registered — the caller must not be able to enumerate
+   * accounts.
+   */
+  async forgotPassword({ email }) {
+    const user = await userRepository.findByEmail(email);
+
+    if (user) {
+      const { token, hash } = createResetToken();
+      const expiresAt = new Date(Date.now() + env.passwordResetTtlMinutes * 60_000);
+
+      // Only the newest link works: previous unused links are burned here.
+      await passwordResetTokenRepository.invalidateForUser(user.id);
+      await passwordResetTokenRepository.create({
+        userId: user.id,
+        tokenHash: hash,
+        expiresAt,
+      });
+
+      const resetUrl = `${env.clientUrl.replace(/\/$/, '')}/reset?token=${token}`;
+      await mailer.sendPasswordResetEmail({
+        to: user.email,
+        resetUrl,
+        expiresInMinutes: env.passwordResetTtlMinutes,
+      });
+
+      logger.info({ event: 'auth.password_reset_requested', userId: user.id }, 'reset requested');
+    } else {
+      logger.info({ event: 'auth.password_reset_unknown_email' }, 'reset requested for unknown email');
+    }
+
+    return { message: 'If that email is registered, a reset link is on its way.' };
+  },
+
+  async resetPassword({ token, password }) {
+    const tokenHash = hashResetToken(token);
+    const row = await passwordResetTokenRepository.findUsableByHash(tokenHash);
+
+    if (!row) {
+      throw new AppError('This reset link is invalid or has expired', 400, 'INVALID_RESET_TOKEN');
+    }
+
+    const passwordHash = await hashPassword(password);
+
+    await passwordResetTokenRepository.runInTransaction(async (trx) => {
+      // Conditional update: if another request got there first, affected = 0 and
+      // this attempt is rejected instead of resetting twice.
+      const consumed = await passwordResetTokenRepository.consume(row.id, trx);
+      if (!consumed) {
+        throw new AppError('This reset link has already been used', 400, 'INVALID_RESET_TOKEN');
+      }
+
+      await userRepository.updatePassword(trx, row.user_id, passwordHash);
+      await passwordResetTokenRepository.invalidateForUser(row.user_id, trx);
+    });
+
+    logger.info({ event: 'auth.password_reset', userId: row.user_id }, 'password reset completed');
+    return { message: 'Password updated. Log in with your new password.' };
   },
 };
 

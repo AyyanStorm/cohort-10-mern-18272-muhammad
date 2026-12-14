@@ -8,10 +8,14 @@ const ISSUER = 'notes-api';
 
 export function signAccessToken(user) {
   const jti = crypto.randomUUID();
-  const token = jwt.sign({ sub: String(user.id), email: user.email, jti }, env.jwt.secret, {
-    expiresIn: env.jwt.expiresIn,
-    issuer: ISSUER,
-  });
+  const token = jwt.sign(
+    { sub: String(user.id), email: user.email, jti, ver: user.token_version ?? 0 },
+    env.jwt.secret,
+    {
+      expiresIn: env.jwt.expiresIn,
+      issuer: ISSUER,
+    },
+  );
   return { token, jti };
 }
 

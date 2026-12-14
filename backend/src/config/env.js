@@ -53,6 +53,13 @@ const env = {
   },
   // Writes (create/update/delete/import/ai actions) allowed per user per minute.
   noteWriteRateLimit: readNumber(process.env.NOTE_WRITE_RATE_LIMIT, 60),
+  // Password reset emails. Without SMTP_URL the mailer logs the link instead of
+  // sending it (development), and never fails the request.
+  mailer: {
+    smtpUrl: process.env.SMTP_URL || '',
+    from: process.env.MAIL_FROM || 'Notes <no-reply@notes.local>',
+  },
+  passwordResetTtlMinutes: readNumber(process.env.PASSWORD_RESET_TTL_MINUTES, 30),
   bcryptRounds: readNumber(process.env.BCRYPT_ROUNDS, isTest ? 4 : 12),
 };
 

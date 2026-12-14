@@ -15,6 +15,20 @@ export const authController = {
     res.json({ success: true, data });
   }),
 
+  // Always 200 with the same body, so the response cannot be used to discover
+  // which addresses have accounts.
+  forgotPassword: asyncHandler(async (req, res) => {
+    const data = await authService.forgotPassword(req.body);
+    res.json({ success: true, data });
+  }),
+
+  resetPassword: asyncHandler(async (req, res) => {
+    const data = await authService.resetPassword(req.body);
+    // Any cookie the browser still holds belongs to the old password.
+    clearAuthCookie(res);
+    res.json({ success: true, data });
+  }),
+
   logout: asyncHandler(async (req, res) => {
     // Drop the cookie first: even if revocation throws, the browser stops
     // sending it and the client is told the session ended.
