@@ -323,4 +323,96 @@ describe('NoteEditor', () => {
       expect(updateNote).not.toHaveBeenCalled();
     });
   });
+
+  describe('save status and unload warning', () => {
+    afterEach(() => {
+      jest.useRealTimers();
+    });
+
+    it('shows Saving… while the autosave is in flight, then Saved with a timestamp', async () => {
+      getNote.mockResolvedValue({ id: 7, title: 'Existing', content: '<p>Old</p>' });
+      let resolveSave;
+      updateNote.mockImplementation(
+        () =>
+          new Promise((resolve) => {
+            resolveSave = resolve;
+          }),
+      );
+
+      renderEditor('/notes/7');
+      const content = await screen.findByLabelText('Note content');
+
+      jest.useFakeTimers();
+      fireEvent.change(content, { target: { value: '<p>New body</p>' } });
+
+      await act(async () => {
+        jest.advanceTimersByTime(2000);
+      });
+      expect(updateNote).toHaveBeenCalledWith(7, { content: '<p>New body</p>' });
+      expect(screen.getByTestId('save-status')).toHaveTextContent('Saving…');
+
+      await act(async () => {
+        resolveSave({ id: 7, title: 'Existing', content: '<p>New body</p>' });
+      });
+      const status = screen.getByTestId('save-status');
+      expect(status).toHaveTextContent(/Saved at \d{1,2}:\d{2}\s?(AM|PM)/);
+      expect(status.querySelector('time')).toHaveAttribute('dateTime');
+      expect(status).not.toHaveTextContent('Saving…');
+    });
+
+    it('shows "Couldn\'t save — retry" with a Retry button on failure, and retry saves again', async () => {
+      getNote.mockResolvedValue({ id: 7, title: 'Existing', content: '<p>Old</p>' });
+      updateNote.mockRejectedValueOnce(new Error('network down'));
+      updateNote.mockResolvedValueOnce({ id: 7, title: 'Existing', content: '<p>New body</p>' });
+
+      renderEditor('/notes/7');
+      const content = await screen.findByLabelText('Note content');
+
+      jest.useFakeTimers();
+      fireEvent.change(content, { target: { value: '<p>New body</p>' } });
+
+      await act(async () => {
+        jest.advanceTimersByTime(2000);
+      });
+      expect(updateNote).toHaveBeenCalledTimes(1);
+      const status = screen.getByTestId('save-status');
+      expect(status).toHaveTextContent("Couldn't save — retry");
+
+      // The debounce must not retry on its own while the failure is showing.
+      await act(async () => {
+        jest.advanceTimersByTime(5000);
+      });
+      expect(updateNote).toHaveBeenCalledTimes(1);
+
+      const retry = screen.getByRole('button', { name: 'Retry' });
+      await act(async () => {
+        fireEvent.click(retry);
+      });
+      expect(updateNote).toHaveBeenCalledTimes(2);
+      expect(updateNote).toHaveBeenLastCalledWith(7, { content: '<p>New body</p>' });
+      expect(screen.getByTestId('save-status')).toHaveTextContent(/Saved at/);
+      expect(screen.queryByRole('button', { name: 'Retry' })).not.toBeInTheDocument();
+    });
+
+    it('fires beforeunload while there are unsaved changes and stays quiet when clean', async () => {
+      getNote.mockResolvedValue({ id: 7, title: 'Existing', content: '<p>Old</p>' });
+
+      renderEditor('/notes/7');
+      await screen.findByLabelText('Note content');
+
+      // Clean page: no warning.
+      const cleanEvent = new Event('beforeunload', { cancelable: true });
+      window.dispatchEvent(cleanEvent);
+      expect(cleanEvent.defaultPrevented).toBe(false);
+
+      // Untouched body typed back to the same value stays clean; a real edit is dirty.
+      fireEvent.change(screen.getByLabelText('Title'), {
+        target: { value: 'Changed title' },
+      });
+
+      const dirtyEvent = new Event('beforeunload', { cancelable: true });
+      window.dispatchEvent(dirtyEvent);
+      expect(dirtyEvent.defaultPrevented).toBe(true);
+    });
+  });
 });
