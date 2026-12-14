@@ -19,6 +19,12 @@ jest.mock('../api/notes.js', () => ({
   refreshAiSuggestions: jest.fn(),
 }));
 
+jest.mock('../api/tags.js', () => ({
+  listTags: jest.fn().mockResolvedValue({ tags: [] }),
+  attachTagToNote: jest.fn(),
+  detachTagFromNote: jest.fn(),
+}));
+
 jest.mock('react-hot-toast', () => ({
   __esModule: true,
   default: { success: jest.fn(), error: jest.fn() },

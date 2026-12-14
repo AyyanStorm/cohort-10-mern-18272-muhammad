@@ -1,12 +1,14 @@
 import { Router } from 'express';
 
 import noteController from '../controllers/noteController.js';
+import tagController from '../controllers/tagController.js';
 import authMiddleware from '../middlewares/auth.js';
 import { writeLimiter } from '../middlewares/rateLimit.js';
 import jsonUpload from '../middlewares/upload.js';
 import validate, { validateIdParam } from '../middlewares/validate.js';
 import { aiAcceptSchema } from '../validators/ai.js';
 import { createNoteSchema, listNotesQuerySchema, updateNoteSchema } from '../validators/note.js';
+import { noteTagSchema } from '../validators/tag.js';
 
 const router = Router();
 
@@ -21,6 +23,8 @@ router.post('/import', writeLimiter, jsonUpload.single('file'), noteController.i
 router.get('/:id', validateIdParam, noteController.get);
 router.put('/:id', writeLimiter, validateIdParam, validate(updateNoteSchema), noteController.update);
 router.delete('/:id', writeLimiter, validateIdParam, noteController.remove);
+router.post('/:id/tags', writeLimiter, validateIdParam, validate(noteTagSchema), tagController.attachToNote);
+router.delete('/:id/tags/:tagId', writeLimiter, validateIdParam, tagController.detachFromNote);
 router.post('/:id/ai/accept', writeLimiter, validateIdParam, validate(aiAcceptSchema), noteController.acceptAi);
 router.post('/:id/ai/dismiss', writeLimiter, validateIdParam, noteController.dismissAi);
 router.post('/:id/ai/refresh', writeLimiter, validateIdParam, noteController.refreshAi);

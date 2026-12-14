@@ -10,6 +10,7 @@ import {
   refreshAiSuggestions,
   updateNote,
 } from '../api/notes.js';
+import { attachTagToNote, detachTagFromNote, listTags } from '../api/tags.js';
 import ConfirmDialog from '../components/ConfirmDialog.jsx';
 import FullPageLoader from '../components/FullPageLoader.jsx';
 import RichTextEditor from '../components/RichTextEditor.jsx';
@@ -36,6 +37,10 @@ export default function NoteEditor() {
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [aiSuggestions, setAiSuggestions] = useState(null);
   const [aiBusy, setAiBusy] = useState(false);
+  const [tags, setTags] = useState([]);
+  const [allTags, setAllTags] = useState([]);
+  const [tagInput, setTagInput] = useState('');
+  const [tagBusy, setTagBusy] = useState(false);
   const pollStartedAt = useRef(null);
   // What the backend currently has, so the autosave can tell real edits from the
   // initial load and from a save it has already completed.
@@ -54,6 +59,7 @@ export default function NoteEditor() {
         setContent(note.content || '');
         savedContent.current = note.content || '';
         setAiSuggestions(note.aiSuggestions ?? null);
+        setTags(note.tags ?? []);
         setError('');
       })
       .catch((err) => {
@@ -67,6 +73,24 @@ export default function NoteEditor() {
       active = false;
     };
   }, [noteId, isEditing]);
+
+  // Autocomplete source for the tag input: every tag the user already owns.
+  useEffect(() => {
+    if (!isEditing) return undefined;
+
+    let active = true;
+    listTags()
+      .then((data) => {
+        if (active) setAllTags(data.tags ?? []);
+      })
+      .catch(() => {
+        // Autocomplete is a convenience; the input still works without it.
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [isEditing]);
 
   // Poll only while the note is being analysed, and never for more than a minute.
   useEffect(() => {
@@ -157,6 +181,43 @@ export default function NoteEditor() {
       toast.error(message);
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function handleAddTag() {
+    const raw = tagInput.replace(/^#+/, '').trim();
+    if (!raw || tagBusy || !isEditing) return;
+
+    const existing = allTags.find((tag) => tag.name.toLowerCase() === raw.toLowerCase());
+    setTagBusy(true);
+    try {
+      const data = existing
+        ? await attachTagToNote(noteId, { tagId: existing.id })
+        : await attachTagToNote(noteId, { name: raw });
+      setTags(data.tags ?? []);
+      setTagInput('');
+      if (!existing) {
+        // The new tag should be offered in the autocomplete straight away.
+        const fresh = await listTags().catch(() => null);
+        if (fresh) setAllTags(fresh.tags ?? []);
+      }
+    } catch (err) {
+      toast.error(getErrorMessage(err, 'Could not add the tag'));
+    } finally {
+      setTagBusy(false);
+    }
+  }
+
+  async function handleRemoveTag(tagId) {
+    if (tagBusy) return;
+    setTagBusy(true);
+    try {
+      const data = await detachTagFromNote(noteId, tagId);
+      setTags(data.tags ?? []);
+    } catch (err) {
+      toast.error(getErrorMessage(err, 'Could not remove the tag'));
+    } finally {
+      setTagBusy(false);
     }
   }
 
@@ -268,6 +329,55 @@ export default function NoteEditor() {
             markDirty();
           }}
         />
+
+        <label htmlFor="note-tag-input">Tags</label>
+        {isEditing ? (
+          <div className="tag-editor">
+            {tags.length > 0 && (
+              <ul className="chip-list" aria-label="Tags on this note">
+                {tags.map((tag) => (
+                  <li className="chip chip--removable" key={tag.id}>
+                    <span>{tag.name}</span>
+                    <button
+                      type="button"
+                      className="chip__remove"
+                      aria-label={`Remove tag ${tag.name}`}
+                      onClick={() => handleRemoveTag(tag.id)}
+                      disabled={tagBusy}
+                    >
+                      ×
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <input
+              id="note-tag-input"
+              name="tag"
+              list="tag-suggestions"
+              value={tagInput}
+              maxLength={50}
+              placeholder="Add a tag and press Enter"
+              onChange={(event) => setTagInput(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') {
+                  // Enter adds a tag; it must not submit the note form.
+                  event.preventDefault();
+                  handleAddTag();
+                }
+              }}
+            />
+            <datalist id="tag-suggestions">
+              {allTags
+                .filter((tag) => !tags.some((onNote) => onNote.id === tag.id))
+                .map((tag) => (
+                  <option key={tag.id} value={tag.name} />
+                ))}
+            </datalist>
+          </div>
+        ) : (
+          <p className="muted">Save the note first, then add tags from this page.</p>
+        )}
 
         <label>Content</label>
         <RichTextEditor

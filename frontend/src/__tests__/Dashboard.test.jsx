@@ -16,6 +16,9 @@ jest.mock('../api/notes.js', () => ({
   listNotes: jest.fn(),
   deleteNote: jest.fn(),
 }));
+jest.mock('../api/tags.js', () => ({
+  listTags: jest.fn().mockResolvedValue({ tags: [] }),
+}));
 
 const NOTE = {
   id: 1,

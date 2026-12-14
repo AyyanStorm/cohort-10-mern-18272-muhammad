@@ -1,6 +1,7 @@
 import { logger } from '../config/logger.js';
 import aiRepository, { toAiSuggestions } from '../repositories/aiRepository.js';
 import noteRepository from '../repositories/noteRepository.js';
+import tagRepository from '../repositories/tagRepository.js';
 import { enqueueForNote } from './aiSuggestions.js';
 import { emitToUser } from '../sockets/emitter.js';
 import { AppError } from '../utils/AppError.js';
@@ -60,9 +61,11 @@ export const noteService = {
   async get(userId, noteId) {
     const note = ensureOwnership(await noteRepository.findById(noteId), userId);
     const aiRow = await aiRepository.findSuggestions(note.id);
+    const tags = await tagRepository.tagsForNote(note.id);
 
     return {
       ...note,
+      tags,
       aiSuggestions: aiRow ? toAiSuggestions(aiRow) : { title: '', tags: [], folder: '', status: 'disabled' },
     };
   },

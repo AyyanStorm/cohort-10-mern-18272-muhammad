@@ -43,3 +43,15 @@ export function sanitizeTitle(title) {
     .replace(/\s+/g, ' ')
     .trim();
 }
+
+/**
+ * Tag names are plain text; markup is stripped, whitespace collapsed, and a
+ * leading "#" dropped so "#work" and "work" are the same tag.
+ */
+export function sanitizeTagName(name) {
+  return sanitizeHtml(String(name ?? ''), { allowedTags: [], allowedAttributes: {} })
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/^#+/, '')
+    .trim();
+}

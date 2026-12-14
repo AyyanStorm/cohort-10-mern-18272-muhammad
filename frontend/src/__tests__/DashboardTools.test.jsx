@@ -19,6 +19,9 @@ jest.mock('../api/notes.js', () => ({
   exportNotes: jest.fn(),
   importNotes: jest.fn(),
 }));
+jest.mock('../api/tags.js', () => ({
+  listTags: jest.fn().mockResolvedValue({ tags: [] }),
+}));
 
 const NOTE = { id: 1, title: 'Alpha', content: '<p>hello</p>', updated_at: '2026-01-01T00:00:00Z' };
 

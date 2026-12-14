@@ -1114,6 +1114,103 @@ button.note-card__body:active:not(:disabled) {
 }
 
 /* ---------------------------------------------------------------------------
+   Tags: editor chips + dashboard sidebar
+--------------------------------------------------------------------------- */
+.tag-editor {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.chip--removable {
+  gap: 0.25rem;
+  padding-right: 0.2rem;
+}
+
+.chip__remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.15rem;
+  height: 1.15rem;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: #6d4f24;
+  font-size: 0.95rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.chip__remove:hover:not(:disabled),
+.chip__remove:focus-visible {
+  background: rgba(109, 79, 36, 0.14);
+}
+
+.dashboard-layout {
+  display: grid;
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.sidebar {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.sidebar .eyebrow {
+  margin: 0;
+}
+
+.sidebar-list {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sidebar-tag {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-size: 0.9rem;
+}
+
+.sidebar-tag__name {
+  overflow-wrap: anywhere;
+}
+
+.sidebar-tag__count {
+  flex: none;
+  min-width: 1.5rem;
+  padding: 0.05rem 0.4rem;
+  border-radius: 3px;
+  background: var(--camel-soft);
+  color: #6d4f24;
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+@media (min-width: 940px) {
+  .dashboard-layout {
+    grid-template-columns: 220px minmax(0, 1fr);
+  }
+
+  .sidebar {
+    position: sticky;
+    top: var(--space-4);
+  }
+}
+
+/* ---------------------------------------------------------------------------
    Motion & accessibility
 --------------------------------------------------------------------------- */
 @media (prefers-reduced-motion: reduce) {

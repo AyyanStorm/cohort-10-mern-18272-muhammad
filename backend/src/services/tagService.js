@@ -1,0 +1,141 @@
+import { logger } from '../config/logger.js';
+import noteRepository from '../repositories/noteRepository.js';
+import tagRepository from '../repositories/tagRepository.js';
+import { AppError } from '../utils/AppError.js';
+import { sanitizeTagName } from '../utils/sanitize.js';
+
+const DUPLICATE_ENTRY = 'ER_DUP_ENTRY';
+
+function cleanName(raw) {
+  const name = sanitizeTagName(raw);
+  if (!name) {
+    throw new AppError('Tag name is required', 400, 'VALIDATION_ERROR');
+  }
+  if (name.length > 50) {
+    throw new AppError('Tag name must be at most 50 characters', 400, 'VALIDATION_ERROR');
+  }
+  return name;
+}
+
+function isDuplicate(error) {
+  return error?.code === DUPLICATE_ENTRY || error?.errno === 1062;
+}
+
+async function ownedNote(userId, noteId) {
+  const note = await noteRepository.findById(noteId);
+  if (!note || note.user_id !== userId) {
+    throw new AppError('Note not found', 404, 'NOTE_NOT_FOUND');
+  }
+  return note;
+}
+
+export const tagService = {
+  async list(userId) {
+    return { tags: await tagRepository.listForUser(userId) };
+  },
+
+  async create(userId, { name }) {
+    const clean = cleanName(name);
+
+    const existing = await tagRepository.findByNameForUser(userId, clean);
+    if (existing) {
+      throw new AppError('You already have a tag with that name', 409, 'TAG_EXISTS');
+    }
+
+    try {
+      const tag = await tagRepository.create(userId, clean);
+      logger.info({ event: 'tag.created', userId, tagId: tag.id }, 'tag created');
+      return { tag };
+    } catch (error) {
+      if (isDuplicate(error)) {
+        throw new AppError('You already have a tag with that name', 409, 'TAG_EXISTS');
+      }
+      throw error;
+    }
+  },
+
+  async rename(userId, tagId, { name }) {
+    const clean = cleanName(name);
+    const tag = await tagRepository.findByIdForUser(userId, tagId);
+    if (!tag) {
+      throw new AppError('Tag not found', 404, 'TAG_NOT_FOUND');
+    }
+
+    const clash = await tagRepository.findByNameForUser(userId, clean);
+    if (clash && clash.id !== tag.id) {
+      throw new AppError('You already have a tag with that name', 409, 'TAG_EXISTS');
+    }
+
+    try {
+      await tagRepository.rename(userId, tagId, clean);
+    } catch (error) {
+      if (isDuplicate(error)) {
+        throw new AppError('You already have a tag with that name', 409, 'TAG_EXISTS');
+      }
+      throw error;
+    }
+
+    logger.info({ event: 'tag.renamed', userId, tagId }, 'tag renamed');
+    return { tag: { ...tag, name: clean } };
+  },
+
+  async remove(userId, tagId) {
+    const tag = await tagRepository.findByIdForUser(userId, tagId);
+    if (!tag) {
+      throw new AppError('Tag not found', 404, 'TAG_NOT_FOUND');
+    }
+
+    await tagRepository.remove(userId, tagId);
+    logger.info({ event: 'tag.deleted', userId, tagId }, 'tag deleted');
+    return { id: tag.id };
+  },
+
+  /**
+   * Attaches a tag to a note. Accepts an existing tagId or a name; a name that
+   * does not exist yet is created for this user, which is what the editor's
+   * autocomplete input does when the user types a new tag.
+   */
+  async attachToNote(userId, noteId, { tagId, name }) {
+    const note = await ownedNote(userId, noteId);
+
+    let tag;
+    if (tagId) {
+      tag = await tagRepository.findByIdForUser(userId, tagId);
+      if (!tag) {
+        throw new AppError('Tag not found', 404, 'TAG_NOT_FOUND');
+      }
+    } else {
+      const clean = cleanName(name);
+      tag = await tagRepository.findByNameForUser(userId, clean);
+      if (!tag) {
+        try {
+          tag = await tagRepository.create(userId, clean);
+        } catch (error) {
+          // Lost a race creating the same name; use the winner.
+          if (!isDuplicate(error)) throw error;
+          tag = await tagRepository.findByNameForUser(userId, clean);
+        }
+      }
+    }
+
+    await tagRepository.attach(note.id, tag.id);
+    logger.info({ event: 'tag.attached', userId, noteId: note.id, tagId: tag.id }, 'tag attached');
+    return { tags: await tagRepository.tagsForNote(note.id) };
+  },
+
+  async detachFromNote(userId, noteId, tagId) {
+    const note = await ownedNote(userId, noteId);
+
+    // A tag id that is not this user's cannot be detached from their note.
+    const tag = await tagRepository.findByIdForUser(userId, tagId);
+    if (!tag) {
+      throw new AppError('Tag not found', 404, 'TAG_NOT_FOUND');
+    }
+
+    await tagRepository.detach(note.id, tagId);
+    logger.info({ event: 'tag.detached', userId, noteId: note.id, tagId }, 'tag detached');
+    return { tags: await tagRepository.tagsForNote(note.id) };
+  },
+};
+
+export default tagService;
