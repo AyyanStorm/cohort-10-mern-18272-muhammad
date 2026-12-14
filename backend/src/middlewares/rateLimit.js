@@ -1,4 +1,4 @@
-import rateLimit, { ipKeyGenerator } from 'express-rate-limit';
+import rateLimit, { ipKeyGenerator, MemoryStore } from 'express-rate-limit';
 
 import env from '../config/env.js';
 
@@ -33,11 +33,16 @@ export const authRateLimiter = createAuthRateLimiter();
  * under test, and each test user gets its own bucket.
  */
 export function createWriteLimiter(overrides = {}) {
-  return rateLimit({
+  // express-rate-limit 8 does not expose the limiter's store, so keep our own
+  // reference: the test helper clears the buckets after TRUNCATE resets user ids
+  // (otherwise one suite's writes would spend the next suite's budget).
+  const store = new MemoryStore();
+  const limiter = rateLimit({
     windowMs: 60 * 1000,
     limit: env.noteWriteRateLimit,
     standardHeaders: 'draft-8',
     legacyHeaders: false,
+    store,
     keyGenerator: (req) =>
       req.user?.id ? `user:${req.user.id}` : `ip:${ipKeyGenerator(req.ip)}`,
     message: {
@@ -46,6 +51,9 @@ export function createWriteLimiter(overrides = {}) {
     },
     ...overrides,
   });
+
+  limiter.resetStore = () => store.resetAll();
+  return limiter;
 }
 
 export const writeLimiter = createWriteLimiter();
