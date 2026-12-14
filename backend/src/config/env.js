@@ -51,6 +51,8 @@ const env = {
     // Hard stop on spend: at most this many AI jobs per user per day.
     dailyLimitPerUser: readNumber(process.env.AI_DAILY_LIMIT_PER_USER, 50),
   },
+  // Writes (create/update/delete/import/ai actions) allowed per user per minute.
+  noteWriteRateLimit: readNumber(process.env.NOTE_WRITE_RATE_LIMIT, 60),
   bcryptRounds: readNumber(process.env.BCRYPT_ROUNDS, isTest ? 4 : 12),
 };
 

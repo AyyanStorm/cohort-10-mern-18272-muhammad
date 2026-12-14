@@ -2,6 +2,7 @@ import { Router } from 'express';
 
 import noteController from '../controllers/noteController.js';
 import authMiddleware from '../middlewares/auth.js';
+import { writeLimiter } from '../middlewares/rateLimit.js';
 import jsonUpload from '../middlewares/upload.js';
 import validate, { validateIdParam } from '../middlewares/validate.js';
 import { aiAcceptSchema } from '../validators/ai.js';
@@ -11,15 +12,17 @@ const router = Router();
 
 router.use(authMiddleware);
 
+// Reads are unlimited; every endpoint that changes something goes through the
+// per-user write limiter.
 router.get('/', validate(listNotesQuerySchema, 'query'), noteController.list);
-router.post('/', validate(createNoteSchema), noteController.create);
+router.post('/', writeLimiter, validate(createNoteSchema), noteController.create);
 router.get('/export', noteController.exportNotes);
-router.post('/import', jsonUpload.single('file'), noteController.importNotes);
+router.post('/import', writeLimiter, jsonUpload.single('file'), noteController.importNotes);
 router.get('/:id', validateIdParam, noteController.get);
-router.put('/:id', validateIdParam, validate(updateNoteSchema), noteController.update);
-router.delete('/:id', validateIdParam, noteController.remove);
-router.post('/:id/ai/accept', validateIdParam, validate(aiAcceptSchema), noteController.acceptAi);
-router.post('/:id/ai/dismiss', validateIdParam, noteController.dismissAi);
-router.post('/:id/ai/refresh', validateIdParam, noteController.refreshAi);
+router.put('/:id', writeLimiter, validateIdParam, validate(updateNoteSchema), noteController.update);
+router.delete('/:id', writeLimiter, validateIdParam, noteController.remove);
+router.post('/:id/ai/accept', writeLimiter, validateIdParam, validate(aiAcceptSchema), noteController.acceptAi);
+router.post('/:id/ai/dismiss', writeLimiter, validateIdParam, noteController.dismissAi);
+router.post('/:id/ai/refresh', writeLimiter, validateIdParam, noteController.refreshAi);
 
 export default router;
