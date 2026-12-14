@@ -85,90 +85,90 @@
 [data-theme='dark'] {
   color-scheme: dark;
 
-  --bg: #15130f;
-  --bg-accent: #1c1914;
-  --surface: #201c16;
-  --surface-sunken: #191611;
-  --fg: #f2ece1;
-  --muted: #b8ae9c;
-  --faint: #9c9282;
-  --border: #3a3328;
-  --border-strong: #514739;
+  --bg: #101211;
+  --bg-accent: #161816;
+  --surface: #1a1d1a;
+  --surface-sunken: #131512;
+  --fg: #eceee9;
+  --muted: #a6ada1;
+  --faint: #838b7e;
+  --border: #2a2f2a;
+  --border-strong: #3b423a;
 
-  --accent: #8fbf9f;
-  --accent-strong: #7fb090;
-  --accent-soft: #1f3328;
-  --danger: #e08a78;
-  --danger-soft: #33201c;
-  --success: #86c29a;
-  --success-soft: #1d3024;
+  --accent: #9fd8b4;
+  --accent-strong: #b6e6c9;
+  --accent-soft: #1c2d24;
+  --danger: #f09a8a;
+  --danger-soft: #37211d;
+  --success: #8fd5a6;
+  --success-soft: #1a2e22;
 
-  --camel: #c79a5f;
-  --camel-soft: #332a1c;
+  --camel: #e0b77a;
+  --camel-soft: #372d1c;
   --logo-face: #ffffff;
   --logo-fold: #bfc3c9;
 
-  --on-accent: #10231a;
-  --danger-strong: #c46f5d;
-  --danger-border: rgba(224, 138, 120, 0.4);
-  --danger-text: #f0a391;
-  --success-border: rgba(134, 194, 154, 0.4);
-  --auth-glow: #2a241b;
-  --editor-focus-ring: rgba(143, 191, 159, 0.35);
-  --sticky-bg: rgba(32, 28, 22, 0.96);
-  --ai-border: #33405e;
-  --ai-bg-from: #1c2230;
-  --ai-bg-to: #201c16;
-  --camel-text: #e6c48e;
-  --chip-hover: rgba(230, 196, 142, 0.16);
-  --overlay: rgba(0, 0, 0, 0.62);
+  --on-accent: #0c1a12;
+  --danger-strong: #d9735f;
+  --danger-border: rgba(240, 154, 138, 0.4);
+  --danger-text: #f7b3a4;
+  --success-border: rgba(143, 213, 166, 0.4);
+  --auth-glow: #1b1f1a;
+  --editor-focus-ring: rgba(159, 216, 180, 0.35);
+  --sticky-bg: rgba(26, 29, 26, 0.96);
+  --ai-border: #2e3c5a;
+  --ai-bg-from: #1a2030;
+  --ai-bg-to: #1a1d1a;
+  --camel-text: #f0d2a0;
+  --chip-hover: rgba(224, 183, 122, 0.16);
+  --overlay: rgba(0, 0, 0, 0.66);
 
-  --ring: 0 0 0 3px rgba(143, 191, 159, 0.32);
+  --ring: 0 0 0 3px rgba(159, 216, 180, 0.32);
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
     color-scheme: dark;
 
-    --bg: #15130f;
-    --bg-accent: #1c1914;
-    --surface: #201c16;
-    --surface-sunken: #191611;
-    --fg: #f2ece1;
-    --muted: #b8ae9c;
-    --faint: #9c9282;
-    --border: #3a3328;
-    --border-strong: #514739;
+    --bg: #101211;
+    --bg-accent: #161816;
+    --surface: #1a1d1a;
+    --surface-sunken: #131512;
+    --fg: #eceee9;
+    --muted: #a6ada1;
+    --faint: #838b7e;
+    --border: #2a2f2a;
+    --border-strong: #3b423a;
 
-    --accent: #8fbf9f;
-    --accent-strong: #7fb090;
-    --accent-soft: #1f3328;
-    --danger: #e08a78;
-    --danger-soft: #33201c;
-    --success: #86c29a;
-    --success-soft: #1d3024;
+    --accent: #9fd8b4;
+    --accent-strong: #b6e6c9;
+    --accent-soft: #1c2d24;
+    --danger: #f09a8a;
+    --danger-soft: #37211d;
+    --success: #8fd5a6;
+    --success-soft: #1a2e22;
 
-    --camel: #c79a5f;
-    --camel-soft: #332a1c;
+    --camel: #e0b77a;
+    --camel-soft: #372d1c;
     --logo-face: #ffffff;
     --logo-fold: #bfc3c9;
 
-    --on-accent: #10231a;
-    --danger-strong: #c46f5d;
-    --danger-border: rgba(224, 138, 120, 0.4);
-    --danger-text: #f0a391;
-    --success-border: rgba(134, 194, 154, 0.4);
-    --auth-glow: #2a241b;
-    --editor-focus-ring: rgba(143, 191, 159, 0.35);
-    --sticky-bg: rgba(32, 28, 22, 0.96);
-    --ai-border: #33405e;
-    --ai-bg-from: #1c2230;
-    --ai-bg-to: #201c16;
-    --camel-text: #e6c48e;
-    --chip-hover: rgba(230, 196, 142, 0.16);
-    --overlay: rgba(0, 0, 0, 0.62);
+    --on-accent: #0c1a12;
+    --danger-strong: #d9735f;
+    --danger-border: rgba(240, 154, 138, 0.4);
+    --danger-text: #f7b3a4;
+    --success-border: rgba(143, 213, 166, 0.4);
+    --auth-glow: #1b1f1a;
+    --editor-focus-ring: rgba(159, 216, 180, 0.35);
+    --sticky-bg: rgba(26, 29, 26, 0.96);
+    --ai-border: #2e3c5a;
+    --ai-bg-from: #1a2030;
+    --ai-bg-to: #1a1d1a;
+    --camel-text: #f0d2a0;
+    --chip-hover: rgba(224, 183, 122, 0.16);
+    --overlay: rgba(0, 0, 0, 0.66);
 
-    --ring: 0 0 0 3px rgba(143, 191, 159, 0.32);
+    --ring: 0 0 0 3px rgba(159, 216, 180, 0.32);
   }
 }
 
