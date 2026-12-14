@@ -41,7 +41,8 @@ export default function ForgotPassword() {
         {sent ? (
           <>
             <p className="muted">
-              If that email is registered, a reset link is on its way. It is valid for 30 minutes.
+              If an account exists for that email, we&apos;ve sent a reset link. It is valid for 30
+              minutes.
             </p>
             <p className="muted auth-switch">
               <Link to="/login">Back to log in</Link>

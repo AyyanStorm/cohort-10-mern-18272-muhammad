@@ -13,9 +13,9 @@ jest.mock('../api/auth.js', () => ({
 }));
 jest.mock('../api/users.js', () => ({ fetchMe: jest.fn() }));
 
-function renderLogin() {
+function renderLogin(initialEntry = '/login') {
   return render(
-    <MemoryRouter initialEntries={['/login']}>
+    <MemoryRouter initialEntries={[initialEntry]}>
       <AuthProvider>
         <Routes>
           <Route path="/login" element={<Login />} />
@@ -46,6 +46,18 @@ describe('Login page', () => {
     expect(screen.getByRole('heading', { name: 'Welcome back' })).toBeInTheDocument();
     expect(screen.getByLabelText('Email')).toBeInTheDocument();
     expect(screen.getByLabelText('Password')).toBeInTheDocument();
+  });
+
+  it('links to /forgot from "Forgot password?"', () => {
+    renderLogin();
+
+    expect(screen.getByRole('link', { name: 'Forgot password?' })).toHaveAttribute('href', '/forgot');
+  });
+
+  it('shows the Password updated notice when redirected after a reset', () => {
+    renderLogin({ pathname: '/login', state: { notice: 'Password updated' } });
+
+    expect(screen.getByRole('status')).toHaveTextContent('Password updated');
   });
 
   it('navigates to the dashboard after a successful login', async () => {

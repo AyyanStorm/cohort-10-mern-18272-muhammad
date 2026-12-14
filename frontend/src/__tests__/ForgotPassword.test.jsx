@@ -31,7 +31,11 @@ describe('Forgot password page', () => {
     await user.click(screen.getByRole('button', { name: 'Send reset link' }));
 
     expect(forgotPasswordRequest).toHaveBeenCalledWith('ada@example.com');
-    expect(await screen.findByText(/if that email is registered/i)).toBeInTheDocument();
+    expect(
+      await screen.findByText(
+        "If an account exists for that email, we've sent a reset link. It is valid for 30 minutes.",
+      ),
+    ).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Back to log in' })).toHaveAttribute('href', '/login');
   });
 
@@ -46,6 +50,6 @@ describe('Forgot password page', () => {
     await user.click(screen.getByRole('button', { name: 'Send reset link' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Too many attempts');
-    expect(screen.queryByText(/on its way/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/sent a reset link/i)).not.toBeInTheDocument();
   });
 });

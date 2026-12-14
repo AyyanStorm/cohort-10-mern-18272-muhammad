@@ -368,6 +368,16 @@ select:focus {
   font-size: 0.92rem;
 }
 
+.notice {
+  margin: var(--space-3) 0 0;
+  padding: var(--space-3);
+  border-radius: var(--radius-sm);
+  border: 1px solid rgba(52, 96, 63, 0.35);
+  background: var(--success-soft);
+  color: var(--success);
+  font-size: 0.92rem;
+}
+
 /* ---------------------------------------------------------------------------
    Auth
 --------------------------------------------------------------------------- */

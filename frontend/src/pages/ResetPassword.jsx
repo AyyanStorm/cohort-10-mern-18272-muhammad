@@ -1,16 +1,19 @@
 import { useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 
 import { resetPasswordRequest } from '../api/auth.js';
 import { getErrorMessage } from '../utils/errors.js';
 
+// The backend uses one code for expired, unknown and already-used links.
+const EXPIRED_LINK_MESSAGE = 'This reset link has expired. Request a new one.';
+
 export default function ResetPassword() {
   const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
   const token = searchParams.get('token') || '';
 
   const [form, setForm] = useState({ password: '', confirm: '' });
   const [error, setError] = useState('');
-  const [done, setDone] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
   function updateField(event) {
@@ -34,9 +37,15 @@ export default function ResetPassword() {
     setSubmitting(true);
     try {
       await resetPasswordRequest({ token, password: form.password });
-      setDone(true);
+      // The login page reads this state and shows the "Password updated" notice.
+      navigate('/login', { replace: true, state: { notice: 'Password updated' } });
     } catch (err) {
-      setError(getErrorMessage(err, 'Could not reset your password'));
+      const code = err?.response?.data?.error?.code;
+      if (code === 'INVALID_RESET_TOKEN') {
+        setError(EXPIRED_LINK_MESSAGE);
+      } else {
+        setError(getErrorMessage(err, 'Could not reset your password'));
+      }
     } finally {
       setSubmitting(false);
     }
@@ -68,57 +77,45 @@ export default function ResetPassword() {
           Notes
         </p>
         <h1>Choose a new password</h1>
+        <p className="muted">The link works once and expires 30 minutes after it was sent.</p>
 
-        {done ? (
-          <>
-            <p className="muted">Your password is updated. Every other session has been signed out.</p>
-            <p className="muted auth-switch">
-              <Link to="/login">Log in with the new password</Link>
+        <form onSubmit={handleSubmit} noValidate>
+          <label htmlFor="password">New password</label>
+          <input
+            id="password"
+            name="password"
+            type="password"
+            autoComplete="new-password"
+            value={form.password}
+            onChange={updateField}
+            required
+          />
+
+          <label htmlFor="confirm">Confirm new password</label>
+          <input
+            id="confirm"
+            name="confirm"
+            type="password"
+            autoComplete="new-password"
+            value={form.confirm}
+            onChange={updateField}
+            required
+          />
+
+          {error && (
+            <p className="alert" role="alert">
+              {error}
             </p>
-          </>
-        ) : (
-          <>
-            <p className="muted">The link works once and expires 30 minutes after it was sent.</p>
+          )}
 
-            <form onSubmit={handleSubmit} noValidate>
-              <label htmlFor="password">New password</label>
-              <input
-                id="password"
-                name="password"
-                type="password"
-                autoComplete="new-password"
-                value={form.password}
-                onChange={updateField}
-                required
-              />
+          <button type="submit" disabled={submitting}>
+            {submitting ? 'Saving…' : 'Set new password'}
+          </button>
+        </form>
 
-              <label htmlFor="confirm">Confirm new password</label>
-              <input
-                id="confirm"
-                name="confirm"
-                type="password"
-                autoComplete="new-password"
-                value={form.confirm}
-                onChange={updateField}
-                required
-              />
-
-              {error && (
-                <p className="alert" role="alert">
-                  {error}
-                </p>
-              )}
-
-              <button type="submit" disabled={submitting}>
-                {submitting ? 'Saving…' : 'Set new password'}
-              </button>
-            </form>
-
-            <p className="muted auth-switch">
-              Link expired? <Link to="/forgot">Request another one</Link>
-            </p>
-          </>
-        )}
+        <p className="muted auth-switch">
+          Link expired? <Link to="/forgot">Request a new one</Link>
+        </p>
       </section>
     </main>
   );
