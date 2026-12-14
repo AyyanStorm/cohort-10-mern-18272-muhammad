@@ -1,4 +1,4 @@
-import rateLimit from 'express-rate-limit';
+import rateLimit, { ipKeyGenerator } from 'express-rate-limit';
 
 import env from '../config/env.js';
 
@@ -23,5 +23,31 @@ export function createAuthRateLimiter(overrides = {}) {
 
 // Keys on req.ip, which honours X-Forwarded-For because app.js sets trust proxy.
 export const authRateLimiter = createAuthRateLimiter();
+
+/**
+ * Write-path limiter: keyed by the authenticated user so two people on the same
+ * network do not spend each other's budget, falling back to the client IP for
+ * unauthenticated callers.
+ *
+ * It is deliberately NOT skipped in tests — the limit is part of the behaviour
+ * under test, and each test user gets its own bucket.
+ */
+export function createWriteLimiter(overrides = {}) {
+  return rateLimit({
+    windowMs: 60 * 1000,
+    limit: env.noteWriteRateLimit,
+    standardHeaders: 'draft-8',
+    legacyHeaders: false,
+    keyGenerator: (req) =>
+      req.user?.id ? `user:${req.user.id}` : `ip:${ipKeyGenerator(req.ip)}`,
+    message: {
+      success: false,
+      error: { code: 'RATE_LIMITED', message: 'Too many changes in a minute, please slow down' },
+    },
+    ...overrides,
+  });
+}
+
+export const writeLimiter = createWriteLimiter();
 
 export default authRateLimiter;
