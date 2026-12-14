@@ -1,5 +1,7 @@
 import { logger } from '../config/logger.js';
 import aiRepository, { toAiSuggestions } from '../repositories/aiRepository.js';
+import attachmentRepository from '../repositories/attachmentRepository.js';
+import attachmentService from './attachmentService.js';
 import noteRepository from '../repositories/noteRepository.js';
 import tagRepository from '../repositories/tagRepository.js';
 import { enqueueForNote } from './aiSuggestions.js';
@@ -134,7 +136,10 @@ export const noteService = {
   async remove(userId, noteId) {
     const existing = ensureOwnership(await noteRepository.findById(noteId), userId);
 
+    const attachmentFiles = await attachmentRepository.listFilesForNote(existing.id);
     await noteRepository.deleteForUser(existing.id, userId);
+    // Deleting the note cascades the attachment rows; remove the files too.
+    if (attachmentFiles.length > 0) await attachmentService.removeFilesForNote(existing.id);
     logger.info({ event: 'note.deleted', userId, noteId: existing.id }, 'note deleted');
     emitToUser(userId, 'note:deleted', { id: existing.id });
   },

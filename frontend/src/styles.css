@@ -1525,3 +1525,26 @@ button.note-card__body:active:not(:disabled) {
     transition-duration: 0.001ms !important;
   }
 }
+
+
+/* Inline images in notes + upload placeholder */
+.rich-editor__content img {
+  max-width: 100%;
+  height: auto;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  margin: var(--space-2) 0;
+}
+
+.rich-editor__placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 84px;
+  margin-top: var(--space-2);
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface-sunken);
+  color: var(--muted);
+  font-size: 0.9rem;
+}

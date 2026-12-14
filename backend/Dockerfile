@@ -13,6 +13,9 @@ COPY knexfile.cjs ./
 COPY src ./src
 COPY db ./db
 
+# Writable mount point for note image uploads (UPLOAD_DIR).
+RUN mkdir -p /app/uploads && chown node:node /app/uploads
+
 USER node
 
 EXPOSE 5000

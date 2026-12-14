@@ -1,5 +1,34 @@
+import { Node, mergeAttributes } from '@tiptap/core';
 import { EditorContent, useEditor } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
+import { useEffect, useRef, useState } from 'react';
+
+import { uploadAttachment } from '../api/notes.js';
+import { getErrorMessage } from '../utils/errors.js';
+
+// Small inline-image node so notes can embed images uploaded to our attachment
+// endpoint. Kept local instead of adding @tiptap/extension-image.
+const Image = Node.create({
+  name: 'image',
+  group: 'block',
+  atom: true,
+  draggable: true,
+
+  addAttributes() {
+    return {
+      src: { default: null },
+      alt: { default: null },
+    };
+  },
+
+  parseHTML() {
+    return [{ tag: 'img[src]' }];
+  },
+
+  renderHTML({ HTMLAttributes }) {
+    return ['img', mergeAttributes(HTMLAttributes)];
+  },
+});
 
 const TOOLBAR = [
   { label: 'Bold', action: (chain) => chain.toggleBold(), isActive: (editor) => editor.isActive('bold') },
@@ -30,10 +59,56 @@ const TOOLBAR = [
   { label: 'Redo', action: (chain) => chain.redo(), isActive: () => false },
 ];
 
-export default function RichTextEditor({ initialContent = '', onChange }) {
+function imageFilesFrom(dataTransfer) {
+  if (!dataTransfer) return [];
+  const files = Array.from(dataTransfer.files || []);
+  const items = files.length
+    ? files
+    : Array.from(dataTransfer.items || [])
+        .filter((item) => item.kind === 'file')
+        .map((item) => (typeof item.getAsFile === 'function' ? item.getAsFile() : null))
+        .filter(Boolean);
+  return items.filter((file) => typeof file.type === 'string' && file.type.startsWith('image/'));
+}
+
+export default function RichTextEditor({ initialContent = '', onChange, noteId = null }) {
+  const [uploadingCount, setUploadingCount] = useState(0);
+  const [uploadError, setUploadError] = useState('');
+  const noteIdRef = useRef(noteId);
+
+  useEffect(() => {
+    noteIdRef.current = noteId;
+  }, [noteId]);
+
+  // Uploads one image and inserts it (at `pos` when dropping, otherwise at the
+  // current selection). The placeholder stays up until every upload settles.
+  async function uploadImage(view, file, pos = null) {
+    if (!noteIdRef.current) {
+      setUploadError('Save this note before adding images');
+      return;
+    }
+    setUploadError('');
+    setUploadingCount((count) => count + 1);
+    try {
+      const attachment = await uploadAttachment(noteIdRef.current, file);
+      const { state } = view;
+      const imageNode = state.schema.nodes.image.create({
+        src: attachment.url,
+        alt: file.name || 'Attached image',
+      });
+      const rawPos = pos ?? state.selection.from;
+      const insertPos = Math.max(0, Math.min(rawPos, state.doc.content.size));
+      view.dispatch(state.tr.insert(insertPos, imageNode));
+    } catch (error) {
+      setUploadError(getErrorMessage(error, 'Could not upload the image'));
+    } finally {
+      setUploadingCount((count) => Math.max(0, count - 1));
+    }
+  }
+
   const editor = useEditor({
     // StarterKit (v3) already bundles Link and Underline; configure rather than re-add them.
-    extensions: [StarterKit.configure({ link: { openOnClick: false } })],
+    extensions: [StarterKit.configure({ link: { openOnClick: false } }), Image],
     content: initialContent,
     onUpdate: ({ editor: instance }) => onChange(instance.getHTML()),
     editorProps: {
@@ -42,6 +117,31 @@ export default function RichTextEditor({ initialContent = '', onChange }) {
         role: 'textbox',
         'aria-label': 'Note content',
         'aria-multiline': 'true',
+      },
+      handlePaste: (view, event) => {
+        const files = imageFilesFrom(event.clipboardData);
+        if (files.length === 0) return false;
+        event.preventDefault();
+        (async () => {
+          for (const file of files) {
+            await uploadImage(view, file);
+          }
+        })();
+        return true;
+      },
+      handleDrop: (view, event, _slice, moved) => {
+        if (moved) return false;
+        const files = imageFilesFrom(event.dataTransfer);
+        if (files.length === 0) return false;
+        event.preventDefault();
+        const coords = view.posAtCoords({ left: event.clientX, top: event.clientY });
+        const dropPos = coords?.pos ?? view.state.selection.from;
+        (async () => {
+          for (const file of files) {
+            await uploadImage(view, file, dropPos);
+          }
+        })();
+        return true;
       },
     },
   });
@@ -66,6 +166,16 @@ export default function RichTextEditor({ initialContent = '', onChange }) {
         ))}
       </div>
       <EditorContent editor={editor} />
+      {uploadingCount > 0 && (
+        <div className="rich-editor__placeholder" role="status" data-testid="image-uploading">
+          Uploading image…
+        </div>
+      )}
+      {uploadError && (
+        <p className="field-error" role="alert">
+          {uploadError}
+        </p>
+      )}
     </div>
   );
 }

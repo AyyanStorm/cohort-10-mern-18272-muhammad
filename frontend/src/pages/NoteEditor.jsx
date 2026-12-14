@@ -502,6 +502,7 @@ export default function NoteEditor() {
         <label>Content</label>
         <RichTextEditor
           key={id || 'new'}
+          noteId={isEditing ? noteId : null}
           initialContent={content}
           onChange={(html) => {
             contentRef.current = html;

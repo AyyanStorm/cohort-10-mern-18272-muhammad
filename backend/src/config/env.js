@@ -1,3 +1,5 @@
+import path from 'node:path';
+
 import 'dotenv/config';
 
 function readNumber(value, fallback) {
@@ -53,6 +55,9 @@ const env = {
   },
   // Writes (create/update/delete/import/ai actions) allowed per user per minute.
   noteWriteRateLimit: readNumber(process.env.NOTE_WRITE_RATE_LIMIT, 60),
+  // Where uploaded note images are stored (files are written with random names).
+  uploadDir: process.env.UPLOAD_DIR || path.resolve(process.cwd(), 'uploads'),
+  maxAttachmentBytes: 5 * 1024 * 1024,
   // Password reset emails. Without SMTP_URL the mailer logs the link instead of
   // sending it (development), and never fails the request.
   mailer: {

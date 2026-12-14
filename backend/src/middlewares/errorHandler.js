@@ -1,3 +1,5 @@
+import multer from 'multer';
+
 import env from '../config/env.js';
 import { logger } from '../config/logger.js';
 import { AppError } from '../utils/AppError.js';
@@ -8,8 +10,22 @@ export function notFound(req, res, next) {
 
 export function errorHandler(error, req, res, next) {
   const isAppError = error instanceof AppError;
-  const statusCode = isAppError ? error.statusCode : 500;
-  const code = isAppError ? error.code : 'INTERNAL_ERROR';
+  const isMulterError = error instanceof multer.MulterError;
+  let statusCode = isAppError ? error.statusCode : 500;
+  let code = isAppError ? error.code : 'INTERNAL_ERROR';
+  let message = error.message;
+
+  if (isMulterError) {
+    if (error.code === 'LIMIT_FILE_SIZE') {
+      statusCode = 413;
+      code = 'FILE_TOO_LARGE';
+      message = 'That image is too large; the limit is 5 MB';
+    } else {
+      statusCode = 400;
+      code = 'UPLOAD_ERROR';
+      message = error.message || 'Invalid upload';
+    }
+  }
 
   const logContext = {
     err: error,
@@ -30,7 +46,7 @@ export function errorHandler(error, req, res, next) {
     success: false,
     error: {
       code,
-      message: exposeMessage ? error.message : 'Internal server error',
+      message: exposeMessage ? message : 'Internal server error',
     },
   };
 
