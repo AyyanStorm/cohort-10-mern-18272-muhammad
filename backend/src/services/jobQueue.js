@@ -72,15 +72,21 @@ export async function enqueue(type, payload = {}, { runAfter = null, database = 
 /**
  * Atomically take the next due job. The row lock plus SKIP LOCKED means two
  * workers can poll at once without either one handing out the same job.
+ *
+ * The SELECT ... FOR UPDATE, the `status = running` flip and the attempt
+ * increment all happen in one short transaction. The handler runs only after
+ * this function returns — i.e. after COMMIT — so the row lock is released while
+ * the job does its work instead of being held for the whole LLM call.
+ *
  * @returns {Promise<object|null>} claimed job (attempts already incremented)
  */
-export async function claimNextJob({ now = new Date(), database = db } = {}) {
+export async function claimNextJob({ now = null, database = db } = {}) {
   return database.transaction(async (trx) => {
     const row = await trx('jobs')
       .where('status', 'queued')
-      .andWhere('run_after', '<=', now)
-      .orderBy('run_after', 'asc')
+      .andWhere('run_after', '<=', now ?? trx.fn.now())
       .orderBy('id', 'asc')
+      .limit(1)
       .forUpdate()
       .skipLocked()
       .first();
@@ -88,9 +94,12 @@ export async function claimNextJob({ now = new Date(), database = db } = {}) {
     if (!row) return null;
 
     const attempts = Number(row.attempts) + 1;
-    await trx('jobs')
-      .where({ id: row.id })
-      .update({ status: 'running', attempts, updated_at: trx.fn.now() });
+    const updated = await trx('jobs')
+      .where({ id: row.id, status: 'queued' })
+      .update({ status: 'running', attempts: trx.raw('attempts + 1'), updated_at: trx.fn.now() });
+
+    // Another worker won the row between the select and the update.
+    if (!updated) return null;
 
     return {
       ...row,
