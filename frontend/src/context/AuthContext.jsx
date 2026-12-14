@@ -53,11 +53,14 @@ export function AuthProvider({ children }) {
     setUser(null);
   }, []);
 
-  const updatePreferences = useCallback(async (payload) => {
+  const updateProfile = useCallback(async (payload) => {
     const updated = await updateMe(payload);
     setUser(updated);
     return updated;
   }, []);
+
+  // Kept as an alias: the AI preference is just one field of the same PATCH.
+  const updatePreferences = updateProfile;
 
   const value = useMemo(
     () => ({
@@ -68,8 +71,9 @@ export function AuthProvider({ children }) {
       signup,
       logout,
       updatePreferences,
+      updateProfile,
     }),
-    [user, loading, login, signup, logout, updatePreferences],
+    [user, loading, login, signup, logout, updatePreferences, updateProfile],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
