@@ -75,6 +75,38 @@ describe('Dashboard tools', () => {
     expect(revokeObjectURL).toHaveBeenCalledWith('blob:mock');
   });
 
+  it('disables the export button and shows "Preparing your export…" until the file is ready', async () => {
+    let resolveExport;
+    exportNotes.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolveExport = resolve;
+        }),
+    );
+    global.URL.createObjectURL = jest.fn(() => 'blob:mock');
+    global.URL.revokeObjectURL = jest.fn();
+    const user = userEvent.setup();
+
+    renderDashboard();
+    await screen.findByText('Alpha');
+
+    await user.click(screen.getByRole('button', { name: 'Export' }));
+
+    const busy = screen.getByRole('button', { name: 'Preparing your export…' });
+    expect(busy).toBeDisabled();
+    expect(exportNotes).toHaveBeenCalledTimes(1);
+    // A second click while the export is being prepared must not start another request.
+    await user.click(busy);
+    expect(exportNotes).toHaveBeenCalledTimes(1);
+
+    resolveExport({ blob: new Blob(['{}']), filename: 'notes-export.json' });
+
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Export' })).toBeEnabled(),
+    );
+    expect(screen.queryByRole('button', { name: 'Preparing your export…' })).not.toBeInTheDocument();
+  });
+
   it('imports a file and reloads the list', async () => {
     importNotes.mockResolvedValue({ imported: 2, skipped: 1, errors: [] });
     const user = userEvent.setup();

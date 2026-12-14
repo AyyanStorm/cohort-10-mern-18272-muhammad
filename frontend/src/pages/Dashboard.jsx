@@ -24,6 +24,7 @@ export default function Dashboard() {
   const [pendingDelete, setPendingDelete] = useState(null);
   const [deleting, setDeleting] = useState(false);
   const [importing, setImporting] = useState(false);
+  const [exporting, setExporting] = useState(false);
   const [tags, setTags] = useState([]);
   const [activeTagId, setActiveTagId] = useState(null);
   const fileInputRef = useRef(null);
@@ -122,7 +123,11 @@ export default function Dashboard() {
   }
 
   async function handleExport() {
+    if (exporting) return;
+    setExporting(true);
     try {
+      // GET /api/notes/export with the session cookie; the response is a Blob
+      // that becomes a one-shot object URL for the download link.
       const { blob, filename } = await exportNotes();
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
@@ -135,6 +140,8 @@ export default function Dashboard() {
       toast.success('Notes exported');
     } catch (err) {
       toast.error(getErrorMessage(err, 'Could not export your notes'));
+    } finally {
+      setExporting(false);
     }
   }
 
@@ -215,15 +222,15 @@ export default function Dashboard() {
         />
 
         <div className="list-panel__header">
-          <h2 className="badge">{countLabel}</h2>
+          <h2 className="badge">{loading ? 'Loading…' : countLabel}</h2>
           <div className="list-panel__tools">
             {activeTag && (
               <button type="button" className="ghost" onClick={() => setActiveTagId(null)}>
                 Clear tag filter
               </button>
             )}
-            <button type="button" className="ghost" onClick={handleExport}>
-              Export
+            <button type="button" className="ghost" onClick={handleExport} disabled={exporting}>
+              {exporting ? 'Preparing your export…' : 'Export'}
             </button>
             <button
               type="button"
@@ -247,7 +254,24 @@ export default function Dashboard() {
           </div>
         </div>
 
-        {loading && <p className="muted">Loading notes…</p>}
+        {loading && (
+          <div
+            className="notes-grid notes-grid--skeleton"
+            role="status"
+            aria-live="polite"
+            aria-label="Loading notes"
+            data-testid="notes-skeleton"
+          >
+            <span className="visually-hidden">Loading notes…</span>
+            {[0, 1, 2, 3, 4, 5].map((row) => (
+              <div className="note-card note-card--skeleton" key={row} aria-hidden="true">
+                <span className="skeleton skeleton--title" />
+                <span className="skeleton skeleton--line" />
+                <span className="skeleton skeleton--line skeleton--short" />
+              </div>
+            ))}
+          </div>
+        )}
         {!loading && error && (
           <p className="alert" role="alert">
             {error}
@@ -271,18 +295,20 @@ export default function Dashboard() {
           </div>
         )}
 
-        <div className="notes-grid">
-          {notes.map((note) => (
-            <NoteCard
-              key={note.id}
-              note={note}
-              onOpen={(id) => navigate(`/notes/${id}`)}
-              onDelete={setPendingDelete}
-            />
-          ))}
-        </div>
+        {!loading && (
+          <div className="notes-grid">
+            {notes.map((note) => (
+              <NoteCard
+                key={note.id}
+                note={note}
+                onOpen={(id) => navigate(`/notes/${id}`)}
+                onDelete={setPendingDelete}
+              />
+            ))}
+          </div>
+        )}
 
-        {hasMore && (
+        {!loading && hasMore && (
           <div className="load-more">
             <button type="button" className="ghost" onClick={loadMore} disabled={loading || loadingMore}>
               {loadingMore ? 'Loading…' : 'Load more'}

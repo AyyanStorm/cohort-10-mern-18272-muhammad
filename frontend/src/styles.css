@@ -531,6 +531,56 @@ select:focus {
   gap: var(--space-3);
 }
 
+.notes-grid--skeleton {
+  margin-top: var(--space-2);
+}
+
+.note-card--skeleton {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  min-height: 112px;
+  pointer-events: none;
+}
+
+.skeleton {
+  display: block;
+  height: 12px;
+  border-radius: 3px;
+  background: linear-gradient(
+    90deg,
+    var(--border) 25%,
+    var(--surface-sunken) 50%,
+    var(--border) 75%
+  );
+  background-size: 200% 100%;
+  animation: skeleton-shimmer 1.4s linear infinite;
+}
+
+.skeleton--title {
+  width: 62%;
+  height: 18px;
+}
+
+.skeleton--short {
+  width: 40%;
+}
+
+@keyframes skeleton-shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    animation: none;
+  }
+}
+
 .load-more {
   display: flex;
   justify-content: center;

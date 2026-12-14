@@ -59,6 +59,32 @@ describe('Dashboard', () => {
     expect(screen.getByText('1 note')).toBeInTheDocument();
   });
 
+  it('shows skeleton rows while the first page is loading, then the notes', async () => {
+    let resolveList;
+    listNotes.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolveList = resolve;
+        }),
+    );
+
+    renderDashboard();
+
+    const skeleton = screen.getByTestId('notes-skeleton');
+    expect(skeleton).toBeInTheDocument();
+    expect(screen.getByText('Loading notes…')).toBeInTheDocument();
+    expect(skeleton.querySelectorAll('.skeleton--title').length).toBeGreaterThanOrEqual(3);
+    expect(screen.queryByText('Alpha plan')).not.toBeInTheDocument();
+
+    resolveList({
+      notes: [NOTE],
+      pagination: { page: 1, limit: 20, total: 1, pages: 1 },
+    });
+
+    expect(await screen.findByText('Alpha plan')).toBeInTheDocument();
+    expect(screen.queryByTestId('notes-skeleton')).not.toBeInTheDocument();
+  });
+
   it('shows the empty state when there are no notes', async () => {
     listNotes.mockResolvedValue({ notes: [], pagination: {} });
 
