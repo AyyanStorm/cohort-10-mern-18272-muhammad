@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 
@@ -135,11 +135,99 @@ describe('Dashboard', () => {
     renderDashboard();
     await screen.findByText('Alpha plan');
 
-    await user.click(screen.getByRole('button', { name: 'Load more notes' }));
+    await user.click(screen.getByRole('button', { name: 'Load more' }));
 
     expect(await screen.findByText('Beta follow-up')).toBeInTheDocument();
     expect(screen.getByText('Alpha plan')).toBeInTheDocument();
     expect(listNotes).toHaveBeenLastCalledWith({ sort: 'newest', page: 2 });
-    expect(screen.queryByRole('button', { name: 'Load more notes' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Load more' })).not.toBeInTheDocument();
+  });
+
+  it('disables the Load more button and labels it Loading… while the next page is fetching', async () => {
+    let resolveSecondPage;
+    listNotes
+      .mockResolvedValueOnce({
+        notes: [NOTE],
+        hasMore: true,
+        pagination: { page: 1, limit: 20, total: 2, pages: 2, hasMore: true },
+      })
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            resolveSecondPage = resolve;
+          }),
+      );
+    const user = userEvent.setup();
+
+    renderDashboard();
+    await screen.findByText('Alpha plan');
+
+    await user.click(screen.getByRole('button', { name: 'Load more' }));
+
+    const busy = await screen.findByRole('button', { name: 'Loading…' });
+    expect(busy).toBeDisabled();
+    expect(screen.queryByRole('button', { name: 'Load more' })).not.toBeInTheDocument();
+
+    resolveSecondPage({
+      notes: [{ ...NOTE, id: 2, title: 'Beta follow-up' }],
+      hasMore: false,
+      pagination: { page: 2, limit: 20, total: 2, pages: 2, hasMore: false },
+    });
+
+    expect(await screen.findByText('Beta follow-up')).toBeInTheDocument();
+    // Last page: the control disappears instead of sitting there disabled.
+    expect(screen.queryByRole('button', { name: 'Loading…' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Load more' })).not.toBeInTheDocument();
+    expect(document.querySelector('.load-more')).toBeNull();
+  });
+
+  it('renders no Load more control when the first page already holds every note', async () => {
+    listNotes.mockResolvedValue({
+      notes: [NOTE],
+      hasMore: false,
+      pagination: { page: 1, limit: 20, total: 1, pages: 1, hasMore: false },
+    });
+
+    renderDashboard();
+    await screen.findByText('Alpha plan');
+
+    expect(screen.queryByRole('button', { name: /load more/i })).not.toBeInTheDocument();
+    expect(document.querySelector('.load-more')).toBeNull();
+  });
+
+  it('resets to page 1 when the search changes after loading more', async () => {
+    listNotes
+      .mockResolvedValueOnce({
+        notes: [NOTE],
+        hasMore: true,
+        pagination: { page: 1, limit: 20, total: 2, pages: 2, hasMore: true },
+      })
+      .mockResolvedValueOnce({
+        notes: [{ ...NOTE, id: 2, title: 'Beta follow-up' }],
+        hasMore: false,
+        pagination: { page: 2, limit: 20, total: 2, pages: 2, hasMore: false },
+      })
+      .mockResolvedValueOnce({
+        notes: [{ ...NOTE, id: 3, title: 'Alpha result' }],
+        hasMore: false,
+        pagination: { page: 1, limit: 20, total: 1, pages: 1, hasMore: false },
+      });
+    const user = userEvent.setup();
+
+    renderDashboard();
+    await screen.findByText('Alpha plan');
+
+    await user.click(screen.getByRole('button', { name: 'Load more' }));
+    await screen.findByText('Beta follow-up');
+    expect(listNotes).toHaveBeenLastCalledWith({ sort: 'newest', page: 2 });
+
+    await user.type(screen.getByLabelText('Search notes'), 'alpha');
+
+    await waitFor(
+      () => expect(listNotes).toHaveBeenLastCalledWith({ sort: 'newest', search: 'alpha', page: 1 }),
+      { timeout: 2000 },
+    );
+    expect(await screen.findByText('Alpha result')).toBeInTheDocument();
+    expect(screen.queryByText('Beta follow-up')).not.toBeInTheDocument();
   });
 });

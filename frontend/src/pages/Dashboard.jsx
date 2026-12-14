@@ -254,7 +254,7 @@ export default function Dashboard() {
         {hasMore && (
           <div className="load-more">
             <button type="button" className="ghost" onClick={loadMore} disabled={loading || loadingMore}>
-              {loadingMore ? 'Loading more…' : 'Load more notes'}
+              {loadingMore ? 'Loading…' : 'Load more'}
             </button>
           </div>
         )}
