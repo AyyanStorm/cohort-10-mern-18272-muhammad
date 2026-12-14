@@ -21,6 +21,7 @@ function createFakeDatabase({ nextJob = null } = {}) {
       where: () => query,
       andWhere: () => query,
       orderBy: () => query,
+      limit: () => query,
       forUpdate: () => query,
       skipLocked: () => query,
       first: async () => nextJob,
@@ -40,9 +41,11 @@ function createFakeDatabase({ nextJob = null } = {}) {
 
   const trx = (table) => makeQuery(table);
   trx.fn = { now };
+  trx.raw = (sql) => ({ raw: sql });
 
   const database = (table) => makeQuery(table);
   database.fn = { now };
+  database.raw = (sql) => ({ raw: sql });
   database.transaction = async (callback) => callback(trx);
   database.calls = calls;
 
@@ -106,7 +109,10 @@ describe('jobQueue', function () {
       expect(job).to.include({ id: 7, type: 'note.enrich', status: 'running', attempts: 1 });
       expect(job.payload).to.deep.equal({ noteId: 42 });
       expect(database.calls.updates).to.have.lengthOf(1);
-      expect(database.calls.updates[0].patch).to.include({ status: 'running', attempts: 1 });
+      const patch = database.calls.updates[0].patch;
+      expect(patch.status).to.equal('running');
+      // attempts is incremented in SQL so concurrent claims cannot clobber it.
+      expect(patch.attempts.raw).to.match(/attempts \+ 1/);
     });
 
     it('returns null and writes nothing when no job is due', async function () {
