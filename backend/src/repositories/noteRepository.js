@@ -52,14 +52,22 @@ async function attachFolderNames(rows) {
 }
 
 export const noteRepository = {
-  async create({ userId, title, content, folderId = null }) {
+  async create({ userId, title, content, folderId = null, contentHash = null }) {
     const [id] = await db('notes').insert({
       user_id: userId,
       title,
       content,
       folder_id: folderId,
+      content_hash: contentHash,
     });
     return this.findByIdForUser(id, userId);
+  },
+
+  // Kept out of COLUMNS so the hash is not part of the notes API payload; the
+  // update flow reads it on its own only when deciding whether to queue AI work.
+  async hashForUser(id, userId) {
+    const row = await db('notes').select('content_hash').where({ id, user_id: userId }).first();
+    return row?.content_hash ?? null;
   },
 
   async insertMany(userId, notes) {

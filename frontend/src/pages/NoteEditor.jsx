@@ -17,6 +17,8 @@ import { getErrorMessage } from '../utils/errors.js';
 
 const AI_POLL_INTERVAL_MS = 3_000;
 const AI_POLL_TIMEOUT_MS = 60_000;
+// Typing fires a change per keystroke; wait for a pause before spending a save.
+const AUTOSAVE_DELAY_MS = 2_000;
 
 export default function NoteEditor() {
   const { id } = useParams();
@@ -35,6 +37,9 @@ export default function NoteEditor() {
   const [aiSuggestions, setAiSuggestions] = useState(null);
   const [aiBusy, setAiBusy] = useState(false);
   const pollStartedAt = useRef(null);
+  // What the backend currently has, so the autosave can tell real edits from the
+  // initial load and from a save it has already completed.
+  const savedContent = useRef(null);
 
   useEffect(() => {
     if (!isEditing) return undefined;
@@ -47,6 +52,7 @@ export default function NoteEditor() {
         setTitle(note.title);
         setFolder(note.folder || '');
         setContent(note.content || '');
+        savedContent.current = note.content || '';
         setAiSuggestions(note.aiSuggestions ?? null);
         setError('');
       })
@@ -90,6 +96,30 @@ export default function NoteEditor() {
     if (aiSuggestions?.status !== 'pending') pollStartedAt.current = null;
   }, [aiSuggestions?.status]);
 
+  // Debounced content save: one request per pause, never one per keystroke, and
+  // never while a save is already in flight. Only the body is sent, so a slow
+  // autosave can never overwrite a newer title or folder.
+  useEffect(() => {
+    if (!isEditing || loading || saving) return undefined;
+    if (savedContent.current === null || content === savedContent.current) return undefined;
+
+    const pending = content;
+    const timer = setTimeout(async () => {
+      setSaving(true);
+      setError('');
+      try {
+        await updateNote(noteId, { content: pending });
+        savedContent.current = pending;
+      } catch (err) {
+        setError(getErrorMessage(err, 'Could not autosave the note'));
+      } finally {
+        setSaving(false);
+      }
+    }, AUTOSAVE_DELAY_MS);
+
+    return () => clearTimeout(timer);
+  }, [content, isEditing, loading, saving, noteId]);
+
   function markDirty() {
     setDirty(true);
   }
@@ -118,6 +148,7 @@ export default function NoteEditor() {
       } else {
         await createNote({ title: title.trim(), content, folder: folder.trim() });
       }
+      savedContent.current = content;
       toast.success('Note saved');
       navigate('/', { replace: true });
     } catch (err) {

@@ -52,8 +52,19 @@ export async function enqueueForNote(noteId, userId) {
   const userEnabled = await aiRepository.isAiEnabledForUser(userId);
   if (!userEnabled) return false;
 
+  // Per-user daily cap: count jobs already created today, not jobs that
+  // succeeded, so a job that keeps failing cannot be retried forever either.
+  const usedToday = await aiRepository.countJobsTodayForUser(userId, AI_JOB_TYPE);
+  if (usedToday >= env.ai.dailyLimitPerUser) {
+    logger.warn(
+      { event: 'ai.daily_cap_reached', userId, noteId, usedToday, limit: env.ai.dailyLimitPerUser },
+      'ai job skipped: daily limit reached',
+    );
+    return false;
+  }
+
   await aiRepository.setStatus(noteId, 'pending');
-  await enqueue(AI_JOB_TYPE, { noteId });
+  await enqueue(AI_JOB_TYPE, { noteId }, { userId });
   logger.info({ event: 'ai.enqueued', noteId, userId }, 'ai suggestions queued');
   return true;
 }

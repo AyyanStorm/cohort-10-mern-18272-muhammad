@@ -55,6 +55,16 @@ export const aiRepository = {
     return Boolean(row?.ai_suggestions_enabled);
   },
 
+  // Today is the database's day, not the app server's: the cap should not
+  // depend on the container clock or timezone.
+  async countJobsTodayForUser(userId, type) {
+    const [{ total }] = await db('jobs')
+      .where({ type, user_id: userId })
+      .whereRaw('created_at >= CURDATE()')
+      .count({ total: 'id' });
+    return Number(total);
+  },
+
   async setUserAiEnabled(userId, enabled) {
     await db('users').where({ id: userId }).update({ ai_suggestions_enabled: enabled });
   },
