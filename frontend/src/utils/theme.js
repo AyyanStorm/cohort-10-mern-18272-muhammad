@@ -1,0 +1,70 @@
+export const THEME_STORAGE_KEY = 'theme';
+export const THEME_CHOICES = ['light', 'dark', 'system'];
+export const SYSTEM_THEME_QUERY = '(prefers-color-scheme: dark)';
+
+let systemWatcherAttached = false;
+
+/** The stored choice ('light' | 'dark' | 'system'); anything else means system. */
+export function getStoredTheme() {
+  try {
+    const value = window.localStorage.getItem(THEME_STORAGE_KEY);
+    return THEME_CHOICES.includes(value) ? value : 'system';
+  } catch {
+    return 'system';
+  }
+}
+
+export function systemPrefersDark() {
+  return typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+    ? window.matchMedia(SYSTEM_THEME_QUERY).matches
+    : false;
+}
+
+/** Turn a choice into the concrete theme written to data-theme. */
+export function resolveTheme(choice) {
+  return choice === 'system' ? (systemPrefersDark() ? 'dark' : 'light') : choice;
+}
+
+export function applyTheme(choice) {
+  const resolved = resolveTheme(choice);
+  document.documentElement.setAttribute('data-theme', resolved);
+  document.documentElement.style.colorScheme = resolved;
+  return resolved;
+}
+
+export function setThemeChoice(choice) {
+  const next = THEME_CHOICES.includes(choice) ? choice : 'system';
+  try {
+    window.localStorage.setItem(THEME_STORAGE_KEY, next);
+  } catch {
+    // Storage can be blocked; the theme still applies for this page view.
+  }
+  attachSystemWatcher();
+  return applyTheme(next);
+}
+
+/**
+ * Re-apply the resolved theme whenever the OS preference changes, but only
+ * while the stored choice is 'system'. Safe to call more than once.
+ */
+export function attachSystemWatcher() {
+  if (systemWatcherAttached || typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+    return;
+  }
+  const media = window.matchMedia(SYSTEM_THEME_QUERY);
+  const onChange = () => {
+    if (getStoredTheme() === 'system') applyTheme('system');
+  };
+  if (typeof media.addEventListener === 'function') media.addEventListener('change', onChange);
+  else if (typeof media.addListener === 'function') media.addListener(onChange);
+  systemWatcherAttached = true;
+}
+
+export function initTheme() {
+  const choice = getStoredTheme();
+  applyTheme(choice);
+  attachSystemWatcher();
+  return choice;
+}
+
+export default { THEME_STORAGE_KEY, THEME_CHOICES, getStoredTheme, resolveTheme, applyTheme, setThemeChoice, initTheme };

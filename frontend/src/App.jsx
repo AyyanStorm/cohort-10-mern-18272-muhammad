@@ -62,7 +62,18 @@ export default function App() {
               />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
-            <Toaster position="top-right" toastOptions={{ duration: 4000 }} />
+            <Toaster
+              position="top-right"
+              toastOptions={{
+                duration: 4000,
+                // Theme-aware toast surface so it doesn't stay white in dark mode.
+                style: {
+                  background: 'var(--surface)',
+                  color: 'var(--fg)',
+                  border: '1px solid var(--border)',
+                },
+              }}
+            />
           </SocketProvider>
         </AuthProvider>
       </BrowserRouter>
