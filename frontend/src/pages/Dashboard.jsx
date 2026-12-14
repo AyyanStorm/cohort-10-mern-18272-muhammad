@@ -3,6 +3,7 @@ import toast from 'react-hot-toast';
 import { useNavigate } from 'react-router-dom';
 
 import { deleteNote, exportNotes, importNotes } from '../api/notes.js';
+import { listTags } from '../api/tags.js';
 import ConfirmDialog from '../components/ConfirmDialog.jsx';
 import NoteCard from '../components/NoteCard.jsx';
 import SearchBar from '../components/SearchBar.jsx';
@@ -23,6 +24,7 @@ export default function Dashboard() {
   const [pendingDelete, setPendingDelete] = useState(null);
   const [deleting, setDeleting] = useState(false);
   const [importing, setImporting] = useState(false);
+  const [tags, setTags] = useState([]);
   const fileInputRef = useRef(null);
 
   const query = useMemo(() => {
@@ -34,6 +36,22 @@ export default function Dashboard() {
   }, [debouncedSearch, filters.sort, filters.from, filters.to]);
 
   const { notes, hasMore, loadingMore, loading, error, setNotes, reload, loadMore } = useNotes(query);
+
+  // Sidebar tag counts follow the list: refreshed on mount and whenever the
+  // loaded notes change (create/delete/open-another-page).
+  useEffect(() => {
+    let active = true;
+    listTags()
+      .then((data) => {
+        if (active) setTags(data.tags ?? []);
+      })
+      .catch(() => {
+        // The sidebar is informational; a failure must not block the notes list.
+      });
+    return () => {
+      active = false;
+    };
+  }, [notes]);
 
   const updateFilter = useCallback((key, value) => {
     setFilters((current) => ({ ...current, [key]: value }));
@@ -147,7 +165,26 @@ export default function Dashboard() {
         </div>
       </header>
 
-      <section className="card list-panel">
+      <div className="dashboard-layout">
+        <aside className="sidebar" aria-label="Tags">
+          <p className="eyebrow">Tags</p>
+          {tags.length === 0 ? (
+            <p className="muted">No tags yet. Add tags from a note.</p>
+          ) : (
+            <ul className="sidebar-list">
+              {tags.map((tag) => (
+                <li className="sidebar-tag" key={tag.id}>
+                  <span className="sidebar-tag__name">{tag.name}</span>
+                  <span className="sidebar-tag__count" aria-label={`${tag.noteCount} notes`}>
+                    {tag.noteCount}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </aside>
+
+        <section className="card list-panel">
         <SearchBar
           search={filters.search}
           onSearchChange={(value) => updateFilter('search', value)}
@@ -222,6 +259,7 @@ export default function Dashboard() {
           </div>
         )}
       </section>
+      </div>
 
       <ConfirmDialog
         open={Boolean(pendingDelete)}
