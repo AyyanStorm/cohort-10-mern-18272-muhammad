@@ -11,7 +11,9 @@ export async function loginRequest(payload) {
 }
 
 export async function logoutRequest() {
-  await apiClient.post('/auth/logout');
+  // withCredentials makes sure the httpOnly session cookie is sent so the
+  // server can revoke this session's token (and clear the cookie).
+  await apiClient.post('/auth/logout', {}, { withCredentials: true });
 }
 
 export async function forgotPasswordRequest(email) {
