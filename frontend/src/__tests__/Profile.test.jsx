@@ -92,7 +92,7 @@ describe('Profile page', () => {
       updateProfile: jest.fn().mockRejectedValue({
         response: {
           data: {
-            error: { code: 'EMAIL_IN_USE', message: 'That email is already registered' },
+            error: { code: 'EMAIL_IN_USE', message: 'Email is already registered' },
           },
         },
       }),
@@ -105,7 +105,7 @@ describe('Profile page', () => {
     await user.type(emailInput, 'taken@example.com');
     await user.click(screen.getByRole('button', { name: 'Save details' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('That email is already registered');
+    expect(await screen.findByRole('alert')).toHaveTextContent('That email is already in use');
     expect(updateProfile).toHaveBeenCalledWith({ email: 'taken@example.com' });
     expect(screen.getByLabelText('Email')).toHaveValue('taken@example.com');
   });
@@ -117,7 +117,7 @@ describe('Profile page', () => {
           data: {
             error: {
               code: 'VALIDATION_ERROR',
-              message: '"email" must be a valid email',
+              message: '"name" must be at most 100 characters',
             },
           },
         },
@@ -126,12 +126,12 @@ describe('Profile page', () => {
     const user = userEvent.setup();
     renderProfile();
 
-    const emailInput = screen.getByLabelText('Email');
-    await user.clear(emailInput);
-    await user.type(emailInput, 'not-an-email');
+    const nameInput = screen.getByLabelText('Name');
+    await user.clear(nameInput);
+    await user.type(nameInput, 'Grace Hopper');
     await user.click(screen.getByRole('button', { name: 'Save details' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('must be a valid email');
+    expect(await screen.findByRole('alert')).toHaveTextContent('at most 100 characters');
   });
 
   it('keeps password errors inline: mismatch is caught before the API', async () => {
@@ -172,7 +172,7 @@ describe('Profile page', () => {
       updateProfile: jest.fn().mockRejectedValue({
         response: {
           data: {
-            error: { code: 'INVALID_CURRENT_PASSWORD', message: 'Current password is incorrect' },
+            error: { code: 'INVALID_CURRENT_PASSWORD', message: 'Wrong password' },
           },
         },
       }),
@@ -196,5 +196,100 @@ describe('Profile page', () => {
     await user.click(screen.getByLabelText('AI suggestions'));
 
     expect(updatePreferences).toHaveBeenCalledWith({ aiSuggestionsEnabled: false });
+  });
+
+  it('validates the email format on the client before calling the API', async () => {
+    const { updateProfile } = auth();
+    const user = userEvent.setup();
+    renderProfile();
+
+    const emailInput = screen.getByLabelText('Email');
+    await user.clear(emailInput);
+    await user.type(emailInput, 'not-an-email');
+    await user.click(screen.getByRole('button', { name: 'Save details' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Enter a valid email address.');
+    expect(updateProfile).not.toHaveBeenCalled();
+  });
+
+  it('requires at least 8 characters for the new password before calling the API', async () => {
+    const { updateProfile } = auth();
+    const user = userEvent.setup();
+    renderProfile();
+
+    await user.type(screen.getByLabelText('Current password'), 'password123');
+    await user.type(screen.getByLabelText('New password'), 'short');
+    await user.type(screen.getByLabelText('Confirm new password'), 'short');
+    await user.click(screen.getByRole('button', { name: 'Change password' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('at least 8 characters');
+    expect(updateProfile).not.toHaveBeenCalled();
+  });
+
+  it('shows "Saved" after the details are saved', async () => {
+    auth();
+    const user = userEvent.setup();
+    renderProfile();
+
+    const nameInput = screen.getByLabelText('Name');
+    await user.clear(nameInput);
+    await user.type(nameInput, 'Grace Hopper');
+    await user.click(screen.getByRole('button', { name: 'Save details' }));
+
+    expect(await screen.findByRole('status')).toHaveTextContent('Saved');
+  });
+
+  it('disables the save button while the details request is in flight', async () => {
+    let resolveSave;
+    auth({
+      updateProfile: jest.fn(
+        () =>
+          new Promise((resolve) => {
+            resolveSave = resolve;
+          }),
+      ),
+    });
+    const user = userEvent.setup();
+    renderProfile();
+
+    const nameInput = screen.getByLabelText('Name');
+    await user.clear(nameInput);
+    await user.type(nameInput, 'Grace Hopper');
+    await user.click(screen.getByRole('button', { name: 'Save details' }));
+
+    const button = screen.getByRole('button', { name: 'Saving…' });
+    expect(button).toBeDisabled();
+    await user.click(button);
+    expect(button).toBeDisabled();
+
+    resolveSave(USER);
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Save details' })).toBeEnabled());
+  });
+
+  it('re-enables the password button and shows "Saved" after a successful change', async () => {
+    let resolveSave;
+    auth({
+      updateProfile: jest.fn(
+        () =>
+          new Promise((resolve) => {
+            resolveSave = resolve;
+          }),
+      ),
+    });
+    const user = userEvent.setup();
+    renderProfile();
+
+    await user.type(screen.getByLabelText('Current password'), 'password123');
+    await user.type(screen.getByLabelText('New password'), 'new-password-1');
+    await user.type(screen.getByLabelText('Confirm new password'), 'new-password-1');
+    await user.click(screen.getByRole('button', { name: 'Change password' }));
+
+    expect(screen.getByRole('button', { name: 'Changing…' })).toBeDisabled();
+
+    resolveSave(USER);
+    expect(await screen.findByRole('status')).toHaveTextContent('Saved');
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Change password' })).toBeEnabled(),
+    );
   });
 });
