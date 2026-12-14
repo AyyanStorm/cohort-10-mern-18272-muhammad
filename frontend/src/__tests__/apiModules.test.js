@@ -34,7 +34,7 @@ describe('API modules', () => {
     });
 
     await logoutRequest();
-    expect(apiClient.post).toHaveBeenCalledWith('/auth/logout');
+    expect(apiClient.post).toHaveBeenCalledWith('/auth/logout', {}, { withCredentials: true });
   });
 
   it('returns the current user payload', async () => {

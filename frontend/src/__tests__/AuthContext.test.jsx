@@ -1,9 +1,36 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 
 import { loginRequest, logoutRequest, signupRequest } from '../api/auth.js';
 import { fetchMe } from '../api/users.js';
+import ProtectedRoute from '../components/ProtectedRoute.jsx';
 import { AuthProvider, useAuth } from '../context/AuthContext.jsx';
+
+// Minimal in-memory BroadcastChannel: delivers a message to every other open
+// channel with the same name, like the browser does.
+class FakeBroadcastChannel {
+  constructor(name) {
+    this.name = name;
+    this.onmessage = null;
+    this.closed = false;
+    FakeBroadcastChannel.instances.push(this);
+  }
+
+  postMessage(data) {
+    FakeBroadcastChannel.sent.push({ name: this.name, data });
+    FakeBroadcastChannel.instances
+      .filter((channel) => channel !== this && channel.name === this.name && !channel.closed)
+      .forEach((channel) => channel.onmessage?.({ data }));
+  }
+
+  close() {
+    this.closed = true;
+  }
+}
+FakeBroadcastChannel.instances = [];
+FakeBroadcastChannel.sent = [];
+const originalBroadcastChannel = global.BroadcastChannel;
 
 jest.mock('../api/auth.js', () => ({
   loginRequest: jest.fn(),
@@ -39,6 +66,13 @@ describe('AuthContext', () => {
   beforeEach(() => {
     window.localStorage.clear();
     jest.clearAllMocks();
+    FakeBroadcastChannel.instances = [];
+    FakeBroadcastChannel.sent = [];
+    global.BroadcastChannel = FakeBroadcastChannel;
+  });
+
+  afterAll(() => {
+    global.BroadcastChannel = originalBroadcastChannel;
   });
 
   it('asks the API who the session belongs to on boot', async () => {
@@ -108,6 +142,62 @@ describe('AuthContext', () => {
     await user.click(screen.getByRole('button', { name: 'logout' }));
 
     await waitFor(() => expect(screen.getByTestId('user')).toHaveTextContent('none'));
+  });
+
+  it('clears the user on logout and broadcasts the logout event to other tabs', async () => {
+    fetchMe.mockResolvedValue({ id: 5, email: 'tabs@example.com' });
+    logoutRequest.mockResolvedValue(undefined);
+    const user = userEvent.setup();
+    renderAuth();
+
+    await waitFor(() => expect(screen.getByTestId('user')).toHaveTextContent('tabs@example.com'));
+    await user.click(screen.getByRole('button', { name: 'logout' }));
+
+    await waitFor(() => expect(screen.getByTestId('user')).toHaveTextContent('none'));
+    expect(logoutRequest).toHaveBeenCalledTimes(1);
+    expect(FakeBroadcastChannel.sent).toContainEqual({
+      name: 'notes-auth',
+      data: { type: 'logout' },
+    });
+  });
+
+  it('redirects a second tab to /login when it receives the logout broadcast', async () => {
+    fetchMe.mockResolvedValue({ id: 6, email: 'two@example.com' });
+    logoutRequest.mockResolvedValue(undefined);
+    const user = userEvent.setup();
+
+    render(
+      <>
+        <AuthProvider>
+          <Consumer />
+        </AuthProvider>
+        <MemoryRouter initialEntries={['/']}>
+          <AuthProvider>
+            <Routes>
+              <Route
+                path="/"
+                element={
+                  <ProtectedRoute>
+                    <div>Private dashboard</div>
+                  </ProtectedRoute>
+                }
+              />
+              <Route path="/login" element={<div>Login page</div>} />
+            </Routes>
+          </AuthProvider>
+        </MemoryRouter>
+      </>,
+    );
+
+    expect(await screen.findByText('Private dashboard')).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByTestId('user')).toHaveTextContent('two@example.com'));
+
+    // Tab A logs out; tab B hears the broadcast and leaves the protected page.
+    await user.click(screen.getByRole('button', { name: 'logout' }));
+
+    expect(await screen.findByText('Login page')).toBeInTheDocument();
+    expect(screen.queryByText('Private dashboard')).not.toBeInTheDocument();
+    expect(screen.getByTestId('user')).toHaveTextContent('none');
   });
 });
 
