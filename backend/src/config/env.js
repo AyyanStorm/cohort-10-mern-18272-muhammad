@@ -14,6 +14,9 @@ const env = {
   isProduction,
   isTest,
   port: readNumber(process.env.PORT, 5000),
+  // How many reverse proxies sit in front of the app. One nginx container in the
+  // demo stack; raise it when another proxy (load balancer, ingress) is added.
+  trustProxyHops: readNumber(process.env.TRUST_PROXY_HOPS, 1),
   logLevel: process.env.LOG_LEVEL || (isTest ? 'silent' : 'info'),
   clientUrl: process.env.CLIENT_URL || 'http://localhost:5173',
   db: {

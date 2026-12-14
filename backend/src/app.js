@@ -15,6 +15,10 @@ export function createApp() {
   const app = express();
 
   app.disable('x-powered-by');
+  // Express only reads X-Forwarded-For when trust proxy is set. Without it every
+  // request looks like it came from nginx, so rate limiting (and req.ip) buckets
+  // the whole world under one address.
+  app.set('trust proxy', env.trustProxyHops);
   app.use(helmet());
   app.use(cors({ origin: env.clientUrl, credentials: false, exposedHeaders: ['x-request-id'] }));
   app.use(express.json({ limit: '2mb' }));
