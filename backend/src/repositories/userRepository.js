@@ -43,6 +43,29 @@ export const userRepository = {
     return db('users').select(PROFILE_COLUMNS).where({ id }).first();
   },
 
+  // Only the profile/update path needs the hash; never returned by a route.
+  async findByIdWithPassword(id) {
+    return db('users')
+      .select([...PROFILE_COLUMNS, 'password_hash', 'token_version'])
+      .where({ id })
+      .first();
+  },
+
+  /**
+   * Applies a profile patch. `bumpTokenVersion` increments users.token_version
+   * in the same UPDATE, which invalidates every JWT issued before it.
+   */
+  async updateProfile(userId, patch, { bumpTokenVersion = false } = {}) {
+    const values = { ...patch };
+    if (bumpTokenVersion) {
+      values.token_version = db.raw('token_version + 1');
+    }
+    if (Object.keys(values).length > 0) {
+      await db('users').where({ id: userId }).update(values);
+    }
+    return this.findProfileById(userId);
+  },
+
   async updatePreferences(id, patch) {
     if (Object.keys(patch).length === 0) return this.findProfileById(id);
     await db('users').where({ id }).update(patch);

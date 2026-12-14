@@ -997,6 +997,38 @@ button.note-card__body:active:not(:disabled) {
   background: var(--danger);
 }
 
+.profile-grid {
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  align-items: start;
+  margin-bottom: var(--space-4);
+}
+
+.profile-grid .profile-card {
+  max-width: none;
+}
+
+.profile-card h2 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.profile-card form {
+  display: grid;
+}
+
+.profile-card form button[type='submit'] {
+  justify-self: start;
+  margin-top: var(--space-4);
+}
+
+.field-error {
+  margin: var(--space-1) 0 0;
+  color: var(--danger);
+  font-size: 0.85rem;
+}
+
 .preference {
   display: grid;
   gap: var(--space-2);
