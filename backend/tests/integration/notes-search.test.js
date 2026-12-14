@@ -81,12 +81,30 @@ describe('notes search (ngram)', function () {
     expect(response.body.data.notes.map((note) => note.title)).to.deep.equal(['Alpha plan']);
   });
 
-  it('returns an empty list when only operators are typed', async function () {
-    await createNote(owner.token, { title: 'Alpha plan', content: '<p>first</p>' });
+  it('matches "meet" against the longer word "meeting"', async function () {
+    await createNote(owner.token, {
+      title: 'Team meeting notes',
+      content: '<p>Agenda for Monday</p>',
+    });
+    await createNote(owner.token, { title: 'Shopping list', content: '<p>milk and bread</p>' });
 
-    const response = await search(owner.token, '+++ --- ***');
+    const response = await search(owner.token, 'meet');
 
     expect(response.status).to.equal(200);
-    expect(response.body.data.notes).to.be.an('array');
+    expect(response.body.data.notes.map((note) => note.title)).to.deep.equal([
+      'Team meeting notes',
+    ]);
+  });
+
+  it('returns an empty list without an error for symbols-only input', async function () {
+    await createNote(owner.token, { title: 'Alpha plan', content: '<p>first</p>' });
+
+    for (const term of ['+ - @ ( ) < > ~ * "', '+++ --- ***', '@@@', '(((', '<<<>>>']) {
+      const response = await search(owner.token, term);
+
+      expect(response.status, term).to.equal(200);
+      expect(response.body.success, term).to.equal(true);
+      expect(response.body.data.notes, term).to.deep.equal([]);
+    }
   });
 });

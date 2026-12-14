@@ -67,12 +67,16 @@ describe('Dashboard', () => {
     expect(await screen.findByText('Your notebook is empty.')).toBeInTheDocument();
   });
 
-  it('shows an error when the list request fails', async () => {
-    listNotes.mockRejectedValue({ response: { data: { error: { message: 'Session expired' } } } });
+  it('shows a plain message instead of the raw server error when the list request fails', async () => {
+    listNotes.mockRejectedValue({
+      response: { data: { error: { message: 'ER_PARSE_ERROR: syntax at "+++"' } } },
+    });
 
     renderDashboard();
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Session expired');
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Could not load your notes');
+    expect(alert).not.toHaveTextContent('ER_PARSE_ERROR');
   });
 
   it('deletes a note after confirmation', async () => {
@@ -229,5 +233,57 @@ describe('Dashboard', () => {
     );
     expect(await screen.findByText('Alpha result')).toBeInTheDocument();
     expect(screen.queryByText('Beta follow-up')).not.toBeInTheDocument();
+  });
+
+  it('shows No notes match "<term>" when a search returns nothing', async () => {
+    listNotes
+      .mockResolvedValueOnce({
+        notes: [NOTE],
+        hasMore: false,
+        pagination: { page: 1, limit: 20, total: 1, pages: 1, hasMore: false },
+      })
+      .mockResolvedValueOnce({
+        notes: [],
+        hasMore: false,
+        pagination: { page: 1, limit: 20, total: 0, pages: 1, hasMore: false },
+      });
+    const user = userEvent.setup();
+
+    renderDashboard();
+    await screen.findByText('Alpha plan');
+
+    await user.type(screen.getByLabelText('Search notes'), 'quantum');
+
+    expect(
+      await screen.findByText('No notes match "quantum"', {}, { timeout: 2500 }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('shows the empty-search message and no error for symbol-only input', async () => {
+    listNotes
+      .mockResolvedValueOnce({
+        notes: [NOTE],
+        hasMore: false,
+        pagination: { page: 1, limit: 20, total: 1, pages: 1, hasMore: false },
+      })
+      .mockResolvedValueOnce({
+        notes: [],
+        hasMore: false,
+        pagination: { page: 1, limit: 20, total: 0, pages: 1, hasMore: false },
+      });
+    const user = userEvent.setup();
+    const term = '+ - @ ( ) < > ~ * "';
+
+    renderDashboard();
+    await screen.findByText('Alpha plan');
+
+    await user.type(screen.getByLabelText('Search notes'), term);
+
+    expect(
+      await screen.findByText(`No notes match "${term}"`, {}, { timeout: 2500 }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(listNotes).toHaveBeenLastCalledWith({ sort: 'newest', search: term, page: 1 });
   });
 });

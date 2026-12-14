@@ -104,4 +104,14 @@ describe('useNotes pagination', () => {
     expect(result.current.notes.map((item) => item.id)).toEqual([9]);
     expect(result.current.hasMore).toBe(false);
   });
+
+  it('hides raw server errors behind a plain message', async () => {
+    listNotes.mockRejectedValue(new Error('ER_PARSE_ERROR: select failed at +++'));
+
+    const { result } = renderHook(() => useNotes({ search: '+++' }));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    expect(result.current.error).toBe('Could not load your notes');
+    expect(result.current.error).not.toContain('ER_PARSE_ERROR');
+  });
 });

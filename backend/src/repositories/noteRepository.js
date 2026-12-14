@@ -25,6 +25,10 @@ function applyFilters(query, { search, from, to }) {
     const booleanQuery = buildBooleanSearch(search);
     if (booleanQuery) {
       query.whereRaw('MATCH(title, content) AGAINST (? IN BOOLEAN MODE)', [booleanQuery]);
+    } else {
+      // Only operators or 1-character words were typed: nothing the ngram index
+      // can match, so the search matches no notes rather than every note.
+      query.whereRaw('1 = 0');
     }
   }
   if (from) query.andWhere('created_at', '>=', from);

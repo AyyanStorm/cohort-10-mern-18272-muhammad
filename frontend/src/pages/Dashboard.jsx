@@ -233,7 +233,13 @@ export default function Dashboard() {
 
         {!loading && !error && notes.length === 0 && (
           <div className="empty-state">
-            <p>{filters.search || filters.from || filters.to ? 'No notes match your filters.' : 'Your notebook is empty.'}</p>
+            <p>
+              {debouncedSearch
+                ? `No notes match "${debouncedSearch}"`
+                : filters.from || filters.to
+                  ? 'No notes match your filters.'
+                  : 'Your notebook is empty.'}
+            </p>
             <button type="button" onClick={() => navigate('/notes/new')}>
               Write a note
             </button>
