@@ -1,5 +1,6 @@
 import { db } from '../../src/config/db.js';
 import env from '../../src/config/env.js';
+import { writeLimiter } from '../../src/middlewares/rateLimit.js';
 
 // Belt and braces: even if a run bypasses .mocharc's setup file, nothing in the
 // test helpers may touch a database that is not clearly a throwaway test schema.
@@ -36,6 +37,11 @@ export async function truncateAll() {
     }
   }
   await db.raw('SET FOREIGN_KEY_CHECKS = 1');
+
+  // TRUNCATE resets AUTO_INCREMENT, so every suite starts writing as user 1/2
+  // again. The write limiter is in-process and keyed by user id, so without this
+  // its budget would carry over between suites and eventually return 429.
+  writeLimiter.resetStore?.();
 }
 
 export default db;

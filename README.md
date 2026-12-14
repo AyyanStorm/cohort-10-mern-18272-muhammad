@@ -1,5 +1,7 @@
 # Notes App
 
+[![CI](https://github.com/AyyanStorm/cohort-10-mern-18272-muhammad/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/AyyanStorm/cohort-10-mern-18272-muhammad/actions/workflows/ci.yml)
+
 Full-stack notes application: private rich-text notes per user, search, import/export
 and real-time updates.
 

@@ -34,15 +34,14 @@ describe('note write rate limit', function () {
 
   beforeEach(async function () {
     await truncateAll();
-    // user ids restart at 1 after every truncate, so the limiter's in-memory
-    // buckets must be cleared or a later suite would inherit this user's budget.
-    writeLimiter.resetKey?.('user:1');
-    writeLimiter.store?.resetAll?.();
+    // truncateAll() already clears the write limiter's buckets; keep this call
+    // explicit so the intent of this suite is obvious at the point of use.
+    writeLimiter.resetStore?.();
     owner = await createUserAndToken(app);
   });
 
   afterEach(function () {
-    writeLimiter.store?.resetAll?.();
+    writeLimiter.resetStore?.();
   });
 
   it('accepts the limit and rejects the next write with a 429', async function () {

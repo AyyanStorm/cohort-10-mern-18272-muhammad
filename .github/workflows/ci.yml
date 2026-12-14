@@ -1,0 +1,149 @@
+name: CI
+
+# Every workflow run starts from a clean checkout: no production secret and no
+# persistent database is involved. The only credentials here are throwaway CI
+# values for a MySQL container that dies with the job.
+on:
+  pull_request:
+  push:
+    branches: [develop, main]
+
+# A superseded push to the same PR cancels the older run; pushes to develop/main
+# always run to completion.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            backend/package-lock.json
+            frontend/package-lock.json
+
+      - name: Install backend dependencies
+        working-directory: backend
+        run: npm ci
+
+      - name: Lint backend
+        working-directory: backend
+        run: npm run lint
+
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: Lint frontend
+        working-directory: frontend
+        run: npm run lint
+
+  backend-test:
+    name: backend-test
+    runs-on: ubuntu-latest
+
+    # MySQL 8.4 for the test database only. The credentials below exist for the
+    # lifetime of this job; they are not used by any deployment.
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: ci-root-password
+          MYSQL_DATABASE: notes_app_test
+          MYSQL_USER: notes_user
+          MYSQL_PASSWORD: ci-db-password
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -u notes_user -pci-db-password --silent"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+
+    env:
+      NODE_ENV: test
+      DB_HOST: 127.0.0.1
+      DB_PORT: '3306'
+      DB_NAME: notes_app_test
+      DB_USER: notes_user
+      DB_PASSWORD: ci-db-password
+      DB_POOL_MIN: '2'
+      DB_POOL_MAX: '10'
+      DB_ALLOW_PUBLIC_KEY_RETRIEVAL: 'true'
+      # CI-only signing key. Never valid anywhere else, and never read from a
+      # repository secret because nothing outside this job should trust it.
+      JWT_SECRET: ci-only-jwt-secret-not-for-production-32chars
+      JWT_EXPIRES_IN: 1h
+      BCRYPT_ROUNDS: '4'
+      CLIENT_URL: http://localhost:5173
+      LOG_LEVEL: silent
+      # The suite must never call a model provider.
+      AI_ENABLED: 'false'
+      AI_PROVIDER_API_KEY: ''
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Install backend dependencies
+        working-directory: backend
+        run: npm ci
+
+      # The service health check already gates the first step, but the TCP port
+      # can be open a moment before MySQL accepts logins, so wait for a real ping.
+      - name: Wait for MySQL
+        run: |
+          for attempt in $(seq 1 30); do
+            if mysqladmin ping -h 127.0.0.1 -P 3306 -u notes_user -pci-db-password --silent; then
+              echo "MySQL is ready"
+              exit 0
+            fi
+            echo "Waiting for MySQL (attempt ${attempt}/30)…"
+            sleep 2
+          done
+          echo "MySQL did not become ready in time" >&2
+          exit 1
+
+      - name: Run migrations against the test database
+        working-directory: backend
+        run: npm run migrate
+
+      - name: Run backend tests
+        working-directory: backend
+        run: npm test
+
+  frontend-test:
+    name: frontend-test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: Run frontend tests
+        working-directory: frontend
+        # --ci makes Jest non-interactive and fail on new snapshots.
+        run: npm test -- --ci
