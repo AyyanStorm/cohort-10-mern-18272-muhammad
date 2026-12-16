@@ -182,7 +182,8 @@ only if the dump predates the current migrations.
 Backend: `PORT`, `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`,
 `DB_ALLOW_PUBLIC_KEY_RETRIEVAL`, `JWT_SECRET`, `JWT_EXPIRES_IN`,
 `BCRYPT_ROUNDS`, `CLIENT_URL`, `LOG_LEVEL`, `AI_ENABLED`,
-`AI_PROVIDER_API_KEY`, `AI_API_BASE_URL`, `AI_MODEL`, `AI_TIMEOUT_MS`.
+`AI_PROVIDER_API_KEY`, `AI_API_BASE_URL`, `AI_MODEL`, `AI_TIMEOUT_MS`,
+`UPLOAD_DIR`, `SMTP_URL`, `MAIL_FROM`, `PASSWORD_RESET_TTL_MINUTES`.
 Frontend: `VITE_API_URL`, `VITE_SOCKET_URL`.
 
 `DB_ALLOW_PUBLIC_KEY_RETRIEVAL` exists because MySQL 8.4 authenticates with
@@ -191,6 +192,43 @@ enabled. It defaults to on outside production and is set explicitly for the
 containerised backend, whose traffic stays on the private compose bridge.
 
 Never commit `.env` files; keep `.env.example` in sync.
+
+## Email delivery (SMTP)
+
+Password-reset emails are sent by `backend/src/services/mailer.js` through
+nodemailer using `SMTP_URL`; `MAIL_FROM` is the sender shown to users. When
+`SMTP_URL` is empty the mailer logs the reset link instead of sending it (the
+default for local dev), and a mail outage never turns "forgot password" into a
+500.
+
+### Resend (free tier)
+
+1. Create an account at https://resend.com and create a **send-only** API key.
+2. Put the key only in the gitignored `.env` (never in a commit or PR):
+
+   ```dotenv
+   SMTP_URL=smtps://resend:<RESEND_API_KEY>@smtp.resend.com:465
+   MAIL_FROM=Notes <onboarding@resend.dev>
+   ```
+
+   `resend` is the fixed SMTP username and the API key is the password
+   (`smtps://` uses TLS on port 465; `smtp://...:587` also works with STARTTLS).
+3. Recreate the backend so it reads the new values:
+   `docker compose --profile app up -d backend`.
+4. Verify auth/sending from inside the container, e.g. `transport.verify()`
+   with nodemailer. Successful sends return a `250 ... id <uuid>` response.
+
+**Free-tier restriction:** until a domain is verified at
+https://resend.com/domains, Resend only delivers to the account owner's own
+email address; other recipients get `550 You can only send testing emails to
+your own email address`. To email real users, add a domain in Resend (SPF/DKIM
+DNS records), then set `MAIL_FROM` to an address on that domain and recreate
+the backend.
+
+Other free relays (Mailtrap Sandbox, Brevo, Mailjet, Elastic Email) work the
+same way — put their SMTP URL in `SMTP_URL` and a matching sender in
+`MAIL_FROM`. `.env.example` documents the placeholders; credentials belong only
+in `.env`.
 
 ## AI suggestions
 
