@@ -356,7 +356,7 @@ export default function Dashboard() {
             <button
               ref={searchTriggerRef}
               type="button"
-              className="menu-button header-search__trigger"
+              className="header-search__trigger"
               aria-label={searchOpen ? 'Close search' : 'Search notes'}
               aria-expanded={searchOpen}
               aria-controls="notes-search"
