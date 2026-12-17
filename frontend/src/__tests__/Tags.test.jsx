@@ -191,6 +191,35 @@ describe('tags UI', () => {
     expect(attachTagToNote).not.toHaveBeenCalled();
   });
 
+  it('opens the left menu and groups all tags inside the collapsible Tags folder', async () => {
+    const user = userEvent.setup();
+    listTags.mockResolvedValue({
+      tags: [
+        { id: 1, name: 'work', noteCount: 4 },
+        { id: 2, name: 'ideas', noteCount: 0 },
+      ],
+    });
+
+    renderDashboard();
+
+    const menuButton = await screen.findByRole('button', { name: 'Open menu' });
+    expect(menuButton).toHaveAttribute('aria-expanded', 'false');
+    expect(menuButton).toHaveAttribute('aria-controls', 'tags-menu');
+
+    await user.click(menuButton);
+
+    expect(menuButton).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('button', { name: 'Close tags menu' })).toBeInTheDocument();
+
+    const folder = screen.getByRole('button', { name: 'Tags' });
+    expect(folder).toHaveAttribute('aria-expanded', 'true');
+    expect(await screen.findByRole('button', { name: /work/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /ideas/ })).toBeInTheDocument();
+
+    await user.click(folder);
+    expect(folder).toHaveAttribute('aria-expanded', 'false');
+  });
+
   it('filters the notes list when a sidebar tag is clicked and clears on a second click', async () => {
     const user = userEvent.setup();
     listTags.mockResolvedValue({ tags: [{ id: 1, name: 'work', noteCount: 4 }] });
