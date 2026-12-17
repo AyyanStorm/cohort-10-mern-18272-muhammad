@@ -48,6 +48,25 @@ function ChevronIcon() {
   );
 }
 
+function UserIcon({ size = 22 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <circle cx="12" cy="8" r="4" />
+      <path d="M4 20c0-3.3 3.6-6 8-6s8 2.7 8 6" />
+    </svg>
+  );
+}
+
+function LogoutIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+      <path d="m16 17 5-5-5-5" />
+      <path d="M21 12H9" />
+    </svg>
+  );
+}
+
 export default function Dashboard() {
   const { user, logout } = useAuth();
   const { socket } = useSocket();
@@ -62,7 +81,11 @@ export default function Dashboard() {
   const [activeTagId, setActiveTagId] = useState(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [tagsFolderOpen, setTagsFolderOpen] = useState(true);
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
   const fileInputRef = useRef(null);
+  const profileMenuRef = useRef(null);
+  const profileButtonRef = useRef(null);
 
   const query = useMemo(() => {
     const params = { sort: filters.sort };
@@ -99,6 +122,29 @@ export default function Dashboard() {
       document.removeEventListener('keydown', onKeyDown);
     };
   }, [menuOpen]);
+
+  useEffect(() => {
+    if (!profileMenuOpen) return undefined;
+
+    const onPointerDown = (event) => {
+      if (!profileMenuRef.current?.contains(event.target)) setProfileMenuOpen(false);
+    };
+    const onKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        setProfileMenuOpen(false);
+        profileButtonRef.current?.focus();
+      }
+    };
+
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('touchstart', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('touchstart', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [profileMenuOpen]);
 
   // Sidebar tag counts follow the list: refreshed on mount and whenever the
   // loaded notes change (create/delete/open-another-page).
@@ -150,9 +196,27 @@ export default function Dashboard() {
   }, [notes.length]);
 
   async function handleLogout() {
+    setLogoutConfirmOpen(false);
     await logout();
     toast.success('Logged out');
     navigate('/login', { replace: true });
+  }
+
+  function handleProfileMenuKeyDown(event) {
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+    const items = Array.from(profileMenuRef.current?.querySelectorAll('[role="menuitem"]') || []);
+    if (items.length === 0) return;
+    event.preventDefault();
+    const current = items.indexOf(document.activeElement);
+    const next =
+      event.key === 'ArrowDown'
+        ? current < items.length - 1
+          ? current + 1
+          : 0
+        : current > 0
+          ? current - 1
+          : items.length - 1;
+    items[next]?.focus();
   }
 
   async function confirmDelete() {
@@ -224,7 +288,10 @@ export default function Dashboard() {
               aria-label={menuOpen ? 'Close menu' : 'Open menu'}
               aria-expanded={menuOpen}
               aria-controls="tags-menu"
-              onClick={() => setMenuOpen((open) => !open)}
+              onClick={() => {
+                setProfileMenuOpen(false);
+                setMenuOpen((open) => !open);
+              }}
             >
               <MenuIcon />
             </button>
@@ -239,12 +306,65 @@ export default function Dashboard() {
           <button type="button" onClick={() => navigate('/notes/new')}>
             New note
           </button>
-          <button type="button" className="ghost" onClick={() => navigate('/profile')}>
-            Profile
-          </button>
-          <button type="button" className="ghost" onClick={handleLogout}>
-            Log out
-          </button>
+          <div
+            className="profile-menu"
+            ref={profileMenuRef}
+            onKeyDown={handleProfileMenuKeyDown}
+          >
+            <button
+              ref={profileButtonRef}
+              type="button"
+              className="menu-button profile-menu__trigger"
+              aria-label={profileMenuOpen ? 'Close profile menu' : 'Open profile menu'}
+              aria-haspopup="menu"
+              aria-expanded={profileMenuOpen}
+              aria-controls="profile-menu"
+              onClick={() => {
+                setMenuOpen(false);
+                setProfileMenuOpen((open) => !open);
+              }}
+            >
+              <UserIcon />
+            </button>
+            {profileMenuOpen && (
+              <div
+                id="profile-menu"
+                className="profile-menu__panel"
+                role="menu"
+                aria-label="Profile menu"
+              >
+                <div className="profile-menu__identity">
+                  <span className="profile-menu__name">{user?.name || 'Your account'}</span>
+                  {user?.email && <span className="profile-menu__email">{user.email}</span>}
+                </div>
+                <div className="profile-menu__divider" role="presentation" />
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="profile-menu__item"
+                  onClick={() => {
+                    setProfileMenuOpen(false);
+                    navigate('/profile');
+                  }}
+                >
+                  <UserIcon size={18} />
+                  <span>Profile</span>
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="profile-menu__item profile-menu__item--danger"
+                  onClick={() => {
+                    setProfileMenuOpen(false);
+                    setLogoutConfirmOpen(true);
+                  }}
+                >
+                  <LogoutIcon />
+                  <span>Log out</span>
+                </button>
+              </div>
+            )}
+          </div>
         </div>
       </header>
 
@@ -432,6 +552,17 @@ export default function Dashboard() {
         confirmLabel={deleting ? 'Deleting…' : 'Delete'}
         onConfirm={confirmDelete}
         onCancel={() => setPendingDelete(null)}
+      />
+
+      <ConfirmDialog
+        open={logoutConfirmOpen}
+        title="Log out of MemoSpace?"
+        message="You'll need to sign in again to get back to your notes."
+        confirmLabel="Log out"
+        cancelLabel="Stay signed in"
+        onConfirm={handleLogout}
+        onCancel={() => setLogoutConfirmOpen(false)}
+        returnFocusRef={profileButtonRef}
       />
     </main>
   );

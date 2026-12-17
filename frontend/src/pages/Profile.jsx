@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import toast from 'react-hot-toast';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 
 import { useAuth } from '../context/AuthContext.jsx';
 import { getErrorMessage } from '../utils/errors.js';
@@ -312,18 +312,11 @@ function ThemeToggle() {
 }
 
 export default function Profile() {
-  const { user, logout, updatePreferences, updateProfile } = useAuth();
-  const navigate = useNavigate();
+  const { user, updatePreferences, updateProfile } = useAuth();
   const [savingPreference, setSavingPreference] = useState(false);
   // Lives on the page, not the form: saving a name/email remounts the form
   // (keyed on the stored user), which would wipe a local confirmation.
   const [accountSaved, setAccountSaved] = useState(false);
-
-  async function handleLogout() {
-    await logout();
-    toast.success('Logged out');
-    navigate('/login', { replace: true });
-  }
 
   async function handleAiToggle(event) {
     const enabled = event.target.checked;
@@ -379,10 +372,6 @@ export default function Profile() {
             </label>
             <p className="muted">Suggest tags and a folder for new notes. Off means nothing is analysed.</p>
           </div>
-
-          <button type="button" className="danger" onClick={handleLogout}>
-            Log out
-          </button>
         </section>
       </div>
     </main>
