@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import toast from 'react-hot-toast';
 import { Link } from 'react-router-dom';
 
+import { exportNotes, importNotes } from '../api/notes.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { getErrorMessage } from '../utils/errors.js';
 import { formatDate } from '../utils/format.js';
@@ -311,6 +312,83 @@ function ThemeToggle() {
   );
 }
 
+function ExportImportCard() {
+  const [exporting, setExporting] = useState(false);
+  const [importing, setImporting] = useState(false);
+  const fileInputRef = useRef(null);
+
+  async function handleExport() {
+    if (exporting) return;
+    setExporting(true);
+    try {
+      // GET /api/notes/export with the session cookie; the response is a Blob
+      // that becomes a one-shot object URL for the download link.
+      const { blob, filename } = await exportNotes();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+      toast.success('Notes exported');
+    } catch (err) {
+      toast.error(getErrorMessage(err, 'Could not export your notes'));
+    } finally {
+      setExporting(false);
+    }
+  }
+
+  async function handleImport(event) {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+
+    setImporting(true);
+    try {
+      const summary = await importNotes(file);
+      toast.success(`Imported ${summary.imported}, skipped ${summary.skipped}`);
+    } catch (err) {
+      toast.error(getErrorMessage(err, 'Could not import that file'));
+    } finally {
+      setImporting(false);
+    }
+  }
+
+  return (
+    <section className="card profile-card profile-card--data" aria-labelledby="export-import-heading">
+      <div>
+        <h2 id="export-import-heading">Export &amp; import</h2>
+        <p className="muted profile-card__hint">
+          Download a JSON backup of all your notes, or import notes from a MemoSpace export file.
+        </p>
+      </div>
+      <div className="profile-data-actions">
+        <button type="button" className="ghost" onClick={handleExport} disabled={exporting}>
+          {exporting ? 'Preparing your export…' : 'Export'}
+        </button>
+        <button
+          type="button"
+          className="ghost"
+          onClick={() => fileInputRef.current?.click()}
+          disabled={importing}
+        >
+          {importing ? 'Importing…' : 'Import'}
+        </button>
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="application/json,.json"
+          onChange={handleImport}
+          className="visually-hidden"
+          aria-label="Import notes file"
+        />
+      </div>
+    </section>
+  );
+}
+
 export default function Profile() {
   const { user, updatePreferences, updateProfile } = useAuth();
   const [savingPreference, setSavingPreference] = useState(false);
@@ -373,6 +451,8 @@ export default function Profile() {
             <p className="muted">Suggest tags and a folder for new notes. Off means nothing is analysed.</p>
           </div>
         </section>
+
+        <ExportImportCard />
       </div>
     </main>
   );

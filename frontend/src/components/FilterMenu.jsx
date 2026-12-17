@@ -97,7 +97,7 @@ export default function FilterMenu({
       <button
         ref={triggerRef}
         type="button"
-        className="menu-button filter-menu__trigger"
+        className="filter-menu__trigger"
         aria-label="Filters and sort"
         aria-haspopup="dialog"
         aria-expanded={open}
