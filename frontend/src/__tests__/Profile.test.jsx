@@ -65,15 +65,11 @@ describe('Profile page', () => {
     expect(screen.getByRole('link', { name: 'Back to notes' })).toHaveAttribute('href', '/');
   });
 
-  it('logs out and redirects to login', async () => {
-    const { logout } = auth();
-    const user = userEvent.setup();
-
+  it('does not show a separate log out button on the profile page', () => {
+    auth();
     renderProfile();
-    await user.click(screen.getByRole('button', { name: 'Log out' }));
 
-    expect(logout).toHaveBeenCalled();
-    expect(await screen.findByText('Login page')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /log out/i })).not.toBeInTheDocument();
   });
 
   it('saves a new name and only sends what changed', async () => {

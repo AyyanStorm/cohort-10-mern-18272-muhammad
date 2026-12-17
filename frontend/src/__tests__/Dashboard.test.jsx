@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 
 import { deleteNote, listNotes } from '../api/notes.js';
+import { logoutRequest } from '../api/auth.js';
 import { AuthProvider } from '../context/AuthContext.jsx';
 import Dashboard from '../pages/Dashboard.jsx';
 
@@ -34,6 +35,8 @@ function renderDashboard() {
         <Routes>
           <Route path="/" element={<Dashboard />} />
           <Route path="/notes/new" element={<div>Editor page</div>} />
+          <Route path="/profile" element={<div>Profile page</div>} />
+          <Route path="/login" element={<div>Login page</div>} />
         </Routes>
       </AuthProvider>
     </MemoryRouter>,
@@ -146,6 +149,70 @@ describe('Dashboard', () => {
     await user.click(screen.getByRole('button', { name: 'New note' }));
 
     expect(await screen.findByText('Editor page')).toBeInTheDocument();
+  });
+
+  it('opens the profile page from the profile icon menu', async () => {
+    listNotes.mockResolvedValue({ notes: [], pagination: {} });
+    const user = userEvent.setup();
+
+    renderDashboard();
+    await screen.findByText('Your notebook is empty.');
+
+    expect(screen.queryByRole('button', { name: 'Profile' })).not.toBeInTheDocument();
+    const trigger = screen.getByRole('button', { name: 'Open profile menu' });
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
+
+    await user.click(trigger);
+    expect(screen.getByRole('menu', { name: 'Profile menu' })).toBeInTheDocument();
+    await user.click(screen.getByRole('menuitem', { name: /Profile/ }));
+
+    expect(await screen.findByText('Profile page')).toBeInTheDocument();
+  });
+
+  it('confirms log out once from the profile menu before signing out', async () => {
+    listNotes.mockResolvedValue({ notes: [], pagination: {} });
+    logoutRequest.mockResolvedValue(undefined);
+    const user = userEvent.setup();
+
+    renderDashboard();
+    await screen.findByText('Your notebook is empty.');
+
+    expect(screen.queryByRole('button', { name: 'Log out' })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Open profile menu' }));
+    await user.click(screen.getByRole('menuitem', { name: /Log out/ }));
+
+    expect(await screen.findByRole('dialog', { name: 'Log out of MemoSpace?' })).toBeInTheDocument();
+    expect(logoutRequest).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole('button', { name: 'Stay signed in' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(logoutRequest).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Open profile menu' })).toHaveFocus();
+
+    await user.click(screen.getByRole('button', { name: 'Open profile menu' }));
+    await user.click(screen.getByRole('menuitem', { name: /Log out/ }));
+    await user.click(screen.getByRole('button', { name: 'Log out' }));
+
+    await waitFor(() => expect(logoutRequest).toHaveBeenCalledTimes(1));
+    expect(await screen.findByText('Login page')).toBeInTheDocument();
+  });
+
+  it('closes the profile menu with Escape and keeps focus on the trigger', async () => {
+    listNotes.mockResolvedValue({ notes: [], pagination: {} });
+    const user = userEvent.setup();
+
+    renderDashboard();
+    await screen.findByText('Your notebook is empty.');
+
+    const trigger = screen.getByRole('button', { name: 'Open profile menu' });
+    await user.click(trigger);
+    expect(screen.getByRole('menu', { name: 'Profile menu' })).toBeInTheDocument();
+
+    await user.keyboard('{Escape}');
+
+    expect(screen.queryByRole('menu', { name: 'Profile menu' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Open profile menu' })).toHaveFocus();
   });
 
   it('loads the next page from the Load more button', async () => {
