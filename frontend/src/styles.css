@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,600&family=Karla:wght@400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Archivo:wght@700;800&family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,600&family=Karla:wght@400;500;600;700;800&display=swap');
 
 /* ---------------------------------------------------------------------------
    MemoSpace — three-colour editorial system
@@ -45,9 +45,10 @@
   --focus: #D9541E;
   --editor-focus-ring: rgba(217, 84, 30, 0.35);
   --sticky-bg: rgba(243, 238, 227, 0.96);
-  --ai-border: #111111;
-  --ai-bg-from: #FAF7F0;
-  --ai-bg-to: #FAF7F0;
+  --ai-border: #D9541E;
+  --ai-bg-from: #F9E3D7;
+  --ai-bg-to: #F9E3D7;
+  --ai-ink: #8F320E;
   --chip-hover: rgba(17, 17, 17, 0.08);
   --overlay: rgba(17, 17, 17, 0.56);
   --auth-glow: #F9E3D7;
@@ -77,6 +78,7 @@
   --ring: 0 0 0 3px rgba(217, 84, 30, 0.35);
 
   --font-display: 'Fraunces', 'Iowan Old Style', Georgia, serif;
+  --font-heading: 'Archivo', 'Karla', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --font-body: 'Karla', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 
   font-family: var(--font-body);
@@ -126,9 +128,10 @@
   --focus: #D9541E;
   --editor-focus-ring: rgba(217, 84, 30, 0.45);
   --sticky-bg: rgba(17, 17, 17, 0.96);
-  --ai-border: #F3EEE3;
-  --ai-bg-from: #1A1A1A;
-  --ai-bg-to: #1A1A1A;
+  --ai-border: #D9541E;
+  --ai-bg-from: #3A2016;
+  --ai-bg-to: #3A2016;
+  --ai-ink: #FFB596;
   --chip-hover: rgba(243, 238, 227, 0.12);
   --overlay: rgba(0, 0, 0, 0.72);
   --auth-glow: #1C1712;
@@ -177,9 +180,10 @@
     --focus: #D9541E;
     --editor-focus-ring: rgba(217, 84, 30, 0.45);
     --sticky-bg: rgba(17, 17, 17, 0.96);
-    --ai-border: #F3EEE3;
-    --ai-bg-from: #1A1A1A;
-    --ai-bg-to: #1A1A1A;
+    --ai-border: #D9541E;
+    --ai-bg-from: #3A2016;
+    --ai-bg-to: #3A2016;
+    --ai-ink: #FFB596;
     --chip-hover: rgba(243, 238, 227, 0.12);
     --overlay: rgba(0, 0, 0, 0.72);
     --auth-glow: #1C1712;
@@ -220,7 +224,7 @@ h1,
 h2,
 h3 {
   margin: 0;
-  font-family: var(--font-body);
+  font-family: var(--font-heading);
   font-weight: 800;
   letter-spacing: -0.035em;
   line-height: 1.08;
@@ -665,7 +669,7 @@ input[type='radio'] {
 }
 
 .logo__wordmark {
-  font-family: var(--font-body);
+  font-family: var(--font-heading);
   font-size: 1.2rem;
   font-weight: 800;
   letter-spacing: -0.045em;
@@ -984,7 +988,7 @@ button.note-card__body:active:not(:disabled) {
 }
 
 .note-card h3 {
-  font-family: var(--font-body);
+  font-family: var(--font-heading);
   font-size: 1.2rem;
   font-weight: 800;
   line-height: 1.15;
@@ -1356,8 +1360,8 @@ button.note-card__body:active:not(:disabled) {
 .ai-panel {
   position: relative;
   margin-top: 0;
-  border-color: var(--border);
-  background: var(--surface);
+  border-color: var(--ai-border);
+  background: linear-gradient(180deg, var(--ai-bg-from), var(--ai-bg-to));
 }
 
 .ai-panel::before {
@@ -1378,7 +1382,7 @@ button.note-card__body:active:not(:disabled) {
 
 .ai-panel .eyebrow {
   margin: 0;
-  color: var(--link);
+  color: var(--ai-ink);
 }
 
 .ai-analyzing {
@@ -1387,7 +1391,7 @@ button.note-card__body:active:not(:disabled) {
   gap: var(--space-2);
   font-size: 0.82rem;
   font-weight: 700;
-  color: var(--link);
+  color: var(--ai-ink);
 }
 
 .ai-analyzing::before {

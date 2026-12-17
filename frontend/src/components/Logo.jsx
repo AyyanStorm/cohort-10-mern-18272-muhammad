@@ -1,8 +1,7 @@
 /**
  * MemoSpace brand lockup: folded "M" mark + wordmark. The mark's two tones
- * come from CSS custom properties (--logo-face / --logo-fold), so it flips
- * between the light logo (deep black + graphite) and the dark logo (pure
- * white + metallic silver) whenever data-theme changes.
+ * come from CSS custom properties (--logo-face / --logo-fold): black + burnt
+ * orange in light, cream + burnt orange in dark, so it flips with data-theme.
  */
 export default function Logo({ size = 30, showWordmark = true, className = '' }) {
   return (
