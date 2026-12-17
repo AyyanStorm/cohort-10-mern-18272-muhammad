@@ -278,7 +278,7 @@ export default function Dashboard() {
   }
 
   return (
-    <main className="shell">
+    <main className="shell shell--dashboard">
       <header className="app-header">
         <div>
           <div className="app-header__brand">
