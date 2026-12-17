@@ -30,6 +30,10 @@
   --camel: #8a6535;
   --camel-soft: #f4ead9;
 
+  /* Brand logo tones (switched by data-theme, see dark blocks below). */
+  --logo-face: #0a0a0a;
+  --logo-fold: #30343b;
+
   /* Semantic colours used by components (overridden in dark mode below). */
   --on-accent: #ffffff;
   --danger-strong: #9d1f33;
@@ -101,6 +105,8 @@
 
   --camel: #c79a5f;
   --camel-soft: #332a1c;
+  --logo-face: #ffffff;
+  --logo-fold: #bfc3c9;
 
   --on-accent: #10231a;
   --danger-strong: #c46f5d;
@@ -144,6 +150,8 @@
 
     --camel: #c79a5f;
     --camel-soft: #332a1c;
+    --logo-face: #ffffff;
+    --logo-fold: #bfc3c9;
 
     --on-accent: #10231a;
     --danger-strong: #c46f5d;
@@ -526,26 +534,41 @@ select:focus {
 
 .brand {
   display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
   margin-bottom: var(--space-4);
-  font-size: 0.85rem;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  color: var(--fg);
 }
 
-.brand__mark {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 2px;
-  background: var(--fg);
-  color: var(--surface);
-  font-family: var(--font-display);
-  font-weight: 500;
-  font-size: 1rem;
+.logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65em;
+  color: var(--logo-face);
+  line-height: 1;
+}
+
+.logo__mark {
+  display: block;
+  flex: none;
+}
+
+.logo__wordmark {
+  font-family: var(--font-body);
+  font-size: 1.12rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  color: var(--logo-face);
+}
+
+.brand .logo__wordmark {
+  font-size: 1.05rem;
+}
+
+.app-header__logo {
+  margin-bottom: var(--space-2);
+}
+
+.app-header__logo .logo__wordmark {
+  font-size: 1.05rem;
+  letter-spacing: 0.005em;
 }
 
 .auth-card h1 {

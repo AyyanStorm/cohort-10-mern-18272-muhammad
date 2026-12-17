@@ -1,9 +1,9 @@
-# Notes App
+# MemoSpace
 
 [![CI](https://github.com/AyyanStorm/cohort-10-mern-18272-muhammad/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/AyyanStorm/cohort-10-mern-18272-muhammad/actions/workflows/ci.yml)
 
-Full-stack notes application: private rich-text notes per user, search, import/export
-and real-time updates.
+MemoSpace is a full-stack notes application: private rich-text notes per user, search,
+import/export and real-time updates.
 
 **Stack:** React 19 + Vite (frontend) · Node.js 22 + Express 5 (backend) · MySQL 8.4
 via `mysql2` + Knex migrations · JWT auth · Pino logging · Mocha/Chai and Jest/RTL

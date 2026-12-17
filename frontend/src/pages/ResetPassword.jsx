@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 
 import { resetPasswordRequest } from '../api/auth.js';
 import { getErrorMessage } from '../utils/errors.js';
+import Logo from '../components/Logo.jsx';
 
 // The backend uses one code for expired, unknown and already-used links.
 const EXPIRED_LINK_MESSAGE = 'This reset link has expired. Request a new one.';
@@ -70,12 +71,7 @@ export default function ResetPassword() {
   return (
     <main className="auth-shell">
       <section className="card auth-card">
-        <p className="brand">
-          <span className="brand__mark" aria-hidden="true">
-            N
-          </span>
-          Notes
-        </p>
+        <Logo className="brand" />
         <h1>Choose a new password</h1>
         <p className="muted">The link works once and expires 30 minutes after it was sent.</p>
 
