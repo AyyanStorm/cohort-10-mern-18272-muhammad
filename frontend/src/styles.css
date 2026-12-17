@@ -288,6 +288,12 @@ a:hover {
   gap: 28px;
 }
 
+/* The dashboard is the working surface (list, filters, actions), so it uses the
+   viewport instead of sitting in a narrow centred column with wide empty margins. */
+.shell--dashboard {
+  max-width: 1840px;
+}
+
 @media (min-width: 720px) {
   .shell {
     padding: 40px 32px 80px;
@@ -1193,6 +1199,12 @@ input[type='radio'] {
   .notes-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 28px;
+  }
+}
+
+@media (min-width: 1700px) {
+  .shell--dashboard .notes-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 
