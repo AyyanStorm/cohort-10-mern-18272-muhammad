@@ -28,6 +28,11 @@ const NOTE = {
   updated_at: '2026-01-05T10:00:00.000Z',
 };
 
+async function openSearch(user) {
+  await user.click(screen.getByRole('button', { name: 'Search notes' }));
+  return screen.getByLabelText('Search notes');
+}
+
 function renderDashboard() {
   return render(
     <MemoryRouter initialEntries={['/']}>
@@ -292,6 +297,39 @@ describe('Dashboard', () => {
     expect(document.querySelector('.load-more')).toBeNull();
   });
 
+  it('expands the search field from the header icon and collapses on Escape', async () => {
+    listNotes.mockResolvedValue({ notes: [], pagination: {} });
+    const user = userEvent.setup();
+    const { container } = renderDashboard();
+
+    await screen.findByText('Your notebook is empty.');
+    expect(container.querySelector('.header-search')).not.toHaveClass('header-search--open');
+
+    const trigger = screen.getByRole('button', { name: 'Search notes' });
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
+
+    await user.click(trigger);
+
+    const input = screen.getByLabelText('Search notes');
+    expect(input).toHaveAttribute('placeholder', 'Search Notes');
+    expect(input).toHaveFocus();
+    expect(container.querySelector('.header-search')).toHaveClass('header-search--open');
+    expect(container.querySelector('.header-actions')).toHaveClass('header-actions--searching');
+    expect(screen.getByRole('button', { name: 'Close search' })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    );
+
+    await user.type(input, 'roadmap');
+    expect(input).toHaveValue('roadmap');
+
+    await user.keyboard('{Escape}');
+
+    expect(container.querySelector('.header-search')).not.toHaveClass('header-search--open');
+    expect(container.querySelector('#notes-search')).toHaveValue('');
+    expect(screen.getByRole('button', { name: 'Search notes' })).toHaveFocus();
+  });
+
   it('resets to page 1 when the search changes after loading more', async () => {
     listNotes
       .mockResolvedValueOnce({
@@ -318,7 +356,7 @@ describe('Dashboard', () => {
     await screen.findByText('Beta follow-up');
     expect(listNotes).toHaveBeenLastCalledWith({ sort: 'newest', page: 2 });
 
-    await user.type(screen.getByLabelText('Search notes'), 'alpha');
+    await user.type(await openSearch(user), 'alpha');
 
     await waitFor(
       () => expect(listNotes).toHaveBeenLastCalledWith({ sort: 'newest', search: 'alpha', page: 1 }),
@@ -345,7 +383,7 @@ describe('Dashboard', () => {
     renderDashboard();
     await screen.findByText('Alpha plan');
 
-    await user.type(screen.getByLabelText('Search notes'), 'quantum');
+    await user.type(await openSearch(user), 'quantum');
 
     expect(
       await screen.findByText('No notes match "quantum"', {}, { timeout: 2500 }),
@@ -371,7 +409,7 @@ describe('Dashboard', () => {
     renderDashboard();
     await screen.findByText('Alpha plan');
 
-    await user.type(screen.getByLabelText('Search notes'), term);
+    await user.type(await openSearch(user), term);
 
     expect(
       await screen.findByText(`No notes match "${term}"`, {}, { timeout: 2500 }),

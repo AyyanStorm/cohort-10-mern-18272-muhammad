@@ -25,6 +25,11 @@ jest.mock('../api/tags.js', () => ({
 
 const NOTE = { id: 1, title: 'Alpha', content: '<p>hello</p>', updated_at: '2026-01-01T00:00:00Z' };
 
+async function openSearch(user) {
+  await user.click(screen.getByRole('button', { name: 'Search notes' }));
+  return screen.getByLabelText('Search notes');
+}
+
 function renderDashboard({ socket = null } = {}) {
   return render(
     <MemoryRouter>
@@ -146,7 +151,7 @@ describe('Dashboard tools', () => {
     renderDashboard();
     await screen.findByText('Alpha');
 
-    await user.type(screen.getByLabelText('Search notes'), 'roadmap');
+    await user.type(await openSearch(user), 'roadmap');
 
     await waitFor(
       () =>
