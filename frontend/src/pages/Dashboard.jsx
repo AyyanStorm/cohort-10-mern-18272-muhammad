@@ -16,6 +16,38 @@ import { getErrorMessage } from '../utils/errors.js';
 
 const EMPTY_FILTERS = { search: '', sort: 'newest', from: '', to: '' };
 
+function MenuIcon() {
+  return (
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
+      <path d="M4 7h16M4 12h16M4 17h16" />
+    </svg>
+  );
+}
+
+function CloseIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
+      <path d="M6 6l12 12M18 6L6 18" />
+    </svg>
+  );
+}
+
+function FolderIcon() {
+  return (
+    <svg className="tags-folder__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z" />
+    </svg>
+  );
+}
+
+function ChevronIcon() {
+  return (
+    <svg className="tags-folder__chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="m6 9 6 6 6-6" />
+    </svg>
+  );
+}
+
 export default function Dashboard() {
   const { user, logout } = useAuth();
   const { socket } = useSocket();
@@ -28,6 +60,8 @@ export default function Dashboard() {
   const [exporting, setExporting] = useState(false);
   const [tags, setTags] = useState([]);
   const [activeTagId, setActiveTagId] = useState(null);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [tagsFolderOpen, setTagsFolderOpen] = useState(true);
   const fileInputRef = useRef(null);
 
   const query = useMemo(() => {
@@ -49,6 +83,22 @@ export default function Dashboard() {
   const toggleTag = useCallback((tagId) => {
     setActiveTagId((current) => (current === tagId ? null : tagId));
   }, []);
+
+  useEffect(() => {
+    if (!menuOpen) return undefined;
+
+    const previousOverflow = document.body.style.overflow;
+    const onKeyDown = (event) => {
+      if (event.key === 'Escape') setMenuOpen(false);
+    };
+
+    document.body.style.overflow = 'hidden';
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [menuOpen]);
 
   // Sidebar tag counts follow the list: refreshed on mount and whenever the
   // loaded notes change (create/delete/open-another-page).
@@ -167,7 +217,19 @@ export default function Dashboard() {
     <main className="shell">
       <header className="app-header">
         <div>
-          <Logo className="app-header__logo" size={32} />
+          <div className="app-header__brand">
+            <button
+              type="button"
+              className="menu-button"
+              aria-label={menuOpen ? 'Close menu' : 'Open menu'}
+              aria-expanded={menuOpen}
+              aria-controls="tags-menu"
+              onClick={() => setMenuOpen((open) => !open)}
+            >
+              <MenuIcon />
+            </button>
+            <Logo className="app-header__logo" size={32} />
+          </div>
           <h1>
             Your <em className="heading-accent">notes</em>
           </h1>
@@ -186,30 +248,72 @@ export default function Dashboard() {
         </div>
       </header>
 
+      {menuOpen && (
+        <div
+          className="menu-backdrop"
+          aria-hidden="true"
+          onClick={() => setMenuOpen(false)}
+        />
+      )}
+
       <div className="dashboard-layout">
-        <aside className="sidebar" aria-label="Tags">
-          <h2 className="sidebar__heading">Tags</h2>
-          {tags.length === 0 ? (
-            <p className="muted">No tags yet. Add tags from a note.</p>
-          ) : (
-            <ul className="sidebar-list">
-              {tags.map((tag) => (
-                <li className="sidebar-tag" key={tag.id}>
-                  <button
-                    type="button"
-                    className="sidebar-tag__button"
-                    aria-pressed={activeTagId === tag.id}
-                    onClick={() => toggleTag(tag.id)}
-                  >
-                    <span className="sidebar-tag__name">{tag.name}</span>
-                    <span className="sidebar-tag__count" aria-label={`${tag.noteCount} notes`}>
-                      {tag.noteCount}
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
+        <aside
+          id="tags-menu"
+          className={`sidebar${menuOpen ? ' sidebar--open' : ''}`}
+          aria-label="Tags"
+        >
+          <div className="sidebar__head">
+            <h2 className="sidebar__heading">Menu</h2>
+            <button
+              type="button"
+              className="sidebar__close"
+              aria-label="Close tags menu"
+              onClick={() => setMenuOpen(false)}
+            >
+              <CloseIcon />
+            </button>
+          </div>
+
+          <div className={`tags-folder${tagsFolderOpen ? ' tags-folder--open' : ''}`}>
+            <button
+              type="button"
+              className="tags-folder__toggle"
+              aria-expanded={tagsFolderOpen}
+              onClick={() => setTagsFolderOpen((open) => !open)}
+            >
+              <span className="tags-folder__label">
+                <FolderIcon />
+                <span>Tags</span>
+              </span>
+              <ChevronIcon />
+            </button>
+            <div className="tags-folder__items" hidden={!tagsFolderOpen}>
+              {tags.length === 0 ? (
+                <p className="muted tags-folder__empty">No tags yet. Add tags from a note.</p>
+              ) : (
+                <ul className="sidebar-list">
+                  {tags.map((tag) => (
+                    <li className="sidebar-tag" key={tag.id}>
+                      <button
+                        type="button"
+                        className="sidebar-tag__button"
+                        aria-pressed={activeTagId === tag.id}
+                        onClick={() => {
+                          toggleTag(tag.id);
+                          setMenuOpen(false);
+                        }}
+                      >
+                        <span className="sidebar-tag__name">{tag.name}</span>
+                        <span className="sidebar-tag__count" aria-label={`${tag.noteCount} notes`}>
+                          {tag.noteCount}
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </div>
         </aside>
 
         <section className="card list-panel">
