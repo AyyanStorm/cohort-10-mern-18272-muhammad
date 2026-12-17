@@ -32,7 +32,9 @@ export default function ForgotPassword() {
     <main className="auth-shell">
       <section className="card auth-card">
         <Logo className="brand" />
-        <h1>Forgot your password?</h1>
+        <h1>
+          Forgot your <em className="heading-accent">password</em>?
+        </h1>
 
         {sent ? (
           <>

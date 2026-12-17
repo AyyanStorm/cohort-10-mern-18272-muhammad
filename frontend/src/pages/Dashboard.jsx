@@ -168,7 +168,9 @@ export default function Dashboard() {
       <header className="app-header">
         <div>
           <Logo className="app-header__logo" size={32} />
-          <h1>Your notes</h1>
+          <h1>
+            Your <em className="heading-accent">notes</em>
+          </h1>
           <p className="muted">Private to {user?.email}</p>
         </div>
         <div className="header-actions">
@@ -186,7 +188,7 @@ export default function Dashboard() {
 
       <div className="dashboard-layout">
         <aside className="sidebar" aria-label="Tags">
-          <p className="eyebrow">Tags</p>
+          <h2 className="sidebar__heading">Tags</h2>
           {tags.length === 0 ? (
             <p className="muted">No tags yet. Add tags from a note.</p>
           ) : (

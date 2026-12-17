@@ -44,7 +44,9 @@ export default function Login() {
     <main className="auth-shell">
       <section className="card auth-card">
         <Logo className="brand" />
-        <h1>Welcome back</h1>
+        <h1>
+          Welcome <em className="heading-accent">back</em>
+        </h1>
         <p className="muted">Log in to your MemoSpace.</p>
         {notice && (
           <p className="notice" role="status">

@@ -1,6 +1,7 @@
 export const THEME_STORAGE_KEY = 'theme';
 export const THEME_CHOICES = ['light', 'dark', 'system'];
 export const SYSTEM_THEME_QUERY = '(prefers-color-scheme: dark)';
+export const THEME_COLORS = { light: '#F3EEE3', dark: '#111111' };
 
 let systemWatcherAttached = false;
 
@@ -29,6 +30,10 @@ export function applyTheme(choice) {
   const resolved = resolveTheme(choice);
   document.documentElement.setAttribute('data-theme', resolved);
   document.documentElement.style.colorScheme = resolved;
+  const themeColorMeta = document.querySelector('meta[name="theme-color"]');
+  if (themeColorMeta) {
+    themeColorMeta.setAttribute('content', THEME_COLORS[resolved] || THEME_COLORS.light);
+  }
   return resolved;
 }
 
