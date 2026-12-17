@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
 import { useNavigate } from 'react-router-dom';
 
-import { deleteNote, exportNotes, importNotes } from '../api/notes.js';
+import { deleteNote } from '../api/notes.js';
 import { listTags } from '../api/tags.js';
 import ConfirmDialog from '../components/ConfirmDialog.jsx';
 import NoteCard from '../components/NoteCard.jsx';
@@ -84,8 +84,6 @@ export default function Dashboard() {
   const debouncedSearch = useDebounce(filters.search, 350);
   const [pendingDelete, setPendingDelete] = useState(null);
   const [deleting, setDeleting] = useState(false);
-  const [importing, setImporting] = useState(false);
-  const [exporting, setExporting] = useState(false);
   const [tags, setTags] = useState([]);
   const [activeTagId, setActiveTagId] = useState(null);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -93,7 +91,6 @@ export default function Dashboard() {
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
-  const fileInputRef = useRef(null);
   const profileMenuRef = useRef(null);
   const profileButtonRef = useRef(null);
   const searchInputRef = useRef(null);
@@ -108,7 +105,7 @@ export default function Dashboard() {
     return params;
   }, [debouncedSearch, filters.sort, filters.from, filters.to, activeTagId]);
 
-  const { notes, hasMore, loadingMore, loading, error, setNotes, reload, loadMore } = useNotes(query);
+  const { notes, hasMore, loadingMore, loading, error, setNotes, loadMore } = useNotes(query);
 
   const activeTag = useMemo(
     () => tags.find((tag) => tag.id === activeTagId) ?? null,
@@ -257,46 +254,6 @@ export default function Dashboard() {
       toast.error(getErrorMessage(err, 'Could not delete the note'));
     } finally {
       setDeleting(false);
-    }
-  }
-
-  async function handleExport() {
-    if (exporting) return;
-    setExporting(true);
-    try {
-      // GET /api/notes/export with the session cookie; the response is a Blob
-      // that becomes a one-shot object URL for the download link.
-      const { blob, filename } = await exportNotes();
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = filename;
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      URL.revokeObjectURL(url);
-      toast.success('Notes exported');
-    } catch (err) {
-      toast.error(getErrorMessage(err, 'Could not export your notes'));
-    } finally {
-      setExporting(false);
-    }
-  }
-
-  async function handleImport(event) {
-    const file = event.target.files?.[0];
-    event.target.value = '';
-    if (!file) return;
-
-    setImporting(true);
-    try {
-      const summary = await importNotes(file);
-      toast.success(`Imported ${summary.imported}, skipped ${summary.skipped}`);
-      await reload();
-    } catch (err) {
-      toast.error(getErrorMessage(err, 'Could not import that file'));
-    } finally {
-      setImporting(false);
     }
   }
 
@@ -522,35 +479,13 @@ export default function Dashboard() {
         <section className="card list-panel">
         <div className="list-panel__header">
           <h2 className="badge">{loading ? 'Loading…' : countLabel}</h2>
-          <div className="list-panel__tools">
-            {activeTag && (
+          {activeTag && (
+            <div className="list-panel__tools">
               <button type="button" className="ghost" onClick={() => setActiveTagId(null)}>
                 Clear tag filter
               </button>
-            )}
-            <button type="button" className="ghost" onClick={handleExport} disabled={exporting}>
-              {exporting ? 'Preparing your export…' : 'Export'}
-            </button>
-            <button
-              type="button"
-              className="ghost"
-              onClick={() => fileInputRef.current?.click()}
-              disabled={importing}
-            >
-              {importing ? 'Importing…' : 'Import'}
-            </button>
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="application/json,.json"
-              onChange={handleImport}
-              className="visually-hidden"
-              aria-label="Import notes file"
-            />
-            <button type="button" className="ghost" onClick={reload} disabled={loading}>
-              Refresh
-            </button>
-          </div>
+            </div>
+          )}
         </div>
 
         {loading && (
