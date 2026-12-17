@@ -4,6 +4,7 @@ import { Link, useNavigate } from 'react-router-dom';
 
 import { useAuth } from '../context/AuthContext.jsx';
 import { getErrorMessage } from '../utils/errors.js';
+import Logo from '../components/Logo.jsx';
 
 const EMPTY_FORM = { name: '', email: '', password: '', confirmPassword: '' };
 
@@ -54,12 +55,7 @@ export default function Signup() {
   return (
     <main className="auth-shell">
       <section className="card auth-card">
-        <p className="brand">
-          <span className="brand__mark" aria-hidden="true">
-            N
-          </span>
-          Notes
-        </p>
+        <Logo className="brand" />
         <h1>Create account</h1>
         <p className="muted">Your notes stay private to you.</p>
 

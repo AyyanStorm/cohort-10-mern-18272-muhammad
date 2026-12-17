@@ -287,7 +287,7 @@ function ThemeToggle() {
     <section className="card profile-card" aria-labelledby="appearance-heading">
       <div>
         <h2 id="appearance-heading">Appearance</h2>
-        <p className="muted">Choose how Notes looks on this device.</p>
+        <p className="muted">Choose how MemoSpace looks on this device.</p>
       </div>
       <fieldset className="theme-options">
         <legend className="visually-hidden">Theme</legend>

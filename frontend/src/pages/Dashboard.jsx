@@ -6,6 +6,7 @@ import { deleteNote, exportNotes, importNotes } from '../api/notes.js';
 import { listTags } from '../api/tags.js';
 import ConfirmDialog from '../components/ConfirmDialog.jsx';
 import NoteCard from '../components/NoteCard.jsx';
+import Logo from '../components/Logo.jsx';
 import SearchBar from '../components/SearchBar.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useSocket } from '../context/SocketContext.jsx';
@@ -166,7 +167,7 @@ export default function Dashboard() {
     <main className="shell">
       <header className="app-header">
         <div>
-          <p className="eyebrow">Notes</p>
+          <Logo className="app-header__logo" size={32} />
           <h1>Your notes</h1>
           <p className="muted">Private to {user?.email}</p>
         </div>

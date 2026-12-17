@@ -4,6 +4,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 
 import { useAuth } from '../context/AuthContext.jsx';
 import { getErrorMessage } from '../utils/errors.js';
+import Logo from '../components/Logo.jsx';
 
 export default function Login() {
   const { login } = useAuth();
@@ -42,14 +43,9 @@ export default function Login() {
   return (
     <main className="auth-shell">
       <section className="card auth-card">
-        <p className="brand">
-          <span className="brand__mark" aria-hidden="true">
-            N
-          </span>
-          Notes
-        </p>
+        <Logo className="brand" />
         <h1>Welcome back</h1>
-        <p className="muted">Log in to your private notes.</p>
+        <p className="muted">Log in to your MemoSpace.</p>
         {notice && (
           <p className="notice" role="status">
             {notice}

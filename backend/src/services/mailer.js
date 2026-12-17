@@ -28,9 +28,9 @@ export const mailer = {
    * address exists.
    */
   async sendPasswordResetEmail({ to, resetUrl, expiresInMinutes }) {
-    const subject = 'Reset your Notes password';
+    const subject = 'Reset your MemoSpace password';
     const text = [
-      'Someone asked to reset the password for this Notes account.',
+      'Someone asked to reset the password for this MemoSpace account.',
       '',
       `Open this link to choose a new password (valid for ${expiresInMinutes} minutes):`,
       resetUrl,

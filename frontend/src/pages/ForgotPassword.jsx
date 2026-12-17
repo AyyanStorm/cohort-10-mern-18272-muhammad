@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 
 import { forgotPasswordRequest } from '../api/auth.js';
 import { getErrorMessage } from '../utils/errors.js';
+import Logo from '../components/Logo.jsx';
 
 export default function ForgotPassword() {
   const [email, setEmail] = useState('');
@@ -30,12 +31,7 @@ export default function ForgotPassword() {
   return (
     <main className="auth-shell">
       <section className="card auth-card">
-        <p className="brand">
-          <span className="brand__mark" aria-hidden="true">
-            N
-          </span>
-          Notes
-        </p>
+        <Logo className="brand" />
         <h1>Forgot your password?</h1>
 
         {sent ? (
