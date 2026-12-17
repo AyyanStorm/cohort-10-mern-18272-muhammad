@@ -475,9 +475,10 @@ a:hover {
   border-color: var(--accent);
 }
 
-.header-search:focus-within {
-  outline: 3px solid var(--focus);
-  outline-offset: 2px;
+.header-search:not(.header-search--open) .header-search__trigger:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -4px;
+  border-radius: calc(var(--radius-sm) - 1px);
 }
 
 .header-search__field {
