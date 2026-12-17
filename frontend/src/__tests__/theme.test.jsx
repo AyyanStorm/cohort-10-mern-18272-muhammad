@@ -44,4 +44,18 @@ describe('theme utilities', () => {
     expect(initTheme()).toBe('dark');
     expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
   });
+
+  it('keeps the theme-color meta in step with the resolved theme', () => {
+    const meta = document.createElement('meta');
+    meta.setAttribute('name', 'theme-color');
+    document.head.appendChild(meta);
+
+    setThemeChoice('dark');
+    expect(meta.getAttribute('content')).toBe('#111111');
+
+    setThemeChoice('light');
+    expect(meta.getAttribute('content')).toBe('#F3EEE3');
+
+    meta.remove();
+  });
 });

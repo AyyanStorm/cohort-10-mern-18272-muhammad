@@ -56,7 +56,9 @@ export default function Signup() {
     <main className="auth-shell">
       <section className="card auth-card">
         <Logo className="brand" />
-        <h1>Create account</h1>
+        <h1>
+          Create <em className="heading-accent">account</em>
+        </h1>
         <p className="muted">Your notes stay private to you.</p>
 
         <form onSubmit={handleSubmit} noValidate>

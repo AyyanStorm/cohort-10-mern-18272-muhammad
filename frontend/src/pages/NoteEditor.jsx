@@ -376,7 +376,17 @@ export default function NoteEditor() {
       <header className="app-header">
         <div>
           <p className="eyebrow">{isEditing ? 'Edit note' : 'New note'}</p>
-          <h1>{isEditing ? 'Edit your note' : 'Write a note'}</h1>
+          <h1>
+            {isEditing ? (
+              <>
+                Edit your <em className="heading-accent">note</em>
+              </>
+            ) : (
+              <>
+                Write a <em className="heading-accent">note</em>
+              </>
+            )}
+          </h1>
         </div>
       </header>
 

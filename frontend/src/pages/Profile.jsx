@@ -343,7 +343,9 @@ export default function Profile() {
       <header className="app-header">
         <div>
           <p className="eyebrow">Profile</p>
-          <h1>Your account</h1>
+          <h1>
+            Your <em className="heading-accent">account</em>
+          </h1>
         </div>
         <Link className="ghost button-link" to="/">
           Back to notes
@@ -360,29 +362,29 @@ export default function Profile() {
           onDirty={() => setAccountSaved(false)}
         />
         <ChangePasswordForm onSave={updateProfile} />
+
+        <ThemeToggle />
+
+        <section className="card profile-card profile-card--preferences">
+          <div className="preference">
+            <label htmlFor="ai-suggestions-toggle">
+              <input
+                id="ai-suggestions-toggle"
+                type="checkbox"
+                checked={user?.aiSuggestionsEnabled ?? true}
+                onChange={handleAiToggle}
+                disabled={savingPreference}
+              />
+              AI suggestions
+            </label>
+            <p className="muted">Suggest tags and a folder for new notes. Off means nothing is analysed.</p>
+          </div>
+
+          <button type="button" className="danger" onClick={handleLogout}>
+            Log out
+          </button>
+        </section>
       </div>
-
-      <ThemeToggle />
-
-      <section className="card profile-card">
-        <div className="preference">
-          <label htmlFor="ai-suggestions-toggle">
-            <input
-              id="ai-suggestions-toggle"
-              type="checkbox"
-              checked={user?.aiSuggestionsEnabled ?? true}
-              onChange={handleAiToggle}
-              disabled={savingPreference}
-            />
-            AI suggestions
-          </label>
-          <p className="muted">Suggest tags and a folder for new notes. Off means nothing is analysed.</p>
-        </div>
-
-        <button type="button" className="danger" onClick={handleLogout}>
-          Log out
-        </button>
-      </section>
     </main>
   );
 }

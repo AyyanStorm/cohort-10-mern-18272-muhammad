@@ -56,7 +56,10 @@ export default function ResetPassword() {
     return (
       <main className="auth-shell">
         <section className="card auth-card">
-          <h1>Reset link missing</h1>
+          <Logo className="brand" />
+          <h1>
+            Reset link <em className="heading-accent">missing</em>
+          </h1>
           <p className="alert" role="alert">
             This page needs a reset token. Open the link from your email, or request a new one.
           </p>
@@ -72,7 +75,9 @@ export default function ResetPassword() {
     <main className="auth-shell">
       <section className="card auth-card">
         <Logo className="brand" />
-        <h1>Choose a new password</h1>
+        <h1>
+          Choose a new <em className="heading-accent">password</em>
+        </h1>
         <p className="muted">The link works once and expires 30 minutes after it was sent.</p>
 
         <form onSubmit={handleSubmit} noValidate>
