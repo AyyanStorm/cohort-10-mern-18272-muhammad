@@ -13,6 +13,7 @@ export default function SearchBar({
   const [filtersOpen, setFiltersOpen] = useState(false);
 
   const activeFilters = [sort !== 'newest', Boolean(from), Boolean(to)].filter(Boolean).length;
+  // Search lives in the header now; keep it in the clear action so one tap resets everything.
   const hasFilters = Boolean(search) || activeFilters > 0;
 
   function clearFilters() {
@@ -24,17 +25,6 @@ export default function SearchBar({
 
   return (
     <div className="search-bar">
-      <div className="search-bar__search">
-        <label htmlFor="notes-search">Search notes</label>
-        <input
-          id="notes-search"
-          type="search"
-          value={search}
-          placeholder="Search titles and content…"
-          onChange={(event) => onSearchChange(event.target.value)}
-        />
-      </div>
-
       <button
         type="button"
         className="ghost search-bar__toggle"

@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import SearchBar from '../components/SearchBar.jsx';
@@ -24,22 +24,13 @@ function setup(overrides = {}) {
 }
 
 describe('SearchBar', () => {
-  it('renders every control', () => {
+  it('renders the filter controls but no search input', () => {
     setup();
 
-    expect(screen.getByLabelText('Search notes')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Search notes')).not.toBeInTheDocument();
     expect(screen.getByLabelText('Sort')).toBeInTheDocument();
     expect(screen.getByLabelText('From')).toBeInTheDocument();
     expect(screen.getByLabelText('To')).toBeInTheDocument();
-  });
-
-  it('reports search input changes', async () => {
-    const { onSearchChange } = setup();
-    const user = userEvent.setup();
-
-    await user.type(screen.getByLabelText('Search notes'), 'r');
-
-    expect(onSearchChange).toHaveBeenCalledWith('r');
   });
 
   it('reports sort and date changes', async () => {
@@ -53,5 +44,25 @@ describe('SearchBar', () => {
     expect(onSortChange).toHaveBeenCalledWith('title');
     expect(onFromChange).toHaveBeenCalled();
     expect(onToChange).toHaveBeenCalled();
+  });
+
+  it('clears search and filters together', async () => {
+    const { onSearchChange, onSortChange, onFromChange, onToChange } = setup({
+      search: 'weekend',
+      sort: 'title',
+      from: '2026-01-01',
+      to: '2026-02-01',
+    });
+    const user = userEvent.setup();
+
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: /clear search and filters/i })).toBeInTheDocument(),
+    );
+    await user.click(screen.getByRole('button', { name: /clear search and filters/i }));
+
+    expect(onSearchChange).toHaveBeenCalledWith('');
+    expect(onSortChange).toHaveBeenCalledWith('newest');
+    expect(onFromChange).toHaveBeenCalledWith('');
+    expect(onToChange).toHaveBeenCalledWith('');
   });
 });

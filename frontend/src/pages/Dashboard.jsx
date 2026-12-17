@@ -57,6 +57,15 @@ function UserIcon({ size = 22 }) {
   );
 }
 
+function SearchIcon() {
+  return (
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <circle cx="11" cy="11" r="7" />
+      <path d="m20 20-3.2-3.2" />
+    </svg>
+  );
+}
+
 function LogoutIcon() {
   return (
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -83,9 +92,12 @@ export default function Dashboard() {
   const [tagsFolderOpen, setTagsFolderOpen] = useState(true);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
   const fileInputRef = useRef(null);
   const profileMenuRef = useRef(null);
   const profileButtonRef = useRef(null);
+  const searchInputRef = useRef(null);
+  const searchTriggerRef = useRef(null);
 
   const query = useMemo(() => {
     const params = { sort: filters.sort };
@@ -146,6 +158,10 @@ export default function Dashboard() {
     };
   }, [profileMenuOpen]);
 
+  useEffect(() => {
+    if (searchOpen) searchInputRef.current?.focus();
+  }, [searchOpen]);
+
   // Sidebar tag counts follow the list: refreshed on mount and whenever the
   // loaded notes change (create/delete/open-another-page).
   useEffect(() => {
@@ -165,6 +181,13 @@ export default function Dashboard() {
   const updateFilter = useCallback((key, value) => {
     setFilters((current) => ({ ...current, [key]: value }));
   }, []);
+
+  function closeSearch({ restoreFocus = false } = {}) {
+    setSearchOpen(false);
+    // Never leave a hidden search filter running once the field collapses.
+    updateFilter('search', '');
+    if (restoreFocus) searchTriggerRef.current?.focus();
+  }
 
   useEffect(() => {
     if (!socket) return undefined;
@@ -290,6 +313,7 @@ export default function Dashboard() {
               aria-controls="tags-menu"
               onClick={() => {
                 setProfileMenuOpen(false);
+                if (searchOpen) closeSearch();
                 setMenuOpen((open) => !open);
               }}
             >
@@ -302,10 +326,53 @@ export default function Dashboard() {
           </h1>
           <p className="muted">Private to {user?.email}</p>
         </div>
-        <div className="header-actions">
+        <div className={`header-actions${searchOpen ? ' header-actions--searching' : ''}`}>
           <button type="button" onClick={() => navigate('/notes/new')}>
             New note
           </button>
+          <div className={`header-search${searchOpen ? ' header-search--open' : ''}`}>
+            <div className="header-search__field">
+              <label className="visually-hidden" htmlFor="notes-search">
+                Search notes
+              </label>
+              <input
+                ref={searchInputRef}
+                id="notes-search"
+                type="search"
+                value={filters.search}
+                placeholder="Search Notes"
+                onChange={(event) => updateFilter('search', event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Escape') {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    closeSearch({ restoreFocus: true });
+                  }
+                }}
+                tabIndex={searchOpen ? 0 : -1}
+                aria-hidden={searchOpen ? undefined : true}
+              />
+            </div>
+            <button
+              ref={searchTriggerRef}
+              type="button"
+              className="menu-button header-search__trigger"
+              aria-label={searchOpen ? 'Close search' : 'Search notes'}
+              aria-expanded={searchOpen}
+              aria-controls="notes-search"
+              onClick={() => {
+                if (searchOpen) {
+                  closeSearch();
+                } else {
+                  setMenuOpen(false);
+                  setProfileMenuOpen(false);
+                  setSearchOpen(true);
+                }
+              }}
+            >
+              <SearchIcon />
+            </button>
+          </div>
           <div
             className="profile-menu"
             ref={profileMenuRef}
@@ -321,6 +388,7 @@ export default function Dashboard() {
               aria-controls="profile-menu"
               onClick={() => {
                 setMenuOpen(false);
+                if (searchOpen) closeSearch();
                 setProfileMenuOpen((open) => !open);
               }}
             >
