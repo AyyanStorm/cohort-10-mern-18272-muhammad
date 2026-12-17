@@ -7,7 +7,7 @@ import { listTags } from '../api/tags.js';
 import ConfirmDialog from '../components/ConfirmDialog.jsx';
 import NoteCard from '../components/NoteCard.jsx';
 import Logo from '../components/Logo.jsx';
-import SearchBar from '../components/SearchBar.jsx';
+import FilterMenu from '../components/FilterMenu.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useSocket } from '../context/SocketContext.jsx';
 import { useDebounce } from '../hooks/useDebounce.js';
@@ -330,6 +330,21 @@ export default function Dashboard() {
           <button type="button" onClick={() => navigate('/notes/new')}>
             New note
           </button>
+          <FilterMenu
+            sort={filters.sort}
+            onSortChange={(value) => updateFilter('sort', value)}
+            from={filters.from}
+            onFromChange={(value) => updateFilter('from', value)}
+            to={filters.to}
+            onToChange={(value) => updateFilter('to', value)}
+            onOpenChange={(open) => {
+              if (open) {
+                setMenuOpen(false);
+                setProfileMenuOpen(false);
+                if (searchOpen) closeSearch();
+              }
+            }}
+          />
           <div className={`header-search${searchOpen ? ' header-search--open' : ''}`}>
             <div className="header-search__field">
               <label className="visually-hidden" htmlFor="notes-search">
@@ -505,17 +520,6 @@ export default function Dashboard() {
         </aside>
 
         <section className="card list-panel">
-        <SearchBar
-          search={filters.search}
-          onSearchChange={(value) => updateFilter('search', value)}
-          sort={filters.sort}
-          onSortChange={(value) => updateFilter('sort', value)}
-          from={filters.from}
-          onFromChange={(value) => updateFilter('from', value)}
-          to={filters.to}
-          onToChange={(value) => updateFilter('to', value)}
-        />
-
         <div className="list-panel__header">
           <h2 className="badge">{loading ? 'Loading…' : countLabel}</h2>
           <div className="list-panel__tools">

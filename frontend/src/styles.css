@@ -370,6 +370,7 @@ a:hover {
 }
 
 .header-actions {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -561,7 +562,135 @@ a:hover {
 
 @media (max-width: 799px) {
   .header-search--open {
-    width: calc(100% - 66px);
+    width: calc(100% - 122px);
+  }
+}
+
+/* Filters & sort popover: anchored to the right edge of the header actions. */
+.filter-menu {
+  flex: 0 0 auto;
+}
+
+.filter-menu__trigger {
+  position: relative;
+}
+
+.filter-menu__badge {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  display: grid;
+  place-items: center;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 0.66rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.filter-menu__trigger[aria-expanded='true'] .filter-menu__badge {
+  background: var(--surface);
+  color: var(--fg);
+}
+
+.filter-menu__panel {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  z-index: 30;
+  display: grid;
+  gap: 12px;
+  width: min(320px, calc(100vw - 36px));
+  padding: 14px 16px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.filter-menu__panel:focus {
+  outline: none;
+}
+
+.filter-menu__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.filter-menu__heading {
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.filter-menu__close {
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  min-height: 36px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--fg);
+  box-shadow: none;
+}
+
+.filter-menu__close:hover:not(:disabled) {
+  background: var(--accent-soft);
+  color: var(--fg);
+  transform: none;
+  box-shadow: none;
+}
+
+.filter-menu__field {
+  display: grid;
+}
+
+.filter-menu__field label {
+  margin-top: 0;
+}
+
+.filter-menu__field select,
+.filter-menu__field input {
+  min-height: 44px;
+  padding: 8px 12px;
+}
+
+.filter-menu__clear {
+  justify-self: start;
+  min-height: 38px;
+  padding: 0 12px;
+  font-size: 0.82rem;
+  background: var(--surface);
+  color: var(--link);
+  border: 1px solid var(--border);
+  box-shadow: none;
+}
+
+.filter-menu__clear:hover:not(:disabled) {
+  background: var(--accent-soft);
+  color: var(--link-hover);
+  transform: none;
+  box-shadow: none;
+}
+
+@media (max-width: 799px) {
+  .filter-menu__panel {
+    left: 0;
+    right: 0;
+    width: auto;
   }
 }
 
@@ -1583,82 +1712,6 @@ button.note-card__body:active:not(:disabled) {
 
 .empty-state button {
   justify-self: start;
-}
-
-/* Search & filters */
-.search-bar {
-  display: grid;
-  gap: 16px;
-}
-
-.search-bar__filters {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 14px;
-  padding: 16px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  background: var(--bg-accent);
-}
-
-.search-bar__filters label {
-  margin-top: 0;
-}
-
-@media (max-width: 719px) {
-  .search-bar__filters[data-open='false'] {
-    display: none;
-  }
-}
-
-.search-bar__toggle {
-  justify-self: start;
-  min-height: 42px;
-  padding: 0 14px;
-  font-size: 0.85rem;
-}
-
-.search-bar__count {
-  margin-left: var(--space-2);
-  padding: 1px 8px;
-  border-radius: var(--radius-pill);
-  border: 1px solid var(--border);
-  background: var(--accent);
-  color: var(--on-accent);
-  font-size: 0.72rem;
-  font-weight: 800;
-}
-
-.search-bar__clear {
-  justify-self: start;
-  min-height: 38px;
-  padding: 0 12px;
-  font-size: 0.82rem;
-  background: var(--surface);
-  color: var(--link);
-  border: 1px solid var(--border);
-  box-shadow: none;
-}
-
-.search-bar__clear:hover:not(:disabled) {
-  background: var(--accent-soft);
-  color: var(--link-hover);
-  transform: none;
-  box-shadow: none;
-}
-
-@media (min-width: 720px) {
-  .search-bar__toggle,
-  .search-bar__clear {
-    display: none;
-  }
-
-  .search-bar__filters {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    background: transparent;
-    border: 0;
-    padding: 0;
-  }
 }
 
 /* ---------------------------------------------------------------------------
