@@ -25,3 +25,18 @@ export async function resetPasswordRequest({ token, password }) {
   const response = await apiClient.post('/auth/reset-password', { token, password });
   return response.data.data;
 }
+
+export async function supabaseLoginRequest(accessToken) {
+  const response = await apiClient.post('/auth/supabase', { accessToken });
+  return response.data.data;
+}
+
+export async function verifyEmailRequest(token) {
+  const response = await apiClient.post('/auth/verify-email', { token });
+  return response.data.data;
+}
+
+export async function resendVerificationRequest(email) {
+  const response = await apiClient.post('/auth/resend-verification', { email });
+  return response.data.data;
+}

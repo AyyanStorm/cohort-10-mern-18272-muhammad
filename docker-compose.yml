@@ -61,6 +61,11 @@ services:
       # reminders and task summaries on this interval.
       EMAIL_NOTIFICATIONS_ENABLED: ${EMAIL_NOTIFICATIONS_ENABLED:-false}
       REMINDER_WORKER_INTERVAL_MS: ${REMINDER_WORKER_INTERVAL_MS:-60000}
+      # Supabase OAuth verification (server-side). Public anon key only.
+      SUPABASE_URL: ${SUPABASE_URL:-}
+      SUPABASE_ANON_KEY: ${SUPABASE_ANON_KEY:-}
+      REQUIRE_EMAIL_VERIFICATION: ${REQUIRE_EMAIL_VERIFICATION:-false}
+      EMAIL_VERIFICATION_TTL_MINUTES: ${EMAIL_VERIFICATION_TTL_MINUTES:-1440}
       # Uploaded note images live on a named volume so rebuilds keep them.
       UPLOAD_DIR: ${UPLOAD_DIR:-/app/uploads}
       # One nginx hop in front of the API; rate limiting keys on X-Forwarded-For.
@@ -100,6 +105,9 @@ services:
     profiles: ["app"]
     build:
       context: ./frontend
+      args:
+        VITE_SUPABASE_URL: ${VITE_SUPABASE_URL:-}
+        VITE_SUPABASE_ANON_KEY: ${VITE_SUPABASE_ANON_KEY:-}
     container_name: notes-frontend
     restart: unless-stopped
     depends_on:
