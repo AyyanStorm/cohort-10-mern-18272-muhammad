@@ -1469,64 +1469,12 @@ input[type='radio'] {
   margin-left: auto;
 }
 
-/* Grid / list view switch — two icon buttons in the list header. */
+/* Single grid/list switch button — boxed like the other header icon buttons. */
 .view-toggle {
-  display: inline-flex;
-  align-items: center;
   flex: 0 0 auto;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--surface);
-  box-shadow: var(--shadow-xs);
-  overflow: hidden;
 }
 
-.view-toggle__button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 44px;
-  height: 44px;
-  min-width: 44px;
-  min-height: 44px;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  color: var(--fg);
-  font-weight: 400;
-  box-shadow: none;
-  transition:
-    background-color 120ms ease-out,
-    color 120ms ease-out;
-}
-
-.view-toggle__button + .view-toggle__button {
-  border-left: 1px solid var(--border);
-}
-
-.view-toggle__button:hover:not(:disabled) {
-  background: var(--bg-accent);
-  color: var(--fg);
-  transform: none;
-  box-shadow: none;
-}
-
-.view-toggle__button[aria-pressed='true'],
-.view-toggle__button[aria-pressed='true']:hover:not(:disabled),
-.view-toggle__button[aria-pressed='true']:active:not(:disabled) {
-  background: var(--accent);
-  color: var(--on-accent);
-  transform: none;
-  box-shadow: none;
-}
-
-.view-toggle__button:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: -4px;
-}
-
-.view-toggle__button svg {
+.view-toggle svg {
   display: block;
 }
 
