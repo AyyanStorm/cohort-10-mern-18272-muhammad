@@ -76,6 +76,28 @@ function LogoutIcon() {
   );
 }
 
+function GridViewIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <rect x="2.5" y="2.5" width="6" height="6" rx="1.3" />
+      <rect x="11.5" y="2.5" width="6" height="6" rx="1.3" />
+      <rect x="2.5" y="11.5" width="6" height="6" rx="1.3" />
+      <rect x="11.5" y="11.5" width="6" height="6" rx="1.3" />
+    </svg>
+  );
+}
+
+function ListViewIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M7 4h10M7 10h10M7 16h10" />
+      <circle cx="3" cy="4" r="1" fill="currentColor" stroke="none" />
+      <circle cx="3" cy="10" r="1" fill="currentColor" stroke="none" />
+      <circle cx="3" cy="16" r="1" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
+
 export default function Dashboard() {
   const { user, logout } = useAuth();
   const { socket } = useSocket();
@@ -91,6 +113,13 @@ export default function Dashboard() {
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [notesView, setNotesView] = useState(() => {
+    try {
+      return window.localStorage.getItem('notes-view') === 'list' ? 'list' : 'grid';
+    } catch {
+      return 'grid';
+    }
+  });
   const profileMenuRef = useRef(null);
   const profileButtonRef = useRef(null);
   const searchInputRef = useRef(null);
@@ -154,6 +183,15 @@ export default function Dashboard() {
       document.removeEventListener('keydown', onKeyDown);
     };
   }, [profileMenuOpen]);
+
+  function changeNotesView(nextView) {
+    setNotesView(nextView);
+    try {
+      window.localStorage.setItem('notes-view', nextView);
+    } catch {
+      // The layout still works for this session if storage is unavailable.
+    }
+  }
 
   useEffect(() => {
     if (searchOpen) searchInputRef.current?.focus();
@@ -474,6 +512,26 @@ export default function Dashboard() {
                 Clear tag filter
               </button>
             )}
+            <div className="view-toggle" role="group" aria-label="Notes layout">
+              <button
+                type="button"
+                className="view-toggle__button"
+                aria-label="Grid view"
+                aria-pressed={notesView === 'grid'}
+                onClick={() => changeNotesView('grid')}
+              >
+                <GridViewIcon />
+              </button>
+              <button
+                type="button"
+                className="view-toggle__button"
+                aria-label="List view"
+                aria-pressed={notesView === 'list'}
+                onClick={() => changeNotesView('list')}
+              >
+                <ListViewIcon />
+              </button>
+            </div>
             <FilterMenu
               sort={filters.sort}
               onSortChange={(value) => updateFilter('sort', value)}
@@ -534,7 +592,7 @@ export default function Dashboard() {
         )}
 
         {!loading && (
-          <div className="notes-grid">
+          <div className={`notes-grid ${notesView === 'list' ? 'notes-grid--list' : 'notes-grid--grid'}`}>
             {notes.map((note) => (
               <NoteCard
                 key={note.id}

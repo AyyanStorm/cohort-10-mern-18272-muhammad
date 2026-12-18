@@ -71,6 +71,40 @@ describe('Dashboard tools', () => {
     expect(screen.queryByLabelText('Import notes file')).not.toBeInTheDocument();
   });
 
+  it('switches notes between grid and list view and remembers the choice', async () => {
+    const user = userEvent.setup();
+    const { container } = renderDashboard();
+    await screen.findByText('Alpha');
+
+    const gridButton = screen.getByRole('button', { name: 'Grid view' });
+    const listButton = screen.getByRole('button', { name: 'List view' });
+    expect(gridButton).toHaveAttribute('aria-pressed', 'true');
+    expect(listButton).toHaveAttribute('aria-pressed', 'false');
+    expect(container.querySelector('.notes-grid')).toHaveClass('notes-grid--grid');
+
+    await user.click(listButton);
+
+    expect(listButton).toHaveAttribute('aria-pressed', 'true');
+    expect(gridButton).toHaveAttribute('aria-pressed', 'false');
+    expect(container.querySelector('.notes-grid')).toHaveClass('notes-grid--list');
+    expect(window.localStorage.getItem('notes-view')).toBe('list');
+
+    await user.click(gridButton);
+
+    expect(gridButton).toHaveAttribute('aria-pressed', 'true');
+    expect(container.querySelector('.notes-grid')).toHaveClass('notes-grid--grid');
+    expect(window.localStorage.getItem('notes-view')).toBe('grid');
+  });
+
+  it('restores the saved list view on load', async () => {
+    window.localStorage.setItem('notes-view', 'list');
+    const { container } = renderDashboard();
+    await screen.findByText('Alpha');
+
+    expect(screen.getByRole('button', { name: 'List view' })).toHaveAttribute('aria-pressed', 'true');
+    expect(container.querySelector('.notes-grid')).toHaveClass('notes-grid--list');
+  });
+
   it('applies realtime socket updates to the list', async () => {
     const socket = createSocket();
     renderDashboard({ socket });

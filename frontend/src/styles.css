@@ -1462,9 +1462,72 @@ input[type='radio'] {
 
 .list-panel__header-actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
+  justify-content: flex-end;
   gap: 10px;
   margin-left: auto;
+}
+
+/* Grid / list view switch — two icon buttons in the list header. */
+.view-toggle {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  box-shadow: var(--shadow-xs);
+  overflow: hidden;
+}
+
+.view-toggle__button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--fg);
+  font-weight: 400;
+  box-shadow: none;
+  transition:
+    background-color 120ms ease-out,
+    color 120ms ease-out;
+}
+
+.view-toggle__button + .view-toggle__button {
+  border-left: 1px solid var(--border);
+}
+
+.view-toggle__button:hover:not(:disabled) {
+  background: var(--bg-accent);
+  color: var(--fg);
+  transform: none;
+  box-shadow: none;
+}
+
+.view-toggle__button[aria-pressed='true'],
+.view-toggle__button[aria-pressed='true']:hover:not(:disabled),
+.view-toggle__button[aria-pressed='true']:active:not(:disabled) {
+  background: var(--accent);
+  color: var(--on-accent);
+  transform: none;
+  box-shadow: none;
+}
+
+.view-toggle__button:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -4px;
+}
+
+.view-toggle__button svg {
+  display: block;
 }
 
 .list-panel__header-actions .ghost {
@@ -1492,6 +1555,18 @@ input[type='radio'] {
   grid-template-columns: 1fr;
   align-items: stretch;
   gap: 20px;
+}
+
+/* Grid view: phones get two compact columns instead of one tall list column. */
+.notes-grid--grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+@media (max-width: 359px) {
+  .notes-grid--grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 @media (min-width: 620px) {
@@ -1650,6 +1725,127 @@ button.note-card__body:active:not(:disabled) {
   .ai-suggested-title button,
   .rich-editor__toolbar button {
     min-height: var(--tap);
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Notes view: grid (default) and compact list
+--------------------------------------------------------------------------- */
+.notes-grid.notes-grid--list {
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+
+.notes-grid--list .note-card {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+  min-height: 0;
+  padding: 16px 18px;
+}
+
+.notes-grid--list .note-card__body {
+  gap: 5px;
+}
+
+.notes-grid--list .note-card h3 {
+  font-size: 1.06rem;
+  -webkit-line-clamp: 1;
+}
+
+.notes-grid--list .note-card__preview {
+  font-size: 0.9rem;
+  line-height: 1.5;
+  -webkit-line-clamp: 2;
+}
+
+.notes-grid--list .note-card__footer {
+  margin-top: 0;
+  padding-top: 10px;
+  gap: 8px 12px;
+}
+
+@media (min-width: 720px) {
+  .notes-grid--list .note-card {
+    flex-direction: row;
+    align-items: center;
+    gap: 24px;
+    padding: 16px 22px;
+  }
+
+  .notes-grid--list .note-card__body {
+    gap: 4px;
+  }
+
+  .notes-grid--list .note-card h3 {
+    font-size: 1.08rem;
+  }
+
+  .notes-grid--list .note-card__preview {
+    -webkit-line-clamp: 1;
+  }
+
+  .notes-grid--list .note-card__footer {
+    flex: 0 1 auto;
+    max-width: 50%;
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+    justify-content: flex-end;
+  }
+}
+
+/* Two-column sticky-note cards on phones. */
+@media (max-width: 619px) {
+  .notes-grid--grid .note-card {
+    min-height: 0;
+    gap: 9px;
+    padding: 13px 12px;
+    border-radius: var(--radius-md);
+    box-shadow: 3px 3px 0 var(--border);
+  }
+
+  .notes-grid--grid .note-card__body {
+    gap: 6px;
+  }
+
+  .notes-grid--grid .note-card h3 {
+    font-size: 0.9rem;
+    line-height: 1.2;
+    letter-spacing: -0.03em;
+    -webkit-line-clamp: 2;
+  }
+
+  .notes-grid--grid .note-card__preview {
+    font-size: 0.8rem;
+    line-height: 1.45;
+    -webkit-line-clamp: 2;
+  }
+
+  .notes-grid--grid .note-card__footer {
+    gap: 6px;
+    padding-top: 9px;
+    align-items: center;
+  }
+
+  .notes-grid--grid .note-card__meta {
+    gap: 5px;
+  }
+
+  .notes-grid--grid .note-card time {
+    font-size: 0.68rem;
+  }
+
+  .notes-grid--grid .chip--folder,
+  .notes-grid--grid .chip--note {
+    padding: 2px 7px;
+    font-size: 0.62rem;
+  }
+
+  .notes-grid--grid .note-card__delete {
+    min-height: 36px;
+    padding: 0 9px;
+    font-size: 0.7rem;
   }
 }
 
