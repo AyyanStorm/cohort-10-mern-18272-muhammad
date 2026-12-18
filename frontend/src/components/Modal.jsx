@@ -76,7 +76,7 @@ export default function Modal({
   return createPortal(
     <div
       className="modal-backdrop modal-backdrop--blur"
-      onMouseDown={(event) => {
+      onPointerDown={(event) => {
         if (event.target === event.currentTarget) onClose?.();
       }}
     >
