@@ -49,13 +49,25 @@ describe('Profile page', () => {
     document.documentElement.removeAttribute('data-theme');
   });
 
-  it('shows the editable details and the join date', () => {
+  it('shows the account details option and opens the editable details with join date in a dialog', async () => {
     auth();
+    const user = userEvent.setup();
     renderProfile();
 
-    expect(screen.getByLabelText('Name')).toHaveValue('Ada Lovelace');
-    expect(screen.getByLabelText('Email')).toHaveValue('ada@example.com');
-    expect(screen.getByText(/Jan 2, 2026/)).toBeInTheDocument();
+    expect(screen.queryByLabelText('Name')).not.toBeInTheDocument();
+    const trigger = screen.getByRole('button', { name: 'Account details' });
+    expect(trigger).toHaveAttribute('aria-haspopup', 'dialog');
+
+    await user.click(trigger);
+    const dialog = screen.getByRole('dialog', { name: 'Account details' });
+    expect(within(dialog).getByLabelText('Name')).toHaveValue('Ada Lovelace');
+    expect(within(dialog).getByLabelText('Email')).toHaveValue('ada@example.com');
+    expect(within(dialog).getByText(/Jan 2, 2026/)).toBeInTheDocument();
+    expect(within(dialog).getByLabelText('Name')).toHaveFocus();
+
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(trigger).toHaveFocus();
   });
 
   it('links back to the dashboard', () => {
@@ -72,17 +84,20 @@ describe('Profile page', () => {
     expect(screen.queryByRole('button', { name: /log out/i })).not.toBeInTheDocument();
   });
 
-  it('saves a new name and only sends what changed', async () => {
+  it('saves a new name and only sends what changed, then closes the dialog', async () => {
     const { updateProfile } = auth();
     const user = userEvent.setup();
     renderProfile();
 
-    const nameInput = screen.getByLabelText('Name');
+    await user.click(screen.getByRole('button', { name: 'Account details' }));
+    const dialog = screen.getByRole('dialog', { name: 'Account details' });
+    const nameInput = within(dialog).getByLabelText('Name');
     await user.clear(nameInput);
     await user.type(nameInput, '  Grace Hopper  ');
-    await user.click(screen.getByRole('button', { name: 'Save details' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Save details' }));
 
     await waitFor(() => expect(updateProfile).toHaveBeenCalledWith({ name: 'Grace Hopper' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });
 
   it('shows the API conflict inline under the email field', async () => {
@@ -98,14 +113,18 @@ describe('Profile page', () => {
     const user = userEvent.setup();
     renderProfile();
 
-    const emailInput = screen.getByLabelText('Email');
+    await user.click(screen.getByRole('button', { name: 'Account details' }));
+    const dialog = screen.getByRole('dialog', { name: 'Account details' });
+    const emailInput = within(dialog).getByLabelText('Email');
     await user.clear(emailInput);
     await user.type(emailInput, 'taken@example.com');
-    await user.click(screen.getByRole('button', { name: 'Save details' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Save details' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('That email is already in use');
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent(
+      'That email is already in use',
+    );
     expect(updateProfile).toHaveBeenCalledWith({ email: 'taken@example.com' });
-    expect(screen.getByLabelText('Email')).toHaveValue('taken@example.com');
+    expect(within(dialog).getByLabelText('Email')).toHaveValue('taken@example.com');
   });
 
   it('shows a validation error under the field the API names', async () => {
@@ -124,12 +143,16 @@ describe('Profile page', () => {
     const user = userEvent.setup();
     renderProfile();
 
-    const nameInput = screen.getByLabelText('Name');
+    await user.click(screen.getByRole('button', { name: 'Account details' }));
+    const dialog = screen.getByRole('dialog', { name: 'Account details' });
+    const nameInput = within(dialog).getByLabelText('Name');
     await user.clear(nameInput);
     await user.type(nameInput, 'Grace Hopper');
-    await user.click(screen.getByRole('button', { name: 'Save details' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Save details' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('at most 100 characters');
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent(
+      'at most 100 characters',
+    );
   });
 
   it('shows the change password option and opens the full form in a dialog', async () => {
@@ -235,12 +258,16 @@ describe('Profile page', () => {
     const user = userEvent.setup();
     renderProfile();
 
-    const emailInput = screen.getByLabelText('Email');
+    await user.click(screen.getByRole('button', { name: 'Account details' }));
+    const dialog = screen.getByRole('dialog', { name: 'Account details' });
+    const emailInput = within(dialog).getByLabelText('Email');
     await user.clear(emailInput);
     await user.type(emailInput, 'not-an-email');
-    await user.click(screen.getByRole('button', { name: 'Save details' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Save details' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Enter a valid email address.');
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent(
+      'Enter a valid email address.',
+    );
     expect(updateProfile).not.toHaveBeenCalled();
   });
 
@@ -260,17 +287,22 @@ describe('Profile page', () => {
     expect(updateProfile).not.toHaveBeenCalled();
   });
 
-  it('shows "Saved" after the details are saved', async () => {
-    auth();
+  it('closes the account details dialog after the details are saved', async () => {
+    const { updateProfile } = auth();
     const user = userEvent.setup();
     renderProfile();
 
-    const nameInput = screen.getByLabelText('Name');
+    const trigger = screen.getByRole('button', { name: 'Account details' });
+    await user.click(trigger);
+    const dialog = screen.getByRole('dialog', { name: 'Account details' });
+    const nameInput = within(dialog).getByLabelText('Name');
     await user.clear(nameInput);
     await user.type(nameInput, 'Grace Hopper');
-    await user.click(screen.getByRole('button', { name: 'Save details' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Save details' }));
 
-    expect(await screen.findByRole('status')).toHaveTextContent('Saved');
+    await waitFor(() => expect(updateProfile).toHaveBeenCalledWith({ name: 'Grace Hopper' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(trigger).toHaveFocus();
   });
 
   it('disables the save button while the details request is in flight', async () => {
@@ -286,18 +318,20 @@ describe('Profile page', () => {
     const user = userEvent.setup();
     renderProfile();
 
-    const nameInput = screen.getByLabelText('Name');
+    await user.click(screen.getByRole('button', { name: 'Account details' }));
+    const dialog = screen.getByRole('dialog', { name: 'Account details' });
+    const nameInput = within(dialog).getByLabelText('Name');
     await user.clear(nameInput);
     await user.type(nameInput, 'Grace Hopper');
-    await user.click(screen.getByRole('button', { name: 'Save details' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Save details' }));
 
-    const button = screen.getByRole('button', { name: 'Saving…' });
+    const button = within(dialog).getByRole('button', { name: 'Saving…' });
     expect(button).toBeDisabled();
     await user.click(button);
     expect(button).toBeDisabled();
 
     resolveSave(USER);
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Save details' })).toBeEnabled());
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });
 
   it('re-enables the password button while saving and closes the dialog after success', async () => {
