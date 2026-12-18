@@ -13,6 +13,9 @@
     radial-gradient(70% 62% at 88% 4%, rgba(217, 84, 30, 0.34) 0%, rgba(217, 84, 30, 0.16) 38%, rgba(217, 84, 30, 0) 72%),
     radial-gradient(58% 54% at 4% 98%, rgba(240, 138, 92, 0.24) 0%, rgba(240, 138, 92, 0) 68%),
     linear-gradient(135deg, #FAF7F0 0%, #F4EEE3 40%, #F1E4D2 72%, #EED7C0 100%);
+  --surface-gradient:
+    radial-gradient(120% 120% at 100% 0%, rgba(217, 84, 30, 0.13) 0%, rgba(217, 84, 30, 0) 58%),
+    linear-gradient(150deg, #FFFCF7 0%, #FAF5EC 52%, #F8ECDE 100%);
   --bg-accent: #E9E2D3;
   --surface: #FAF7F0;
   --surface-sunken: #E9E2D3;
@@ -100,6 +103,9 @@
     radial-gradient(70% 62% at 88% 4%, rgba(217, 84, 30, 0.46) 0%, rgba(217, 84, 30, 0.2) 40%, rgba(217, 84, 30, 0) 74%),
     radial-gradient(58% 54% at 4% 98%, rgba(240, 138, 92, 0.2) 0%, rgba(240, 138, 92, 0) 70%),
     linear-gradient(135deg, #1A120D 0%, #111111 40%, #160F0B 72%, #1C100A 100%);
+  --surface-gradient:
+    radial-gradient(120% 120% at 100% 0%, rgba(217, 84, 30, 0.24) 0%, rgba(217, 84, 30, 0) 62%),
+    linear-gradient(150deg, #231810 0%, #1A1A1A 52%, #171310 100%);
   --bg-accent: #1C1C1C;
   --surface: #1A1A1A;
   --surface-sunken: #141414;
@@ -156,6 +162,9 @@
       radial-gradient(70% 62% at 88% 4%, rgba(217, 84, 30, 0.46) 0%, rgba(217, 84, 30, 0.2) 40%, rgba(217, 84, 30, 0) 74%),
       radial-gradient(58% 54% at 4% 98%, rgba(240, 138, 92, 0.2) 0%, rgba(240, 138, 92, 0) 70%),
       linear-gradient(135deg, #1A120D 0%, #111111 40%, #160F0B 72%, #1C100A 100%);
+    --surface-gradient:
+      radial-gradient(120% 120% at 100% 0%, rgba(217, 84, 30, 0.24) 0%, rgba(217, 84, 30, 0) 62%),
+      linear-gradient(150deg, #231810 0%, #1A1A1A 52%, #171310 100%);
     --bg-accent: #1C1C1C;
     --surface: #1A1A1A;
     --surface-sunken: #141414;
@@ -685,7 +694,7 @@ a:hover {
   padding: 14px 16px 16px;
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
-  background: var(--surface);
+  background: var(--surface-gradient);
   box-shadow: var(--shadow-sm);
 }
 
@@ -786,7 +795,7 @@ a:hover {
   padding: 8px;
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
-  background: var(--surface);
+  background: var(--surface-gradient);
   box-shadow: var(--shadow-sm);
 }
 
@@ -878,7 +887,7 @@ a:hover {
 }
 
 .card {
-  background: var(--surface);
+  background: var(--surface-gradient);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   padding: 24px;
@@ -1248,7 +1257,7 @@ input[type='radio'] {
   border: 0;
   border-right: 1px solid var(--border);
   border-radius: 0;
-  background: var(--surface);
+  background: var(--surface-gradient);
   box-shadow: 6px 0 0 var(--shadow-color);
   transform: translateX(-105%);
   visibility: hidden;
@@ -1308,7 +1317,7 @@ input[type='radio'] {
 .tags-folder {
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
-  background: var(--bg-accent);
+  background: var(--surface-gradient);
   box-shadow: var(--shadow-xs);
 }
 
@@ -1578,7 +1587,7 @@ input[type='radio'] {
   gap: 16px;
   min-height: 200px;
   padding: 24px;
-  background: var(--surface);
+  background: var(--surface-gradient);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-sm);
@@ -1946,7 +1955,7 @@ button.note-card__body:active:not(:disabled) {
   margin-top: 8px;
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
-  background: var(--surface);
+  background: var(--surface-gradient);
   overflow: hidden;
 }
 
@@ -2322,7 +2331,7 @@ button.note-card__body:active:not(:disabled) {
   padding: 16px;
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
-  background: var(--bg-accent);
+  background: var(--surface-gradient);
 }
 
 .preference label {
