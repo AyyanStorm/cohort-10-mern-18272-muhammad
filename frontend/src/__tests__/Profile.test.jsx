@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 
@@ -132,29 +132,59 @@ describe('Profile page', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('at most 100 characters');
   });
 
+  it('shows the change password option and opens the full form in a dialog', async () => {
+    const user = userEvent.setup();
+    auth();
+    renderProfile();
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Current password')).not.toBeInTheDocument();
+
+    const trigger = screen.getByRole('button', { name: 'Change password' });
+    expect(trigger).toHaveAttribute('aria-haspopup', 'dialog');
+    await user.click(trigger);
+
+    const dialog = screen.getByRole('dialog', { name: 'Change password' });
+    expect(within(dialog).getByLabelText('Current password')).toHaveFocus();
+    expect(within(dialog).getByLabelText('New password')).toBeInTheDocument();
+    expect(within(dialog).getByLabelText('Confirm new password')).toBeInTheDocument();
+    expect(within(dialog).getByRole('button', { name: 'Update password' })).toBeInTheDocument();
+    expect(within(dialog).getByRole('button', { name: 'Cancel' })).toBeInTheDocument();
+    expect(document.body.style.overflow).toBe('hidden');
+
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(trigger).toHaveFocus();
+    expect(document.body.style.overflow).toBe('');
+  });
+
   it('keeps password errors inline: mismatch is caught before the API', async () => {
     const { updateProfile } = auth();
     const user = userEvent.setup();
     renderProfile();
 
-    await user.type(screen.getByLabelText('Current password'), 'password123');
-    await user.type(screen.getByLabelText('New password'), 'new-password-1');
-    await user.type(screen.getByLabelText('Confirm new password'), 'new-password-2');
     await user.click(screen.getByRole('button', { name: 'Change password' }));
+    const dialog = screen.getByRole('dialog', { name: 'Change password' });
+    await user.type(within(dialog).getByLabelText('Current password'), 'password123');
+    await user.type(within(dialog).getByLabelText('New password'), 'new-password-1');
+    await user.type(within(dialog).getByLabelText('Confirm new password'), 'new-password-2');
+    await user.click(within(dialog).getByRole('button', { name: 'Update password' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('do not match');
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent('do not match');
     expect(updateProfile).not.toHaveBeenCalled();
   });
 
-  it('sends current and new password, then clears the form', async () => {
+  it('sends current and new password, then closes the dialog', async () => {
     const { updateProfile } = auth();
     const user = userEvent.setup();
     renderProfile();
 
-    await user.type(screen.getByLabelText('Current password'), 'password123');
-    await user.type(screen.getByLabelText('New password'), 'new-password-1');
-    await user.type(screen.getByLabelText('Confirm new password'), 'new-password-1');
     await user.click(screen.getByRole('button', { name: 'Change password' }));
+    const dialog = screen.getByRole('dialog', { name: 'Change password' });
+    await user.type(within(dialog).getByLabelText('Current password'), 'password123');
+    await user.type(within(dialog).getByLabelText('New password'), 'new-password-1');
+    await user.type(within(dialog).getByLabelText('Confirm new password'), 'new-password-1');
+    await user.click(within(dialog).getByRole('button', { name: 'Update password' }));
 
     await waitFor(() =>
       expect(updateProfile).toHaveBeenCalledWith({
@@ -162,7 +192,7 @@ describe('Profile page', () => {
         newPassword: 'new-password-1',
       }),
     );
-    expect(screen.getByLabelText('Current password')).toHaveValue('');
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });
 
   it('shows the API’s wrong-current-password message on that field', async () => {
@@ -178,12 +208,16 @@ describe('Profile page', () => {
     const user = userEvent.setup();
     renderProfile();
 
-    await user.type(screen.getByLabelText('Current password'), 'wrong-password');
-    await user.type(screen.getByLabelText('New password'), 'new-password-1');
-    await user.type(screen.getByLabelText('Confirm new password'), 'new-password-1');
     await user.click(screen.getByRole('button', { name: 'Change password' }));
+    const dialog = screen.getByRole('dialog', { name: 'Change password' });
+    await user.type(within(dialog).getByLabelText('Current password'), 'wrong-password');
+    await user.type(within(dialog).getByLabelText('New password'), 'new-password-1');
+    await user.type(within(dialog).getByLabelText('Confirm new password'), 'new-password-1');
+    await user.click(within(dialog).getByRole('button', { name: 'Update password' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Current password is incorrect');
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent(
+      'Current password is incorrect',
+    );
   });
 
   it('still toggles AI suggestions through the same profile endpoint', async () => {
@@ -215,12 +249,14 @@ describe('Profile page', () => {
     const user = userEvent.setup();
     renderProfile();
 
-    await user.type(screen.getByLabelText('Current password'), 'password123');
-    await user.type(screen.getByLabelText('New password'), 'short');
-    await user.type(screen.getByLabelText('Confirm new password'), 'short');
     await user.click(screen.getByRole('button', { name: 'Change password' }));
+    const dialog = screen.getByRole('dialog', { name: 'Change password' });
+    await user.type(within(dialog).getByLabelText('Current password'), 'password123');
+    await user.type(within(dialog).getByLabelText('New password'), 'short');
+    await user.type(within(dialog).getByLabelText('Confirm new password'), 'short');
+    await user.click(within(dialog).getByRole('button', { name: 'Update password' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('at least 8 characters');
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent('at least 8 characters');
     expect(updateProfile).not.toHaveBeenCalled();
   });
 
@@ -264,9 +300,9 @@ describe('Profile page', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: 'Save details' })).toBeEnabled());
   });
 
-  it('re-enables the password button and shows "Saved" after a successful change', async () => {
+  it('re-enables the password button while saving and closes the dialog after success', async () => {
     let resolveSave;
-    auth({
+    const { updateProfile } = auth({
       updateProfile: jest.fn(
         () =>
           new Promise((resolve) => {
@@ -277,18 +313,26 @@ describe('Profile page', () => {
     const user = userEvent.setup();
     renderProfile();
 
-    await user.type(screen.getByLabelText('Current password'), 'password123');
-    await user.type(screen.getByLabelText('New password'), 'new-password-1');
-    await user.type(screen.getByLabelText('Confirm new password'), 'new-password-1');
-    await user.click(screen.getByRole('button', { name: 'Change password' }));
+    const trigger = screen.getByRole('button', { name: 'Change password' });
+    await user.click(trigger);
+    const dialog = screen.getByRole('dialog', { name: 'Change password' });
+    await user.type(within(dialog).getByLabelText('Current password'), 'password123');
+    await user.type(within(dialog).getByLabelText('New password'), 'new-password-1');
+    await user.type(within(dialog).getByLabelText('Confirm new password'), 'new-password-1');
+    await user.click(within(dialog).getByRole('button', { name: 'Update password' }));
 
-    expect(screen.getByRole('button', { name: 'Changing…' })).toBeDisabled();
+    const savingButton = within(dialog).getByRole('button', { name: 'Changing…' });
+    expect(savingButton).toBeDisabled();
+    expect(within(dialog).getByRole('button', { name: 'Cancel' })).toBeDisabled();
+    expect(within(dialog).getByRole('button', { name: 'Close change password dialog' })).toBeEnabled();
 
     resolveSave(USER);
-    expect(await screen.findByRole('status')).toHaveTextContent('Saved');
-    await waitFor(() =>
-      expect(screen.getByRole('button', { name: 'Change password' })).toBeEnabled(),
-    );
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(updateProfile).toHaveBeenCalledWith({
+      currentPassword: 'password123',
+      newPassword: 'new-password-1',
+    });
+    expect(trigger).toHaveFocus();
   });
 
   it('switches theme with the profile pill toggle and removes the Appearance card', async () => {
