@@ -291,22 +291,23 @@ describe('Profile page', () => {
     );
   });
 
-  it('sets data-theme on the document element when the theme toggle changes', async () => {
+  it('switches theme with the profile pill toggle and removes the Appearance card', async () => {
     const user = userEvent.setup();
     auth();
     renderProfile();
 
-    await user.click(screen.getByRole('radio', { name: 'Dark' }));
+    expect(screen.queryByRole('heading', { name: 'Appearance' })).not.toBeInTheDocument();
+    const toggle = screen.getByRole('switch', { name: 'Dark mode' });
+    expect(toggle).toHaveAttribute('aria-checked', 'false');
+
+    await user.click(toggle);
     expect(document.documentElement).toHaveAttribute('data-theme', 'dark');
     expect(window.localStorage.getItem('theme')).toBe('dark');
+    expect(toggle).toHaveAttribute('aria-checked', 'true');
 
-    await user.click(screen.getByRole('radio', { name: 'Light' }));
+    await user.click(toggle);
     expect(document.documentElement).toHaveAttribute('data-theme', 'light');
     expect(window.localStorage.getItem('theme')).toBe('light');
-
-    // System asks matchMedia; with no dark preference in jsdom that resolves to light.
-    await user.click(screen.getByRole('radio', { name: 'System' }));
-    expect(window.localStorage.getItem('theme')).toBe('system');
-    expect(document.documentElement).toHaveAttribute('data-theme', 'light');
+    expect(toggle).toHaveAttribute('aria-checked', 'false');
   });
 });

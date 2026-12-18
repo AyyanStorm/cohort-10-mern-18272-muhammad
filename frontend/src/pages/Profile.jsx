@@ -6,9 +6,7 @@ import { exportNotes, importNotes } from '../api/notes.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { getErrorMessage } from '../utils/errors.js';
 import { formatDate } from '../utils/format.js';
-import { THEME_CHOICES, getStoredTheme, setThemeChoice } from '../utils/theme.js';
-
-const THEME_LABELS = { light: 'Light', dark: 'Dark', system: 'System' };
+import { getStoredTheme, resolveTheme, setThemeChoice } from '../utils/theme.js';
 
 function errorDetails(err) {
   return {
@@ -276,39 +274,59 @@ function ChangePasswordForm({ onSave }) {
   );
 }
 
-function ThemeToggle() {
-  const [choice, setChoice] = useState(() => getStoredTheme());
+function SunIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+      <circle cx="12" cy="12" r="4.2" fill="currentColor" />
+      <g stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+        <path d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M18.7 5.3l-1.8 1.8M7.1 16.9l-1.8 1.8" />
+      </g>
+    </svg>
+  );
+}
 
-  function handleChange(value) {
-    setThemeChoice(value);
-    setChoice(value);
+function MoonIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+      <path
+        d="M20.2 14.2A8.5 8.5 0 0 1 9.8 3.8 8.5 8.5 0 1 0 20.2 14.2Z"
+        fill="currentColor"
+      />
+    </svg>
+  );
+}
+
+function ThemeToggle() {
+  // The stored choice may be 'system'; resolve it to the theme actually on screen
+  // so the switch starts in the right position. Toggling writes an explicit choice.
+  const [isDark, setIsDark] = useState(() => resolveTheme(getStoredTheme()) === 'dark');
+
+  function handleToggle() {
+    const next = isDark ? 'light' : 'dark';
+    setThemeChoice(next);
+    setIsDark(next === 'dark');
   }
 
   return (
-    <section className="card profile-card" aria-labelledby="appearance-heading">
-      <div>
-        <h2 id="appearance-heading">Appearance</h2>
-        <p className="muted">Choose how MemoSpace looks on this device.</p>
-      </div>
-      <fieldset className="theme-options">
-        <legend className="visually-hidden">Theme</legend>
-        {THEME_CHOICES.map((value) => (
-          <label
-            key={value}
-            className={`theme-option${choice === value ? ' theme-option--active' : ''}`}
-          >
-            <input
-              type="radio"
-              name="theme"
-              value={value}
-              checked={choice === value}
-              onChange={() => handleChange(value)}
-            />
-            {THEME_LABELS[value]}
-          </label>
-        ))}
-      </fieldset>
-    </section>
+    <button
+      type="button"
+      role="switch"
+      aria-checked={isDark}
+      aria-label="Dark mode"
+      title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+      className="theme-switch"
+      onClick={handleToggle}
+    >
+      <span className="theme-switch__track" aria-hidden="true">
+        <span className="theme-switch__icon theme-switch__icon--moon">
+          <MoonIcon />
+        </span>
+        <span className="theme-switch__knob" />
+        <span className="theme-switch__icon theme-switch__icon--sun">
+          <SunIcon />
+        </span>
+      </span>
+    </button>
   );
 }
 
@@ -418,9 +436,12 @@ export default function Profile() {
             Your <em className="heading-accent">account</em>
           </h1>
         </div>
-        <Link className="ghost button-link" to="/">
-          Back to notes
-        </Link>
+        <div className="profile-header-actions">
+          <ThemeToggle />
+          <Link className="ghost button-link" to="/">
+            Back to notes
+          </Link>
+        </div>
       </header>
 
       <div className="profile-grid">
@@ -433,8 +454,6 @@ export default function Profile() {
           onDirty={() => setAccountSaved(false)}
         />
         <ChangePasswordForm onSave={updateProfile} />
-
-        <ThemeToggle />
 
         <section className="card profile-card profile-card--preferences">
           <div className="preference">

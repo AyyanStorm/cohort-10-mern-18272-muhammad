@@ -2265,6 +2265,7 @@ button.note-card__body:active:not(:disabled) {
 }
 
 .profile-card--preferences {
+  grid-column: 1 / -1;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -2487,58 +2488,125 @@ button.note-card__body:active:not(:disabled) {
   font-weight: 600;
 }
 
-.theme-options {
+/* ---------------------------------------------------------------------------
+   Theme switch — single pill toggle in the profile header
+--------------------------------------------------------------------------- */
+.profile-header-actions {
   display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  border: 0;
-  margin: 0;
-  padding: 0;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
 }
 
-.theme-option {
+.profile-header-actions .button-link {
+  flex: 1 1 auto;
+}
+
+@media (min-width: 800px) {
+  .profile-header-actions {
+    width: auto;
+    flex: 0 0 auto;
+    justify-content: flex-end;
+  }
+
+  .profile-header-actions .button-link {
+    flex: 0 0 auto;
+  }
+}
+
+.theme-switch {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  min-height: var(--tap);
-  padding: 0 14px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--surface);
-  color: var(--fg);
-  font-size: 0.9rem;
-  font-weight: 700;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 58px;
+  min-width: 58px;
+  height: 44px;
+  min-height: 44px;
+  margin: 0;
+  padding: 7px 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  box-shadow: none;
+  color: inherit;
   cursor: pointer;
+  transform: none;
+  transition: none;
+}
+
+.theme-switch:hover:not(:disabled),
+.theme-switch:active:not(:disabled) {
+  background: transparent;
+  box-shadow: none;
+  color: inherit;
+  transform: none;
+}
+
+.theme-switch__track {
+  position: relative;
+  display: block;
+  width: 58px;
+  height: 30px;
+  border-radius: var(--radius-pill);
+  background: #111111;
+  box-shadow: 0 0 0 1px rgba(243, 238, 227, 0.26);
+  transition: box-shadow 160ms ease-out;
+}
+
+.theme-switch:hover .theme-switch__track {
+  box-shadow: 0 0 0 1px var(--border);
+}
+
+.theme-switch__knob {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #fffdf8;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.28);
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.theme-switch__icon {
+  position: absolute;
+  top: 50%;
+  display: inline-flex;
+  opacity: 0;
+  transform: translateY(-50%) scale(0.86);
   transition:
-    background-color 120ms ease-out,
-    transform 120ms ease-out,
-    box-shadow 120ms ease-out;
+    opacity 150ms ease-out,
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
 }
 
-.theme-option:hover {
-  background: var(--accent-soft);
-  transform: translate(-2px, -2px);
-  box-shadow: var(--shadow-xs);
+.theme-switch__icon svg {
+  display: block;
+  width: 16px;
+  height: 16px;
 }
 
-.theme-option--active {
-  background: var(--accent);
-  border-color: var(--border);
-  color: var(--on-accent);
-  font-weight: 800;
-  transform: none;
-  box-shadow: var(--shadow-xs);
+.theme-switch__icon--moon {
+  left: 6px;
+  color: #f5c451;
 }
 
-.theme-option--active:hover {
-  background: var(--accent);
-  transform: none;
-  box-shadow: var(--shadow-xs);
+.theme-switch__icon--sun {
+  right: 6px;
+  color: #f08a24;
 }
 
-.theme-option input {
-  accent-color: var(--fg);
-  flex: none;
+.theme-switch[aria-checked='false'] .theme-switch__icon--moon,
+.theme-switch[aria-checked='true'] .theme-switch__icon--sun {
+  opacity: 1;
+  transform: translateY(-50%) scale(1);
+}
+
+/* Light mode: knob on the right, moon peeking on the left. */
+.theme-switch[aria-checked='false'] .theme-switch__knob {
+  transform: translateX(28px);
 }
 
 /* ---------------------------------------------------------------------------
