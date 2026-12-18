@@ -48,7 +48,8 @@ Open **Authentication → URL Configuration**:
 
 The app calls `signInWithOAuth({ options: { redirectTo: '<origin>/auth/callback' } })`. If a URL
 is not on this allow-list Supabase falls back to the Site URL and sign-in will land on the wrong
-page.
+page. Use HTTPS callback URLs in production; if Supabase refuses a plain-HTTP public callback for
+the demo IP, test through an HTTPS tunnel or the production domain instead.
 
 Provider callback URL used in Google/Meta/Apple dashboards is always:
 
@@ -64,14 +65,19 @@ It is also shown on each provider page in **Authentication → Sign In / Provide
 
 Reference: <https://supabase.com/docs/guides/auth/social-login/auth-google>
 
-1. Open <https://console.cloud.google.com/auth/clients> (create a Google Cloud project if needed).
-2. **Create credentials → OAuth client ID → Web application**.
-3. **Authorized JavaScript origins**: `http://localhost:5173`, `http://169.58.108.61:8200` (if
-   testing from that host), and your production origin.
-4. **Authorized redirect URIs**:
-   `https://<project-ref>.supabase.co/auth/v1/callback`.
+1. Open <https://console.cloud.google.com/auth/clients> (create a Google Cloud project and
+   configure the OAuth consent screen / Branding first if prompted).
+2. **Create credentials / Create client → OAuth client ID → Web application**.
+3. **Authorized redirect URIs** (required):
+   `https://<project-ref>.supabase.co/auth/v1/callback` — no trailing slash.
+4. **Authorized JavaScript origins** are **not required** for this Supabase server-side redirect
+   flow. If you add any, Google only accepts HTTPS origins (for example
+   `https://<your-production-domain>`) or `http://localhost:5173`; it rejects plain HTTP public
+   URLs and raw IP addresses such as `http://169.58.108.61:8200`. Do not add the demo IP here.
 5. Ensure scopes `openid`, `.../auth/userinfo.email`, `.../auth/userinfo.profile` are configured
-   under **Data Access** at <https://console.cloud.google.com/auth/scopes>.
+   under **Data Access** at <https://console.cloud.google.com/auth/scopes>. While the app's
+   publishing status is **Testing**, add each test Google account under **Audience → Test users**;
+   publish/verify the app when ready for public users.
 6. Copy **Client ID** and **Client secret** into Supabase **Authentication → Providers → Google**,
    enable it and save: <https://supabase.com/dashboard/project/_/auth/providers?provider=Google>.
 
