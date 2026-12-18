@@ -9,6 +9,10 @@
   color-scheme: light;
 
   --bg: #F3EEE3;
+  --bg-gradient:
+    radial-gradient(70% 62% at 88% 4%, rgba(217, 84, 30, 0.34) 0%, rgba(217, 84, 30, 0.16) 38%, rgba(217, 84, 30, 0) 72%),
+    radial-gradient(58% 54% at 4% 98%, rgba(240, 138, 92, 0.24) 0%, rgba(240, 138, 92, 0) 68%),
+    linear-gradient(135deg, #FAF7F0 0%, #F4EEE3 40%, #F1E4D2 72%, #EED7C0 100%);
   --bg-accent: #E9E2D3;
   --surface: #FAF7F0;
   --surface-sunken: #E9E2D3;
@@ -92,6 +96,10 @@
   color-scheme: dark;
 
   --bg: #111111;
+  --bg-gradient:
+    radial-gradient(70% 62% at 88% 4%, rgba(217, 84, 30, 0.46) 0%, rgba(217, 84, 30, 0.2) 40%, rgba(217, 84, 30, 0) 74%),
+    radial-gradient(58% 54% at 4% 98%, rgba(240, 138, 92, 0.2) 0%, rgba(240, 138, 92, 0) 70%),
+    linear-gradient(135deg, #1A120D 0%, #111111 40%, #160F0B 72%, #1C100A 100%);
   --bg-accent: #1C1C1C;
   --surface: #1A1A1A;
   --surface-sunken: #141414;
@@ -144,6 +152,10 @@
     color-scheme: dark;
 
     --bg: #111111;
+    --bg-gradient:
+      radial-gradient(70% 62% at 88% 4%, rgba(217, 84, 30, 0.46) 0%, rgba(217, 84, 30, 0.2) 40%, rgba(217, 84, 30, 0) 74%),
+      radial-gradient(58% 54% at 4% 98%, rgba(240, 138, 92, 0.2) 0%, rgba(240, 138, 92, 0) 70%),
+      linear-gradient(135deg, #1A120D 0%, #111111 40%, #160F0B 72%, #1C100A 100%);
     --bg-accent: #1C1C1C;
     --surface: #1A1A1A;
     --surface-sunken: #141414;
@@ -201,17 +213,42 @@
 html {
   -webkit-text-size-adjust: 100%;
   scroll-behavior: smooth;
+  background-color: var(--bg);
 }
 
 body {
   margin: 0;
   min-height: 100vh;
   overflow-x: hidden;
-  background: var(--bg);
+  background: transparent;
   color: var(--fg);
   font-family: var(--font-body);
   font-size: 1rem;
   line-height: 1.6;
+}
+
+/* Fixed animated wash: warm orange glow blended into cream (light) or black
+   (dark), drifting gently behind every page. Solid cards/panels sit above it. */
+body::before {
+  content: '';
+  position: fixed;
+  inset: -10%;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--bg-gradient);
+  transform: translate3d(-2.5%, -1.5%, 0) scale(1.08);
+  animation: memo-bg-drift 22s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+@keyframes memo-bg-drift {
+  from {
+    transform: translate3d(-2.5%, -1.5%, 0) scale(1.08);
+  }
+
+  to {
+    transform: translate3d(2.5%, 1.5%, 0) scale(1.08);
+  }
 }
 
 .shell,
@@ -1092,9 +1129,7 @@ input[type='radio'] {
   display: grid;
   place-items: center;
   padding: 32px 18px;
-  background:
-    radial-gradient(620px 420px at 50% 4%, var(--auth-glow), transparent 72%),
-    var(--bg);
+  background: transparent;
 }
 
 .auth-card {
@@ -2524,6 +2559,11 @@ button.note-card__body:active:not(:disabled) {
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+
+  body::before {
+    animation: none;
+    transform: translate3d(0, 0, 0) scale(1.08);
   }
 
   *,
