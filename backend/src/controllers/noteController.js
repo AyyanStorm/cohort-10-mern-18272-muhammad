@@ -37,6 +37,21 @@ export const noteController = {
     res.status(204).end();
   }),
 
+  restore: asyncHandler(async (req, res) => {
+    const note = await noteService.restore(req.user.id, parseId(req.params.id));
+    res.json({ success: true, data: { note } });
+  }),
+
+  permanentRemove: asyncHandler(async (req, res) => {
+    await noteService.permanentRemove(req.user.id, parseId(req.params.id));
+    res.status(204).end();
+  }),
+
+  counts: asyncHandler(async (req, res) => {
+    const data = await noteService.counts(req.user.id);
+    res.json({ success: true, data });
+  }),
+
   acceptAi: asyncHandler(async (req, res) => {
     const note = await aiSuggestions.acceptSuggestions(req.user.id, parseId(req.params.id), req.body);
     res.json({ success: true, data: { note } });

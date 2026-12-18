@@ -13,7 +13,14 @@ export const tagRepository = {
   async listForUser(userId) {
     const rows = await db('tags')
       .leftJoin('note_tags', 'note_tags.tag_id', 'tags.id')
-      .select('tags.id', 'tags.name', db.raw('COUNT(note_tags.note_id) AS note_count'))
+      .leftJoin('notes', 'notes.id', 'note_tags.note_id')
+      .select(
+        'tags.id',
+        'tags.name',
+        db.raw(
+          'COUNT(CASE WHEN notes.deleted_at IS NULL AND notes.archived_at IS NULL THEN note_tags.note_id END) AS note_count',
+        ),
+      )
       .where('tags.user_id', userId)
       .groupBy('tags.id', 'tags.name')
       .orderBy('tags.name', 'asc');
@@ -23,7 +30,14 @@ export const tagRepository = {
   async findByIdForUser(userId, tagId) {
     const row = await db('tags')
       .leftJoin('note_tags', 'note_tags.tag_id', 'tags.id')
-      .select('tags.id', 'tags.name', db.raw('COUNT(note_tags.note_id) AS note_count'))
+      .leftJoin('notes', 'notes.id', 'note_tags.note_id')
+      .select(
+        'tags.id',
+        'tags.name',
+        db.raw(
+          'COUNT(CASE WHEN notes.deleted_at IS NULL AND notes.archived_at IS NULL THEN note_tags.note_id END) AS note_count',
+        ),
+      )
       .where({ 'tags.id': tagId, 'tags.user_id': userId })
       .groupBy('tags.id', 'tags.name')
       .first();

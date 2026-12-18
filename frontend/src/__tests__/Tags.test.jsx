@@ -22,11 +22,30 @@ jest.mock('../api/notes.js', () => ({
   createNote: jest.fn(),
   exportNotes: jest.fn(),
   importNotes: jest.fn(),
+  restoreNote: jest.fn(),
+  permanentlyDeleteNote: jest.fn(),
+  getNoteCounts: jest.fn().mockResolvedValue({
+    all: 0,
+    recent: 0,
+    pinned: 0,
+    favorites: 0,
+    archive: 0,
+    trash: 0,
+  }),
+}));
+jest.mock('../api/categories.js', () => ({
+  listCategories: jest.fn().mockResolvedValue([]),
+  createCategory: jest.fn(),
+  renameCategory: jest.fn(),
+  deleteCategory: jest.fn(),
 }));
 jest.mock('../api/tags.js', () => ({
   listTags: jest.fn(),
   attachTagToNote: jest.fn(),
   detachTagFromNote: jest.fn(),
+  createTag: jest.fn(),
+  renameTag: jest.fn(),
+  deleteTag: jest.fn(),
 }));
 jest.mock('react-hot-toast', () => ({
   __esModule: true,
@@ -135,7 +154,7 @@ describe('tags UI', () => {
 
     renderDashboard();
 
-    const sidebar = await screen.findByRole('complementary', { name: 'Tags' });
+    const sidebar = await screen.findByRole('complementary', { name: 'Notes navigation' });
     expect(await screen.findByText('work')).toBeInTheDocument();
     expect(sidebar).toHaveTextContent('work4');
     expect(sidebar).toHaveTextContent('ideas0');
@@ -191,7 +210,7 @@ describe('tags UI', () => {
     expect(attachTagToNote).not.toHaveBeenCalled();
   });
 
-  it('opens the left menu and groups all tags inside the collapsible Tags folder', async () => {
+  it('opens the left navigation with main, organization and storage sections', async () => {
     const user = userEvent.setup();
     listTags.mockResolvedValue({
       tags: [
@@ -204,20 +223,19 @@ describe('tags UI', () => {
 
     const menuButton = await screen.findByRole('button', { name: 'Open menu' });
     expect(menuButton).toHaveAttribute('aria-expanded', 'false');
-    expect(menuButton).toHaveAttribute('aria-controls', 'tags-menu');
+    expect(menuButton).toHaveAttribute('aria-controls', 'notes-navigation');
 
     await user.click(menuButton);
 
     expect(menuButton).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getByRole('button', { name: 'Close tags menu' })).toBeInTheDocument();
-
-    const folder = screen.getByRole('button', { name: 'Tags' });
-    expect(folder).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('button', { name: 'Close navigation' })).toBeInTheDocument();
+    expect(screen.getByText('Main')).toBeInTheDocument();
+    expect(screen.getByText('Organization')).toBeInTheDocument();
+    expect(screen.getByText('Storage')).toBeInTheDocument();
     expect(await screen.findByRole('button', { name: /work/ })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /ideas/ })).toBeInTheDocument();
-
-    await user.click(folder);
-    expect(folder).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getByRole('button', { name: 'Manage tags' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Manage categories' })).toBeInTheDocument();
   });
 
   it('filters the notes list when a sidebar tag is clicked and clears on a second click', async () => {
@@ -231,16 +249,14 @@ describe('tags UI', () => {
     await user.click(tagButton);
 
     await waitFor(() =>
-      expect(listNotes).toHaveBeenLastCalledWith({ sort: 'newest', tag: 1, page: 1 }),
+      expect(listNotes).toHaveBeenLastCalledWith({ sort: 'updated', tag: 1, page: 1 }),
     );
     expect(tagButton).toHaveAttribute('aria-pressed', 'true');
     expect(await screen.findByText('No notes tagged "work".')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Clear tag filter' })).toBeInTheDocument();
 
     await user.click(tagButton);
 
-    await waitFor(() => expect(listNotes).toHaveBeenLastCalledWith({ sort: 'newest', page: 1 }));
+    await waitFor(() => expect(listNotes).toHaveBeenLastCalledWith({ sort: 'updated', page: 1 }));
     expect(tagButton).toHaveAttribute('aria-pressed', 'false');
-    expect(screen.queryByRole('button', { name: 'Clear tag filter' })).not.toBeInTheDocument();
   });
 });

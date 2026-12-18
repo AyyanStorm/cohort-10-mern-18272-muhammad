@@ -1,0 +1,256 @@
+import {
+  ArchiveIcon,
+  CloseIcon,
+  ClockIcon,
+  FileTextIcon,
+  FolderIcon,
+  KeyboardIcon,
+  PencilIcon,
+  PinIcon,
+  StarIcon,
+  TagIcon,
+  TrashIcon,
+} from './Icons.jsx';
+
+function Count({ value }) {
+  return <span className="nav-item__count">{value ?? 0}</span>;
+}
+
+export default function Sidebar({
+  open,
+  onClose,
+  section,
+  counts = {},
+  categories = [],
+  tags = [],
+  activeCategoryId,
+  activeTagId,
+  onSelectSection,
+  onSelectCategory,
+  onSelectTag,
+  onManageCategories,
+  onManageTags,
+  onOpenShortcuts,
+}) {
+  function choose(action) {
+    action();
+    onClose();
+  }
+
+  const allNotesActive =
+    section === 'all' && !activeCategoryId && !activeTagId;
+
+  return (
+    <aside
+      id="notes-navigation"
+      className={`sidebar sidebar--nav${open ? ' sidebar--open' : ''}`}
+      aria-label="Notes navigation"
+    >
+      <div className="sidebar__head">
+        <h2 className="sidebar__heading">Navigation</h2>
+        <button
+          type="button"
+          className="sidebar__close"
+          aria-label="Close navigation"
+          onClick={onClose}
+        >
+          <CloseIcon size={18} />
+        </button>
+      </div>
+
+      <nav className="sidebar-nav" aria-label="Main">
+        <p className="sidebar-nav__heading">Main</p>
+        <ul className="sidebar-nav__list">
+          <li>
+            <button
+              type="button"
+              className={`nav-item${allNotesActive ? ' nav-item--active' : ''}`}
+              aria-current={allNotesActive ? 'page' : undefined}
+              onClick={() => choose(() => onSelectSection('all'))}
+            >
+              <FileTextIcon size={18} />
+              <span className="nav-item__label">All Notes</span>
+              <Count value={counts.all} />
+            </button>
+          </li>
+          <li>
+            <button
+              type="button"
+              className={`nav-item${section === 'pinned' && !activeCategoryId && !activeTagId ? ' nav-item--active' : ''}`}
+              aria-current={
+                section === 'pinned' && !activeCategoryId && !activeTagId ? 'page' : undefined
+              }
+              onClick={() => choose(() => onSelectSection('pinned'))}
+            >
+              <PinIcon size={18} />
+              <span className="nav-item__label">Pinned</span>
+              <Count value={counts.pinned} />
+            </button>
+          </li>
+          <li>
+            <button
+              type="button"
+              className={`nav-item${section === 'favorites' && !activeCategoryId && !activeTagId ? ' nav-item--active' : ''}`}
+              aria-current={
+                section === 'favorites' && !activeCategoryId && !activeTagId
+                  ? 'page'
+                  : undefined
+              }
+              onClick={() => choose(() => onSelectSection('favorites'))}
+            >
+              <StarIcon size={18} />
+              <span className="nav-item__label">Favorites</span>
+              <Count value={counts.favorites} />
+            </button>
+          </li>
+          <li>
+            <button
+              type="button"
+              className={`nav-item${section === 'recent' && !activeCategoryId && !activeTagId ? ' nav-item--active' : ''}`}
+              aria-current={
+                section === 'recent' && !activeCategoryId && !activeTagId ? 'page' : undefined
+              }
+              onClick={() => choose(() => onSelectSection('recent'))}
+            >
+              <ClockIcon size={18} />
+              <span className="nav-item__label">Recently Updated</span>
+              <Count value={counts.recent ?? counts.all} />
+            </button>
+          </li>
+        </ul>
+      </nav>
+
+      <nav className="sidebar-nav" aria-label="Organization">
+        <p className="sidebar-nav__heading">Organization</p>
+
+        <div className="sidebar-nav__group">
+          <div className="sidebar-nav__group-head">
+            <span className="sidebar-nav__group-label">
+              <FolderIcon size={16} />
+              Categories
+            </span>
+            <button
+              type="button"
+              className="sidebar-nav__manage"
+              aria-label="Manage categories"
+              title="Manage categories"
+              onClick={onManageCategories}
+            >
+              <PencilIcon size={15} />
+            </button>
+          </div>
+          {categories.length === 0 ? (
+            <p className="sidebar-nav__empty">No categories yet</p>
+          ) : (
+            <ul className="sidebar-nav__list">
+              {categories.map((category) => {
+                const active = section === 'all' && activeCategoryId === category.id;
+                return (
+                  <li key={category.id}>
+                    <button
+                      type="button"
+                      className={`nav-item nav-item--sub${active ? ' nav-item--active' : ''}`}
+                      aria-current={active ? 'page' : undefined}
+                      aria-pressed={active}
+                      onClick={() => choose(() => onSelectCategory(category.id))}
+                    >
+                      <FolderIcon size={16} />
+                      <span className="nav-item__label">{category.name}</span>
+                      <Count value={category.noteCount} />
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
+
+        <div className="sidebar-nav__group">
+          <div className="sidebar-nav__group-head">
+            <span className="sidebar-nav__group-label">
+              <TagIcon size={16} />
+              Tags
+            </span>
+            <button
+              type="button"
+              className="sidebar-nav__manage"
+              aria-label="Manage tags"
+              title="Manage tags"
+              onClick={onManageTags}
+            >
+              <PencilIcon size={15} />
+            </button>
+          </div>
+          {tags.length === 0 ? (
+            <p className="sidebar-nav__empty">No tags yet. Add tags from a note.</p>
+          ) : (
+            <ul className="sidebar-nav__list">
+              {tags.map((tag) => {
+                const active = section === 'all' && activeTagId === tag.id;
+                return (
+                  <li key={tag.id}>
+                    <button
+                      type="button"
+                      className={`nav-item nav-item--sub${active ? ' nav-item--active' : ''}`}
+                      aria-current={active ? 'page' : undefined}
+                      aria-pressed={active}
+                      onClick={() => choose(() => onSelectTag(tag.id))}
+                    >
+                      <TagIcon size={16} />
+                      <span className="nav-item__label">{tag.name}</span>
+                      <Count value={tag.noteCount} />
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
+      </nav>
+
+      <nav className="sidebar-nav" aria-label="Storage">
+        <p className="sidebar-nav__heading">Storage</p>
+        <ul className="sidebar-nav__list">
+          <li>
+            <button
+              type="button"
+              className={`nav-item${section === 'archive' ? ' nav-item--active' : ''}`}
+              aria-current={section === 'archive' ? 'page' : undefined}
+              onClick={() => choose(() => onSelectSection('archive'))}
+            >
+              <ArchiveIcon size={18} />
+              <span className="nav-item__label">Archive</span>
+              <Count value={counts.archive} />
+            </button>
+          </li>
+          <li>
+            <button
+              type="button"
+              className={`nav-item${section === 'trash' ? ' nav-item--active' : ''}`}
+              aria-current={section === 'trash' ? 'page' : undefined}
+              onClick={() => choose(() => onSelectSection('trash'))}
+            >
+              <TrashIcon size={18} />
+              <span className="nav-item__label">Trash</span>
+              <Count value={counts.trash} />
+            </button>
+          </li>
+        </ul>
+      </nav>
+
+      <div className="sidebar__footer">
+        <button
+          type="button"
+          className="nav-item nav-item--footer"
+          onClick={() => {
+            onClose();
+            onOpenShortcuts();
+          }}
+        >
+          <KeyboardIcon size={18} />
+          <span className="nav-item__label">Keyboard shortcuts</span>
+        </button>
+      </div>
+    </aside>
+  );
+}
