@@ -24,11 +24,10 @@ const ERROR_TEXT = {
 };
 
 /**
- * Name/email form. Remounted by the parent (key on the stored user) whenever a
- * save changes the user, so the inputs show the canonical server values without
- * needing an effect that copies props into state.
+ * Name/email form shown inside the Account details dialog. Remounted whenever
+ * the stored user changes, so the inputs show the canonical server values.
  */
-function AccountDetailsForm({ user, onSave, saved, onSaved, onDirty }) {
+function AccountDetailsForm({ user, onSave, onClose }) {
   const [name, setName] = useState(user?.name ?? '');
   const [email, setEmail] = useState(user?.email ?? '');
   const [errors, setErrors] = useState({});
@@ -37,7 +36,6 @@ function AccountDetailsForm({ user, onSave, saved, onSaved, onDirty }) {
   async function handleSubmit(event) {
     event.preventDefault();
     setErrors({});
-    onDirty();
 
     const cleanName = name.trim();
     const cleanEmail = email.trim().toLowerCase();
@@ -64,10 +62,10 @@ function AccountDetailsForm({ user, onSave, saved, onSaved, onDirty }) {
     setSaving(true);
     try {
       await onSave(payload);
-      onSaved();
       toast.success(
         payload.email ? 'Details saved. Other sessions were signed out.' : 'Details saved',
       );
+      onClose?.();
     } catch (err) {
       const { code, message } = errorDetails(err);
       const fallback = getErrorMessage(err, 'Could not save your details');
@@ -87,66 +85,54 @@ function AccountDetailsForm({ user, onSave, saved, onSaved, onDirty }) {
   }
 
   return (
-    <section className="card profile-card" aria-labelledby="account-details-heading">
-      <h2 id="account-details-heading">Account details</h2>
-      <p className="muted">Joined {formatDate(user?.created_at) || '—'}</p>
+    <form onSubmit={handleSubmit} noValidate>
+      <label htmlFor="profile-name">Name</label>
+      <input
+        id="profile-name"
+        name="name"
+        maxLength={100}
+        autoComplete="name"
+        value={name}
+        onChange={(event) => setName(event.target.value)}
+        required
+      />
+      {errors.name && (
+        <p className="field-error" role="alert">
+          {errors.name}
+        </p>
+      )}
 
-      <form onSubmit={handleSubmit} noValidate>
-        <label htmlFor="profile-name">Name</label>
-        <input
-          id="profile-name"
-          name="name"
-          maxLength={100}
-          autoComplete="name"
-          value={name}
-          onChange={(event) => {
-            setName(event.target.value);
-            onDirty();
-          }}
-          required
-        />
-        {errors.name && (
-          <p className="field-error" role="alert">
-            {errors.name}
-          </p>
-        )}
+      <label htmlFor="profile-email">Email</label>
+      <input
+        id="profile-email"
+        name="email"
+        type="email"
+        autoComplete="email"
+        value={email}
+        onChange={(event) => setEmail(event.target.value)}
+        required
+      />
+      {errors.email && (
+        <p className="field-error" role="alert">
+          {errors.email}
+        </p>
+      )}
 
-        <label htmlFor="profile-email">Email</label>
-        <input
-          id="profile-email"
-          name="email"
-          type="email"
-          autoComplete="email"
-          value={email}
-          onChange={(event) => {
-            setEmail(event.target.value);
-            onDirty();
-          }}
-          required
-        />
-        {errors.email && (
-          <p className="field-error" role="alert">
-            {errors.email}
-          </p>
-        )}
+      {errors.general && (
+        <p className="alert" role="alert">
+          {errors.general}
+        </p>
+      )}
 
-        {errors.general && (
-          <p className="alert" role="alert">
-            {errors.general}
-          </p>
-        )}
-
+      <div className="modal-actions profile-dialog__actions">
+        <button type="button" className="ghost" onClick={onClose} disabled={saving}>
+          Cancel
+        </button>
         <button type="submit" disabled={saving}>
           {saving ? 'Saving…' : 'Save details'}
         </button>
-        {saved && (
-          <p className="saved-note" role="status">
-            Saved
-          </p>
-        )}
-      </form>
-      <p className="muted">Changing your email signs out your other sessions.</p>
-    </section>
+      </div>
+    </form>
   );
 }
 
@@ -255,7 +241,7 @@ function ChangePasswordForm({ onSave, onClose }) {
         </p>
       )}
 
-      <div className="modal-actions password-dialog__actions">
+      <div className="modal-actions profile-dialog__actions">
         <button type="button" className="ghost" onClick={onClose} disabled={saving}>
           Cancel
         </button>
@@ -322,28 +308,69 @@ function CloseIcon() {
   );
 }
 
-function PasswordOption({ onOpen }) {
+function UserIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width="22"
+      height="22"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.9"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <circle cx="12" cy="8" r="4" />
+      <path d="M4 20a8 8 0 0 1 16 0" />
+    </svg>
+  );
+}
+
+function ProfileOption({ icon, label, title, hint, onOpen }) {
   return (
     <button
       type="button"
-      className="password-option"
-      aria-label="Change password"
+      className="profile-option"
+      aria-label={label || title}
       aria-haspopup="dialog"
       onClick={onOpen}
     >
-      <span className="password-option__icon" aria-hidden="true">
-        <LockIcon />
+      <span className="profile-option__icon" aria-hidden="true">
+        {icon}
       </span>
-      <span className="password-option__copy">
-        <span className="password-option__title">Change password</span>
-        <span className="password-option__hint">
-          Update your password and sign out other sessions.
-        </span>
+      <span className="profile-option__copy">
+        <span className="profile-option__title">{title}</span>
+        <span className="profile-option__hint">{hint}</span>
       </span>
-      <span className="password-option__chevron" aria-hidden="true">
+      <span className="profile-option__chevron" aria-hidden="true">
         <ChevronRightIcon />
       </span>
     </button>
+  );
+}
+
+function AccountOption({ onOpen }) {
+  return (
+    <ProfileOption
+      icon={<UserIcon />}
+      label="Account details"
+      title="Account details"
+      hint="Update your name or email address."
+      onOpen={onOpen}
+    />
+  );
+}
+
+function PasswordOption({ onOpen }) {
+  return (
+    <ProfileOption
+      icon={<LockIcon />}
+      label="Change password"
+      title="Change password"
+      hint="Update your password and sign out other sessions."
+      onOpen={onOpen}
+    />
   );
 }
 
@@ -452,7 +479,7 @@ function ExportImportCard() {
       <div>
         <h2 id="export-import-heading">Export &amp; import</h2>
         <p className="muted profile-card__hint">
-          Download a JSON backup of all your notes, or import notes from a MemoSpace export file.
+          Back up all notes as a JSON file, or restore a MemoSpace export.
         </p>
       </div>
       <div className="profile-data-actions">
@@ -483,9 +510,7 @@ function ExportImportCard() {
 export default function Profile() {
   const { user, updatePreferences, updateProfile } = useAuth();
   const [savingPreference, setSavingPreference] = useState(false);
-  // Lives on the page, not the form: saving a name/email remounts the form
-  // (keyed on the stored user), which would wipe a local confirmation.
-  const [accountSaved, setAccountSaved] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
   const [passwordOpen, setPasswordOpen] = useState(false);
 
   async function handleAiToggle(event) {
@@ -519,54 +544,78 @@ export default function Profile() {
       </header>
 
       <div className="profile-grid">
-        <AccountDetailsForm
-          key={`${user?.id}:${user?.name}:${user?.email}`}
-          user={user}
-          onSave={updateProfile}
-          saved={accountSaved}
-          onSaved={() => setAccountSaved(true)}
-          onDirty={() => setAccountSaved(false)}
-        />
-        <div className="profile-side">
-          <PasswordOption onOpen={() => setPasswordOpen(true)} />
+        <AccountOption onOpen={() => setAccountOpen(true)} />
+        <PasswordOption onOpen={() => setPasswordOpen(true)} />
 
-          <section className="card profile-card profile-card--preferences">
-            <div className="preference">
-              <label htmlFor="ai-suggestions-toggle">
-                <input
-                  id="ai-suggestions-toggle"
-                  type="checkbox"
-                  checked={user?.aiSuggestionsEnabled ?? true}
-                  onChange={handleAiToggle}
-                  disabled={savingPreference}
-                />
-                AI suggestions
-              </label>
-              <p className="muted">
-                Suggest tags and a folder for new notes. Off means nothing is analysed.
-              </p>
-            </div>
-          </section>
-        </div>
+        <section className="card profile-card profile-card--preferences">
+          <div className="preference">
+            <label htmlFor="ai-suggestions-toggle">
+              <input
+                id="ai-suggestions-toggle"
+                type="checkbox"
+                checked={user?.aiSuggestionsEnabled ?? true}
+                onChange={handleAiToggle}
+                disabled={savingPreference}
+              />
+              AI suggestions
+            </label>
+            <p className="muted">
+              Suggest tags and a folder for new notes. Off means nothing is analysed.
+            </p>
+          </div>
+        </section>
 
         <ExportImportCard />
       </div>
+
+      <Modal
+        open={accountOpen}
+        titleId="account-details-dialog-title"
+        onClose={() => setAccountOpen(false)}
+        initialFocusSelector="#profile-name"
+        className="profile-dialog"
+      >
+        <div className="profile-dialog__header">
+          <div>
+            <h2 id="account-details-dialog-title">Account details</h2>
+            <p className="muted">
+              Joined {formatDate(user?.created_at) || '—'}. Changing your email signs out your
+              other sessions.
+            </p>
+          </div>
+          <button
+            type="button"
+            className="profile-dialog__close"
+            aria-label="Close account details dialog"
+            onClick={() => setAccountOpen(false)}
+          >
+            <CloseIcon />
+          </button>
+        </div>
+        <AccountDetailsForm
+          // Remount when the stored user changes so the inputs refresh after a save.
+          key={`${user?.id}:${user?.name}:${user?.email}`}
+          user={user}
+          onSave={updateProfile}
+          onClose={() => setAccountOpen(false)}
+        />
+      </Modal>
 
       <Modal
         open={passwordOpen}
         titleId="change-password-dialog-title"
         onClose={() => setPasswordOpen(false)}
         initialFocusSelector="#current-password"
-        className="password-dialog"
+        className="profile-dialog"
       >
-        <div className="password-dialog__header">
+        <div className="profile-dialog__header">
           <div>
             <h2 id="change-password-dialog-title">Change password</h2>
             <p className="muted">Your other sessions are signed out when the password changes.</p>
           </div>
           <button
             type="button"
-            className="password-dialog__close"
+            className="profile-dialog__close"
             aria-label="Close change password dialog"
             onClick={() => setPasswordOpen(false)}
           >
