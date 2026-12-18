@@ -1,7 +1,20 @@
-import { render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-import NoteCard from '../components/NoteCard.jsx';
+import NoteCard, { NOTE_LONG_PRESS_MS } from '../components/NoteCard.jsx';
+
+// jsdom has no PointerEvent; use MouseEvent as a base so clientX/clientY and
+// button behave like a browser pointer event.
+if (!window.PointerEvent) {
+  window.PointerEvent = class PointerEvent extends MouseEvent {
+    constructor(type, params = {}) {
+      super(type, params);
+      this.pointerId = params.pointerId;
+      this.pointerType = params.pointerType;
+      this.isPrimary = params.isPrimary;
+    }
+  };
+}
 
 const NOTE = {
   id: 3,
@@ -37,5 +50,93 @@ describe('NoteCard', () => {
 
     expect(onOpen).toHaveBeenCalledWith(3);
     expect(onDelete).toHaveBeenCalledWith(NOTE);
+  });
+
+  it('opens the preview after a long press and swallows the click on release', () => {
+    jest.useFakeTimers();
+    try {
+      const onOpen = jest.fn();
+      const onPreview = jest.fn();
+      render(<NoteCard note={NOTE} onOpen={onOpen} onPreview={onPreview} onDelete={jest.fn()} />);
+      const body = screen.getByRole('button', { name: 'Open Meeting notes' });
+
+      fireEvent.pointerDown(body, {
+        pointerType: 'touch',
+        pointerId: 1,
+        button: 0,
+        isPrimary: true,
+        clientX: 30,
+        clientY: 30,
+      });
+      act(() => {
+        jest.advanceTimersByTime(NOTE_LONG_PRESS_MS);
+      });
+
+      expect(onPreview).toHaveBeenCalledWith(NOTE, { pointerId: 1 });
+      expect(onOpen).not.toHaveBeenCalled();
+
+      fireEvent.pointerUp(body, { pointerType: 'touch', pointerId: 1, clientX: 30, clientY: 30 });
+      fireEvent.click(body);
+
+      expect(onPreview).toHaveBeenCalledTimes(1);
+      expect(onOpen).not.toHaveBeenCalled();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('does not preview on a short press and still opens the note on click', () => {
+    jest.useFakeTimers();
+    try {
+      const onOpen = jest.fn();
+      const onPreview = jest.fn();
+      render(<NoteCard note={NOTE} onOpen={onOpen} onPreview={onPreview} onDelete={jest.fn()} />);
+      const body = screen.getByRole('button', { name: 'Open Meeting notes' });
+
+      fireEvent.pointerDown(body, {
+        pointerType: 'touch',
+        pointerId: 1,
+        button: 0,
+        isPrimary: true,
+        clientX: 30,
+        clientY: 30,
+      });
+      act(() => {
+        jest.advanceTimersByTime(NOTE_LONG_PRESS_MS - 150);
+      });
+      fireEvent.pointerUp(body, { pointerType: 'touch', pointerId: 1, clientX: 30, clientY: 30 });
+      fireEvent.click(body);
+
+      expect(onPreview).not.toHaveBeenCalled();
+      expect(onOpen).toHaveBeenCalledWith(3);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('cancels the long press when the finger moves to scroll', () => {
+    jest.useFakeTimers();
+    try {
+      const onPreview = jest.fn();
+      render(<NoteCard note={NOTE} onOpen={jest.fn()} onPreview={onPreview} onDelete={jest.fn()} />);
+      const body = screen.getByRole('button', { name: 'Open Meeting notes' });
+
+      fireEvent.pointerDown(body, {
+        pointerType: 'touch',
+        pointerId: 1,
+        button: 0,
+        isPrimary: true,
+        clientX: 30,
+        clientY: 30,
+      });
+      fireEvent.pointerMove(body, { pointerType: 'touch', pointerId: 1, clientX: 30, clientY: 60 });
+      act(() => {
+        jest.advanceTimersByTime(NOTE_LONG_PRESS_MS + 100);
+      });
+
+      expect(onPreview).not.toHaveBeenCalled();
+    } finally {
+      jest.useRealTimers();
+    }
   });
 });

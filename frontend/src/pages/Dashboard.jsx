@@ -6,6 +6,7 @@ import { deleteNote } from '../api/notes.js';
 import { listTags } from '../api/tags.js';
 import ConfirmDialog from '../components/ConfirmDialog.jsx';
 import NoteCard from '../components/NoteCard.jsx';
+import NotePreview from '../components/NotePreview.jsx';
 import Logo from '../components/Logo.jsx';
 import FilterMenu from '../components/FilterMenu.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
@@ -106,6 +107,7 @@ export default function Dashboard() {
   const debouncedSearch = useDebounce(filters.search, 350);
   const [pendingDelete, setPendingDelete] = useState(null);
   const [deleting, setDeleting] = useState(false);
+  const [previewRequest, setPreviewRequest] = useState(null);
   const [tags, setTags] = useState([]);
   const [activeTagId, setActiveTagId] = useState(null);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -135,6 +137,10 @@ export default function Dashboard() {
   }, [debouncedSearch, filters.sort, filters.from, filters.to, activeTagId]);
 
   const { notes, hasMore, loadingMore, loading, error, setNotes, loadMore } = useNotes(query);
+  const previewNote = useMemo(
+    () => (previewRequest ? (notes.find((note) => note.id === previewRequest.id) ?? null) : null),
+    [notes, previewRequest],
+  );
 
   const activeTag = useMemo(
     () => tags.find((tag) => tag.id === activeTagId) ?? null,
@@ -586,6 +592,9 @@ export default function Dashboard() {
                 key={note.id}
                 note={note}
                 onOpen={(id) => navigate(`/notes/${id}`)}
+                onPreview={(selected, meta) =>
+                  setPreviewRequest({ id: selected.id, pointerId: meta?.pointerId ?? null })
+                }
                 onDelete={setPendingDelete}
               />
             ))}
@@ -601,6 +610,13 @@ export default function Dashboard() {
         )}
       </section>
       </div>
+
+      <NotePreview
+        note={previewNote}
+        open={Boolean(previewNote)}
+        openingPointerId={previewRequest?.pointerId ?? null}
+        onClose={() => setPreviewRequest(null)}
+      />
 
       <ConfirmDialog
         open={Boolean(pendingDelete)}
