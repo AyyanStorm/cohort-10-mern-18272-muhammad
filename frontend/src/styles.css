@@ -562,11 +562,11 @@ a:hover {
 
 @media (max-width: 799px) {
   .header-search--open {
-    width: calc(100% - 122px);
+    width: calc(100% - 66px);
   }
 }
 
-/* Filters & sort popover: anchored to the right edge of the header actions. */
+/* Filters & sort popover: sits in the list panel header, right of the note count. */
 .filter-menu {
   flex: 0 0 auto;
 }
@@ -1451,12 +1451,31 @@ input[type='radio'] {
 }
 
 .list-panel__header {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 12px 16px;
   margin-top: 0;
+}
+
+.list-panel__header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+}
+
+.list-panel__header-actions .ghost {
+  min-height: 42px;
+  padding: 0 14px;
+  font-size: 0.85rem;
+  box-shadow: var(--shadow-xs);
+}
+
+.list-panel__header-actions .ghost:hover:not(:disabled) {
+  box-shadow: var(--shadow-sm);
 }
 
 .list-panel__header h2 {
@@ -1466,38 +1485,6 @@ input[type='radio'] {
 
 .list-panel__header .badge {
   min-height: 30px;
-}
-
-.list-panel__tools {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  width: 100%;
-}
-
-.list-panel__tools button {
-  flex: 1 1 auto;
-  min-height: 42px;
-  padding: 0 14px;
-  font-size: 0.85rem;
-  box-shadow: var(--shadow-xs);
-}
-
-.list-panel__tools button:hover:not(:disabled) {
-  box-shadow: var(--shadow-sm);
-}
-
-@media (min-width: 720px) {
-  .list-panel__tools {
-    width: auto;
-    justify-content: flex-end;
-  }
-
-  .list-panel__tools button {
-    flex: 0 0 auto;
-    min-height: var(--tap);
-    font-size: 0.9rem;
-  }
 }
 
 .notes-grid {

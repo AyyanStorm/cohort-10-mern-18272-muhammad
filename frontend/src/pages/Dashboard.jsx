@@ -287,21 +287,6 @@ export default function Dashboard() {
           <button type="button" onClick={() => navigate('/notes/new')}>
             New note
           </button>
-          <FilterMenu
-            sort={filters.sort}
-            onSortChange={(value) => updateFilter('sort', value)}
-            from={filters.from}
-            onFromChange={(value) => updateFilter('from', value)}
-            to={filters.to}
-            onToChange={(value) => updateFilter('to', value)}
-            onOpenChange={(open) => {
-              if (open) {
-                setMenuOpen(false);
-                setProfileMenuOpen(false);
-                if (searchOpen) closeSearch();
-              }
-            }}
-          />
           <div className={`header-search${searchOpen ? ' header-search--open' : ''}`}>
             <div className="header-search__field">
               <label className="visually-hidden" htmlFor="notes-search">
@@ -479,13 +464,32 @@ export default function Dashboard() {
         <section className="card list-panel">
         <div className="list-panel__header">
           <h2 className="badge">{loading ? 'Loading…' : countLabel}</h2>
-          {activeTag && (
-            <div className="list-panel__tools">
-              <button type="button" className="ghost" onClick={() => setActiveTagId(null)}>
+          <div className="list-panel__header-actions">
+            {activeTag && (
+              <button
+                type="button"
+                className="ghost list-panel__tag-clear"
+                onClick={() => setActiveTagId(null)}
+              >
                 Clear tag filter
               </button>
-            </div>
-          )}
+            )}
+            <FilterMenu
+              sort={filters.sort}
+              onSortChange={(value) => updateFilter('sort', value)}
+              from={filters.from}
+              onFromChange={(value) => updateFilter('from', value)}
+              to={filters.to}
+              onToChange={(value) => updateFilter('to', value)}
+              onOpenChange={(open) => {
+                if (open) {
+                  setMenuOpen(false);
+                  setProfileMenuOpen(false);
+                  if (searchOpen) closeSearch();
+                }
+              }}
+            />
+          </div>
         </div>
 
         {loading && (
