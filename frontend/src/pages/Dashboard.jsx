@@ -251,17 +251,23 @@ export default function Dashboard() {
     setSearchOpen(false);
     // Never leave a hidden search filter running once the field collapses.
     setFilters((current) => ({ ...current, search: '' }));
-    if (restoreFocus) searchTriggerRef.current?.focus();
+    if (restoreFocus) {
+      // Blur a focused field before handing focus back to the trigger, so the
+      // next shortcut key doesn't get typed into the collapsed search box.
+      searchInputRef.current?.blur();
+      searchTriggerRef.current?.focus();
+    }
   }, []);
 
   const openSearch = useCallback(() => {
     setMenuOpen(false);
     setProfileMenuOpen(false);
-    setSearchOpen(true);
-    // If the field is already open, keep focus there; the effect above handles
-    // the first open.
-    window.requestAnimationFrame?.(() => searchInputRef.current?.focus());
-  }, []);
+    if (searchOpen) {
+      searchInputRef.current?.focus();
+    } else {
+      setSearchOpen(true);
+    }
+  }, [searchOpen]);
 
   const handleToolbarOpenChange = useCallback((open) => {
     if (open) {

@@ -262,6 +262,7 @@ describe('MemoSpace workspace', () => {
     expect(screen.getByLabelText('Search notes')).toHaveFocus();
 
     await user.keyboard('{Escape}');
+    expect(screen.getByRole('button', { name: 'Search notes' })).toHaveFocus();
     await user.keyboard('?');
     const dialog = await screen.findByRole('dialog', { name: 'Keyboard shortcuts' });
     expect(within(dialog).getByText('Create a new note')).toBeInTheDocument();
