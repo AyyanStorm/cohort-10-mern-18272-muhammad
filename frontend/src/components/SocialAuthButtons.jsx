@@ -126,6 +126,7 @@ export default function SocialAuthButtons({ disabled = false, onPendingChange, r
 
   return (
     <div className="social-auth" aria-label="Social sign in">
+      <p className="social-auth__label">Continue with</p>
       <div className="social-auth__buttons">
         {PROVIDERS.map((provider) => {
           const isBusy = pending === provider.id;
@@ -138,12 +139,12 @@ export default function SocialAuthButtons({ disabled = false, onPendingChange, r
               onClick={() => startSignIn(provider.id)}
               disabled={isDisabled}
               aria-busy={isBusy}
+              title={provider.label}
               aria-label={isBusy ? `Connecting to ${PROVIDER_LABELS[provider.id]}…` : provider.label}
             >
               <span className="social-auth__icon" aria-hidden="true">
                 {isBusy ? <span className="social-auth__spinner" /> : provider.icon}
               </span>
-              <span>{isBusy ? `Connecting to ${PROVIDER_LABELS[provider.id]}…` : provider.label}</span>
             </button>
           );
         })}
