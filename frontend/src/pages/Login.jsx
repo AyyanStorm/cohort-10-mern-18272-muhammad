@@ -5,6 +5,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import { getErrorMessage } from '../utils/errors.js';
 import Logo from '../components/Logo.jsx';
+import SocialAuthButtons from '../components/SocialAuthButtons.jsx';
 
 export default function Login() {
   const { login } = useAuth();
@@ -13,6 +14,7 @@ export default function Login() {
   const [form, setForm] = useState({ email: '', password: '' });
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [socialBusy, setSocialBusy] = useState(false);
 
   const redirectTo = location.state?.from || '/';
   const notice = location.state?.notice || '';
@@ -54,6 +56,15 @@ export default function Login() {
           </p>
         )}
 
+        <SocialAuthButtons
+          disabled={submitting}
+          onPendingChange={setSocialBusy}
+          redirectTo={redirectTo}
+        />
+        <div className="auth-divider" role="separator" aria-label="Or continue with email">
+          <span>or continue with email</span>
+        </div>
+
         <form onSubmit={handleSubmit} noValidate>
           <label htmlFor="email">Email</label>
           <input
@@ -83,7 +94,7 @@ export default function Login() {
             </p>
           )}
 
-          <button type="submit" disabled={submitting}>
+          <button type="submit" disabled={submitting || socialBusy}>
             {submitting ? 'Logging in…' : 'Log in'}
           </button>
         </form>

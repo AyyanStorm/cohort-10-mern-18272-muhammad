@@ -20,3 +20,15 @@ export const resetPasswordSchema = Joi.object({
   token: Joi.string().trim().hex().length(64).required(),
   password: Joi.string().min(8).max(72).required(),
 });
+
+export const supabaseLoginSchema = Joi.object({
+  accessToken: Joi.string().trim().min(20).max(8192).required(),
+});
+
+export const verifyEmailSchema = Joi.object({
+  token: Joi.string().trim().hex().length(64).required(),
+});
+
+export const resendVerificationSchema = Joi.object({
+  email: Joi.string().trim().lowercase().email().max(255).required(),
+});

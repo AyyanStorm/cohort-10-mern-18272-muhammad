@@ -1,6 +1,15 @@
 import { db } from '../config/db.js';
 
-const PUBLIC_COLUMNS = ['id', 'name', 'email', 'created_at', 'updated_at'];
+const PUBLIC_COLUMNS = [
+  'id',
+  'name',
+  'email',
+  'avatar_url',
+  'auth_provider',
+  'email_verified_at',
+  'created_at',
+  'updated_at',
+];
 // Profile responses also carry the AI preference; auth responses keep their shape.
 const PROFILE_COLUMNS = [...PUBLIC_COLUMNS, 'ai_suggestions_enabled'];
 
@@ -16,6 +25,63 @@ export const userRepository = {
 
   async findByEmail(email) {
     return db('users').whereRaw('LOWER(email) = ?', [email.toLowerCase()]).first();
+  },
+
+  async findBySupabaseId(supabaseUserId) {
+    if (!supabaseUserId) return null;
+    return db('users').where({ supabase_user_id: supabaseUserId }).first();
+  },
+
+  async createSocial({
+    name,
+    email,
+    supabaseUserId,
+    avatarUrl,
+    authProvider,
+    emailVerifiedAt,
+  }) {
+    const [id] = await db('users').insert({
+      name,
+      email: email.toLowerCase(),
+      password_hash: null,
+      supabase_user_id: supabaseUserId,
+      avatar_url: avatarUrl || null,
+      auth_provider: authProvider || null,
+      email_verified_at: emailVerifiedAt || null,
+    });
+    return this.findById(id);
+  },
+
+  async linkSupabase({ userId, supabaseUserId, authProvider, avatarUrl }) {
+    const current = await db('users').where({ id: userId }).first();
+    if (!current) return null;
+    await db('users')
+      .where({ id: userId })
+      .update({
+        supabase_user_id: supabaseUserId,
+        auth_provider: authProvider || current.auth_provider || null,
+        avatar_url: current.avatar_url || avatarUrl || null,
+      });
+    return this.findById(userId);
+  },
+
+  async updateAvatarIfMissing(userId, avatarUrl) {
+    if (!avatarUrl) {
+      return db('users').select(PUBLIC_COLUMNS).where({ id: userId }).first();
+    }
+    const changed = await db('users')
+      .where({ id: userId })
+      .whereNull('avatar_url')
+      .update({ avatar_url: avatarUrl });
+    if (!changed) {
+      return db('users').select(PUBLIC_COLUMNS).where({ id: userId }).first();
+    }
+    return this.findById(userId);
+  },
+
+  async markEmailVerified(userId, trx = db, verifiedAt = new Date()) {
+    await trx('users').where({ id: userId }).update({ email_verified_at: verifiedAt });
+    return db('users').select(PUBLIC_COLUMNS).where({ id: userId }).first();
   },
 
   async findById(id) {

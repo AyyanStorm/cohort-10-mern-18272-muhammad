@@ -5,6 +5,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import { getErrorMessage } from '../utils/errors.js';
 import Logo from '../components/Logo.jsx';
+import SocialAuthButtons from '../components/SocialAuthButtons.jsx';
 
 const EMPTY_FORM = { name: '', email: '', password: '', confirmPassword: '' };
 
@@ -14,6 +15,7 @@ export default function Signup() {
   const [form, setForm] = useState(EMPTY_FORM);
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [socialBusy, setSocialBusy] = useState(false);
 
   function updateField(event) {
     const { name, value } = event.target;
@@ -41,7 +43,7 @@ export default function Signup() {
         email: form.email.trim(),
         password: form.password,
       });
-      toast.success('Account created');
+      toast.success('Account created. Check your email to verify your address.');
       navigate('/', { replace: true });
     } catch (err) {
       const message = getErrorMessage(err, 'Could not create your account');
@@ -60,6 +62,15 @@ export default function Signup() {
           Create <em className="heading-accent">account</em>
         </h1>
         <p className="muted">Your notes stay private to you.</p>
+
+        <SocialAuthButtons
+          disabled={submitting}
+          onPendingChange={setSocialBusy}
+          redirectTo="/"
+        />
+        <div className="auth-divider" role="separator" aria-label="Or sign up with email">
+          <span>or sign up with email</span>
+        </div>
 
         <form onSubmit={handleSubmit} noValidate>
           <label htmlFor="name">Name</label>
@@ -111,7 +122,7 @@ export default function Signup() {
             </p>
           )}
 
-          <button type="submit" disabled={submitting}>
+          <button type="submit" disabled={submitting || socialBusy}>
             {submitting ? 'Creating account…' : 'Sign up'}
           </button>
         </form>

@@ -1,5 +1,6 @@
 import { logger } from '../config/logger.js';
 import env from '../config/env.js';
+import emailVerificationTokenRepository from '../repositories/emailVerificationTokenRepository.js';
 import passwordResetTokenRepository from '../repositories/passwordResetTokenRepository.js';
 import tokenRepository from '../repositories/tokenRepository.js';
 import userRepository from '../repositories/userRepository.js';
@@ -8,6 +9,7 @@ import { signAccessToken } from '../utils/jwt.js';
 import { hashPassword, verifyPassword } from '../utils/password.js';
 import { createResetToken, hashResetToken } from '../utils/resetToken.js';
 import mailer from './mailer.js';
+import supabaseAuthService from './supabaseAuthService.js';
 
 function toPublicUser(user) {
   if (!user) return null;
@@ -15,8 +17,15 @@ function toPublicUser(user) {
     id: user.id,
     name: user.name,
     email: user.email,
+    avatar_url: user.avatar_url || null,
+    auth_provider: user.auth_provider || null,
+    email_verified: Boolean(user.email_verified_at),
     created_at: user.created_at,
   };
+}
+
+function isDuplicateEntry(error) {
+  return error?.code === 'ER_DUP_ENTRY' || error?.errno === 1062;
 }
 
 export const authService = {
@@ -28,6 +37,10 @@ export const authService = {
 
     const passwordHash = await hashPassword(password);
     const user = await userRepository.create({ name, email, passwordHash });
+
+    // Best-effort: a mail outage must not discard the account. The link is
+    // logged by the mailer when SMTP is not configured.
+    await this.sendVerificationEmail(user);
 
     // Signing up logs the user in: the same token/cookie flow as login, so the
     // client never has to send a second request with the password it just typed.
@@ -44,8 +57,121 @@ export const authService = {
       throw new AppError('Invalid email or password', 401, 'INVALID_CREDENTIALS');
     }
 
+    if (env.requireEmailVerification && !user.email_verified_at) {
+      throw new AppError(
+        'Verify your email address before logging in. Check your inbox for the verification link.',
+        403,
+        'EMAIL_NOT_VERIFIED',
+      );
+    }
+
     const { token, jti } = signAccessToken(user);
     logger.info({ event: 'auth.login', userId: user.id, jti }, 'user logged in');
+
+    return { token, user: toPublicUser(user) };
+  },
+
+  /**
+   * Exchanges a verified Supabase OAuth identity for the application's own
+   * httpOnly session cookie. Supabase access tokens are only accepted here and
+   * are verified server-side; client-supplied user ids are never trusted.
+   */
+  async loginWithSupabase({ accessToken }) {
+    const identity = await supabaseAuthService.verifyAccessToken(accessToken);
+
+    let user = await userRepository.findBySupabaseId(identity.id);
+    let created = false;
+    let linked = false;
+
+    if (!user) {
+      const existing = await userRepository.findByEmail(identity.email);
+
+      if (existing) {
+        if (existing.supabase_user_id && existing.supabase_user_id !== identity.id) {
+          throw new AppError(
+            'This email is already linked to a different sign-in account. Log in the way you originally signed up.',
+            409,
+            'ACCOUNT_LINK_CONFLICT',
+          );
+        }
+        if (!identity.emailVerified) {
+          throw new AppError(
+            'An account with this email already exists. Verify your email with the provider before linking it.',
+            409,
+            'ACCOUNT_LINK_REQUIRES_VERIFIED_EMAIL',
+          );
+        }
+        user = await userRepository.linkSupabase({
+          userId: existing.id,
+          supabaseUserId: identity.id,
+          authProvider: identity.provider,
+          avatarUrl: identity.avatarUrl,
+        });
+        linked = true;
+      } else {
+        try {
+          user = await userRepository.createSocial({
+            name: identity.name,
+            email: identity.email,
+            supabaseUserId: identity.id,
+            avatarUrl: identity.avatarUrl,
+            authProvider: identity.provider,
+            emailVerifiedAt: identity.emailVerified ? new Date() : null,
+          });
+          created = true;
+        } catch (error) {
+          if (!isDuplicateEntry(error)) throw error;
+          // Two first-time callbacks can race. Re-read the winning row and only
+          // link when the identity matches safely.
+          user = await userRepository.findBySupabaseId(identity.id);
+          if (!user) {
+            const raced = await userRepository.findByEmail(identity.email);
+            if (!raced) throw error;
+            if (
+              !identity.emailVerified ||
+              (raced.supabase_user_id && raced.supabase_user_id !== identity.id)
+            ) {
+              throw new AppError(
+                'An account with this email already exists. Log in the way you originally signed up.',
+                409,
+                'ACCOUNT_LINK_CONFLICT',
+              );
+            }
+            user = await userRepository.linkSupabase({
+              userId: raced.id,
+              supabaseUserId: identity.id,
+              authProvider: identity.provider,
+              avatarUrl: identity.avatarUrl,
+            });
+            linked = true;
+          }
+        }
+      }
+    } else if (identity.avatarUrl && !user.avatar_url) {
+      user = await userRepository.updateAvatarIfMissing(user.id, identity.avatarUrl);
+    }
+
+    if (!user) {
+      throw new AppError('Could not create or find that account', 500, 'SOCIAL_ACCOUNT_FAILED');
+    }
+
+    if (env.requireEmailVerification && !user.email_verified_at) {
+      throw new AppError('Verify your email address before logging in.', 403, 'EMAIL_NOT_VERIFIED');
+    }
+
+    const { token, jti } = signAccessToken(user);
+    logger.info(
+      {
+        event: 'auth.supabase_login',
+        userId: user.id,
+        provider: identity.provider,
+        created,
+        linked,
+        privateRelay: identity.isPrivateRelay,
+        jti,
+      },
+      'user logged in with Supabase OAuth',
+    );
 
     return { token, user: toPublicUser(user) };
   },
@@ -62,6 +188,68 @@ export const authService = {
     });
 
     logger.info({ event: 'auth.logout', userId, jti }, 'user logged out');
+  },
+
+  async sendVerificationEmail(user) {
+    const { token, hash } = createResetToken();
+    const expiresAt = new Date(Date.now() + env.emailVerificationTtlMinutes * 60_000);
+
+    await emailVerificationTokenRepository.invalidateForUser(user.id);
+    await emailVerificationTokenRepository.create({
+      userId: user.id,
+      tokenHash: hash,
+      expiresAt,
+    });
+
+    const verifyUrl = `${env.clientUrl.replace(/\/$/, '')}/verify-email?token=${token}`;
+    // Tests that do not exercise mail delivery skip the SMTP round-trip; the
+    // token row is still created so verification behaviour can be tested.
+    if (!env.isTest || env.requireEmailVerification) {
+      await mailer.sendVerificationEmail({
+        to: user.email,
+        verifyUrl,
+        expiresInHours: Math.max(1, Math.round(env.emailVerificationTtlMinutes / 60)),
+      });
+    }
+    logger.info({ event: 'auth.verification_sent', userId: user.id }, 'verification email queued');
+  },
+
+  /** Always answers the same way, whether or not the address exists. */
+  async resendVerification({ email }) {
+    const user = await userRepository.findByEmail(email);
+    if (user && !user.email_verified_at) {
+      await this.sendVerificationEmail(user);
+    }
+    return { message: 'If that email needs verification, a new link is on its way.' };
+  },
+
+  async verifyEmail({ token }) {
+    const tokenHash = hashResetToken(token);
+    const row = await emailVerificationTokenRepository.findUsableByHash(tokenHash);
+
+    if (!row) {
+      throw new AppError(
+        'This verification link is invalid or has expired',
+        400,
+        'INVALID_VERIFICATION_TOKEN',
+      );
+    }
+
+    await emailVerificationTokenRepository.runInTransaction(async (trx) => {
+      const consumed = await emailVerificationTokenRepository.consume(row.id, trx);
+      if (!consumed) {
+        throw new AppError(
+          'This verification link has already been used',
+          400,
+          'INVALID_VERIFICATION_TOKEN',
+        );
+      }
+      await userRepository.markEmailVerified(row.user_id, trx);
+      await emailVerificationTokenRepository.invalidateForUser(row.user_id, trx);
+    });
+
+    logger.info({ event: 'auth.email_verified', userId: row.user_id }, 'email verified');
+    return { message: 'Email verified. You can log in now.' };
   },
 
   /**

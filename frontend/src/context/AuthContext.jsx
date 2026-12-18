@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 
-import { loginRequest, logoutRequest, signupRequest } from '../api/auth.js';
+import { loginRequest, logoutRequest, signupRequest, supabaseLoginRequest } from '../api/auth.js';
 import { fetchMe, updateMe } from '../api/users.js';
 
 const AuthContext = createContext(null);
@@ -70,6 +70,14 @@ export function AuthProvider({ children }) {
     return data.user;
   }, []);
 
+  const loginWithSupabase = useCallback(async (accessToken) => {
+    // The OAuth callback verifies the Supabase token server-side and receives
+    // the same httpOnly session cookie as password login.
+    const data = await supabaseLoginRequest(accessToken);
+    setUser(data.user);
+    return data.user;
+  }, []);
+
   const logout = useCallback(async () => {
     try {
       await logoutRequest();
@@ -100,11 +108,21 @@ export function AuthProvider({ children }) {
       isAuthenticated: Boolean(user),
       login,
       signup,
+      loginWithSupabase,
       logout,
       updatePreferences,
       updateProfile,
     }),
-    [user, loading, login, signup, logout, updatePreferences, updateProfile],
+    [
+      user,
+      loading,
+      login,
+      signup,
+      loginWithSupabase,
+      logout,
+      updatePreferences,
+      updateProfile,
+    ],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

@@ -1,0 +1,140 @@
+import { useEffect, useRef, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+
+import Logo from '../components/Logo.jsx';
+import { useAuth } from '../context/AuthContext.jsx';
+import { getSupabaseClient } from '../lib/supabase.js';
+import {
+  OAUTH_REDIRECT_STORAGE_KEY,
+  SOCIAL_AUTH_NOT_CONFIGURED_MESSAGE,
+  describeOAuthError,
+  describeOAuthException,
+} from '../utils/oauth.js';
+import { safeRedirectPath } from '../utils/redirect.js';
+
+function callbackParams() {
+  const query = new URLSearchParams(window.location.search);
+  const hash = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+  return new URLSearchParams([...query.entries(), ...hash.entries()]);
+}
+
+async function completeOAuthCallback(loginWithSupabase) {
+  const params = callbackParams();
+
+  if (params.get('error') || params.get('error_code')) {
+    const error = new Error(describeOAuthError(params));
+    error.userMessage = error.message;
+    throw error;
+  }
+
+  const code = params.get('code');
+  if (!code) {
+    const error = new Error('This sign-in link is missing its authorization code. Please start again.');
+    error.userMessage = error.message;
+    throw error;
+  }
+
+  const supabase = getSupabaseClient();
+  if (!supabase) {
+    const error = new Error(SOCIAL_AUTH_NOT_CONFIGURED_MESSAGE);
+    error.userMessage = error.message;
+    throw error;
+  }
+
+  const { data, error: exchangeError } = await supabase.auth.exchangeCodeForSession(code);
+  if (exchangeError) throw exchangeError;
+
+  const accessToken = data?.session?.access_token;
+  if (!accessToken) {
+    const error = new Error('Sign in could not be completed. Please try again.');
+    error.userMessage = error.message;
+    throw error;
+  }
+
+  await loginWithSupabase(accessToken);
+
+  // The app now owns an httpOnly session cookie; remove the temporary Supabase
+  // browser session so tokens are not left in localStorage.
+  try {
+    await supabase.auth.signOut({ scope: 'local' });
+  } catch {
+    // Clearing the local bridge session is best-effort.
+  }
+
+  let stored = null;
+  try {
+    stored = window.sessionStorage.getItem(OAUTH_REDIRECT_STORAGE_KEY);
+    window.sessionStorage.removeItem(OAUTH_REDIRECT_STORAGE_KEY);
+  } catch {
+    stored = null;
+  }
+  return safeRedirectPath(stored, '/');
+}
+
+export default function AuthCallback() {
+  const { loginWithSupabase } = useAuth();
+  const navigate = useNavigate();
+  const [error, setError] = useState('');
+  const workRef = useRef(null);
+
+  useEffect(() => {
+    let active = true;
+
+    if (!workRef.current) {
+      workRef.current = completeOAuthCallback(loginWithSupabase);
+    }
+
+    workRef.current
+      .then((target) => {
+        if (active) navigate(target, { replace: true });
+      })
+      .catch((err) => {
+        if (active) {
+          setError(
+            describeOAuthException(
+              err,
+              'Sign in could not be completed. Please try again.',
+            ),
+          );
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [loginWithSupabase, navigate]);
+
+  return (
+    <main className="auth-shell">
+      <section className="card auth-card auth-callback-card">
+        <Logo className="brand" />
+        {error ? (
+          <>
+            <h1>
+              Sign in <em className="heading-accent">failed</em>
+            </h1>
+            <p className="alert" role="alert">
+              {error}
+            </p>
+            <p className="muted auth-switch">
+              <Link to="/login">Back to log in</Link>
+            </p>
+            <p className="muted auth-switch">
+              <Link to="/signup">Create an account</Link>
+            </p>
+          </>
+        ) : (
+          <>
+            <h1>
+              Signing you <em className="heading-accent">in</em>
+            </h1>
+            <div className="auth-callback__loading" role="status" aria-live="polite">
+              <span className="social-auth__spinner" aria-hidden="true" />
+              <p className="muted">Completing secure sign in…</p>
+            </div>
+          </>
+        )}
+      </section>
+    </main>
+  );
+}

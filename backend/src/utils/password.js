@@ -7,6 +7,8 @@ export function hashPassword(plain) {
 }
 
 export function verifyPassword(plain, hash) {
+  // Social-only accounts have no password hash; never let bcrypt throw on null.
+  if (typeof hash !== 'string' || hash.length === 0) return Promise.resolve(false);
   return bcrypt.compare(plain, hash);
 }
 

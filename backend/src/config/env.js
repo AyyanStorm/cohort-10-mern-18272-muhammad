@@ -65,7 +65,17 @@ const env = {
     from: process.env.MAIL_FROM || 'Notes <no-reply@notes.local>',
   },
   passwordResetTtlMinutes: readNumber(process.env.PASSWORD_RESET_TTL_MINUTES, 30),
+  emailVerificationTtlMinutes: readNumber(process.env.EMAIL_VERIFICATION_TTL_MINUTES, 24 * 60),
+  // When true, password login refuses accounts whose email has not been verified.
+  // Default false keeps the existing signup → dashboard flow and demo accounts working.
+  requireEmailVerification: process.env.REQUIRE_EMAIL_VERIFICATION === 'true',
   bcryptRounds: readNumber(process.env.BCRYPT_ROUNDS, isTest ? 4 : 12),
+  // Supabase Auth is the OAuth identity provider for Google/Facebook/Apple.
+  // Both values are public client configuration; never put a service-role key here.
+  supabase: {
+    url: (process.env.SUPABASE_URL || '').replace(/\/+$/, ''),
+    anonKey: process.env.SUPABASE_ANON_KEY || '',
+  },
 };
 
 // A missing JWT_SECRET is only tolerable in development and test, where the
