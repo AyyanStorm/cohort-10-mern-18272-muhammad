@@ -3,20 +3,20 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#F3EEE3" />
-    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#111315" />
+    <meta name="color-scheme" content="dark light" />
     <meta
       name="description"
       content="MemoSpace — private rich-text notes with search, folders, AI suggestions, import/export and real-time sync"
     />
     <script>
-      // Run before the stylesheet paints so the stored (or system) theme is on
-      // <html data-theme> from the first frame — no light flash before dark.
+      // Run before the stylesheet paints so the stored theme is on <html data-theme>
+      // from the first frame — dark is the MemoSpace default, with no light flash.
       (function () {
         try {
           var stored = window.localStorage.getItem('theme');
           var choice =
-            stored === 'light' || stored === 'dark' || stored === 'system' ? stored : 'system';
+            stored === 'light' || stored === 'dark' || stored === 'system' ? stored : 'dark';
           var prefersDark =
             typeof window.matchMedia === 'function' &&
             window.matchMedia('(prefers-color-scheme: dark)').matches;
@@ -25,10 +25,10 @@
           document.documentElement.style.colorScheme = resolved;
           var themeMeta = document.querySelector('meta[name="theme-color"]');
           if (themeMeta) {
-            themeMeta.setAttribute('content', resolved === 'dark' ? '#111111' : '#F3EEE3');
+            themeMeta.setAttribute('content', resolved === 'dark' ? '#111315' : '#F5F3EE');
           }
         } catch (e) {
-          /* localStorage/matchMedia unavailable: CSS falls back to prefers-color-scheme. */
+          /* localStorage/matchMedia unavailable: CSS falls back to the default palette. */
         }
       })();
     </script>
@@ -39,6 +39,10 @@
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@1,9..144,600&family=Inter:wght@400;500;600;700;800&display=swap"
+    />
     <title>MemoSpace</title>
   </head>
   <body>

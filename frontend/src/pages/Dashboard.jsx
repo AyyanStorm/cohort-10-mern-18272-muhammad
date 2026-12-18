@@ -67,6 +67,14 @@ function SearchIcon() {
   );
 }
 
+function PlusIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
+      <path d="M12 5v14M5 12h14" />
+    </svg>
+  );
+}
+
 function LogoutIcon() {
   return (
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -304,12 +312,13 @@ export default function Dashboard() {
   return (
     <main className="shell shell--dashboard">
       <header className="app-header">
-        <div>
+        <div className="app-header__top">
           <div className="app-header__brand">
             <button
               type="button"
               className="menu-button"
               aria-label={menuOpen ? 'Close menu' : 'Open menu'}
+              title={menuOpen ? 'Close menu' : 'Open menu'}
               aria-expanded={menuOpen}
               aria-controls="tags-menu"
               onClick={() => {
@@ -322,15 +331,15 @@ export default function Dashboard() {
             </button>
             <Logo className="app-header__logo" size={32} />
           </div>
-          <h1>
-            Your <em className="heading-accent">notes</em>
-          </h1>
-          <p className="muted">Private to {user?.email}</p>
-        </div>
-        <div className={`header-actions${searchOpen ? ' header-actions--searching' : ''}`}>
-          <button type="button" onClick={() => navigate('/notes/new')}>
-            New note
-          </button>
+          <div className={`header-actions${searchOpen ? ' header-actions--searching' : ''}`}>
+            <button
+              type="button"
+              className="new-note-button"
+              onClick={() => navigate('/notes/new')}
+            >
+              <PlusIcon />
+              <span>New note</span>
+            </button>
           <div className={`header-search${searchOpen ? ' header-search--open' : ''}`}>
             <div className="header-search__field">
               <label className="visually-hidden" htmlFor="notes-search">
@@ -359,6 +368,7 @@ export default function Dashboard() {
               type="button"
               className="header-search__trigger"
               aria-label={searchOpen ? 'Close search' : 'Search notes'}
+              title={searchOpen ? 'Close search' : 'Search notes'}
               aria-expanded={searchOpen}
               aria-controls="notes-search"
               onClick={() => {
@@ -384,6 +394,7 @@ export default function Dashboard() {
               type="button"
               className="menu-button profile-menu__trigger"
               aria-label={profileMenuOpen ? 'Close profile menu' : 'Open profile menu'}
+              title={profileMenuOpen ? 'Close profile menu' : 'Open profile menu'}
               aria-haspopup="menu"
               aria-expanded={profileMenuOpen}
               aria-controls="profile-menu"
@@ -433,9 +444,17 @@ export default function Dashboard() {
                 </button>
               </div>
             )}
+            </div>
           </div>
         </div>
       </header>
+
+      <div className="page-heading">
+        <h1>
+          Your <em className="heading-accent">notes</em>
+        </h1>
+        <p className="muted">Private to {user?.email}</p>
+      </div>
 
       {menuOpen && (
         <div
@@ -505,7 +524,7 @@ export default function Dashboard() {
           </div>
         </aside>
 
-        <section className="card list-panel">
+        <section className="list-panel">
         <div className="list-panel__header">
           <h2 className="badge">{loading ? 'Loading…' : countLabel}</h2>
           <div className="list-panel__header-actions">
@@ -522,6 +541,7 @@ export default function Dashboard() {
               type="button"
               className="menu-button view-toggle"
               aria-label={notesView === 'grid' ? 'Switch to list view' : 'Switch to grid view'}
+              title={notesView === 'grid' ? 'Switch to list view' : 'Switch to grid view'}
               onClick={() => changeNotesView(notesView === 'grid' ? 'list' : 'grid')}
             >
               {notesView === 'grid' ? <GridViewIcon /> : <ListViewIcon />}

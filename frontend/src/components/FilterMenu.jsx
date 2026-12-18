@@ -99,6 +99,7 @@ export default function FilterMenu({
         type="button"
         className="filter-menu__trigger"
         aria-label="Filters and sort"
+        title="Filters and sort"
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-controls="filter-menu"
