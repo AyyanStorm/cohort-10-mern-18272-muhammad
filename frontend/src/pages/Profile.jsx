@@ -3,6 +3,7 @@ import toast from 'react-hot-toast';
 import { Link } from 'react-router-dom';
 
 import { exportNotes, importNotes } from '../api/notes.js';
+import Modal from '../components/Modal.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { getErrorMessage } from '../utils/errors.js';
 import { formatDate } from '../utils/format.js';
@@ -149,22 +150,19 @@ function AccountDetailsForm({ user, onSave, saved, onSaved, onDirty }) {
   );
 }
 
-function ChangePasswordForm({ onSave }) {
+function ChangePasswordForm({ onSave, onClose }) {
   const [passwords, setPasswords] = useState({ current: '', next: '', confirm: '' });
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
-  const [saved, setSaved] = useState(false);
 
   function updateField(event) {
     const { name: field, value } = event.target;
     setPasswords((current) => ({ ...current, [field]: value }));
-    if (saved) setSaved(false);
   }
 
   async function handleSubmit(event) {
     event.preventDefault();
     setErrors({});
-    setSaved(false);
 
     if (!passwords.current) {
       setErrors({ current: 'Enter your current password.' });
@@ -183,8 +181,8 @@ function ChangePasswordForm({ onSave }) {
     try {
       await onSave({ currentPassword: passwords.current, newPassword: passwords.next });
       setPasswords({ current: '', next: '', confirm: '' });
-      setSaved(true);
       toast.success('Password changed. Other sessions were signed out.');
+      onClose?.();
     } catch (err) {
       const { code, message } = errorDetails(err);
       const fallback = getErrorMessage(err, 'Could not change your password');
@@ -202,75 +200,150 @@ function ChangePasswordForm({ onSave }) {
   }
 
   return (
-    <section className="card profile-card" aria-labelledby="change-password-heading">
-      <h2 id="change-password-heading">Change password</h2>
-      <p className="muted">Your other sessions are signed out when the password changes.</p>
+    <form onSubmit={handleSubmit} noValidate>
+      <label htmlFor="current-password">Current password</label>
+      <input
+        id="current-password"
+        name="current"
+        type="password"
+        autoComplete="current-password"
+        value={passwords.current}
+        onChange={updateField}
+        required
+      />
+      {errors.current && (
+        <p className="field-error" role="alert">
+          {errors.current}
+        </p>
+      )}
 
-      <form onSubmit={handleSubmit} noValidate>
-        <label htmlFor="current-password">Current password</label>
-        <input
-          id="current-password"
-          name="current"
-          type="password"
-          autoComplete="current-password"
-          value={passwords.current}
-          onChange={updateField}
-          required
-        />
-        {errors.current && (
-          <p className="field-error" role="alert">
-            {errors.current}
-          </p>
-        )}
+      <label htmlFor="new-password">New password</label>
+      <input
+        id="new-password"
+        name="next"
+        type="password"
+        autoComplete="new-password"
+        value={passwords.next}
+        onChange={updateField}
+        required
+      />
+      {errors.next && (
+        <p className="field-error" role="alert">
+          {errors.next}
+        </p>
+      )}
 
-        <label htmlFor="new-password">New password</label>
-        <input
-          id="new-password"
-          name="next"
-          type="password"
-          autoComplete="new-password"
-          value={passwords.next}
-          onChange={updateField}
-          required
-        />
-        {errors.next && (
-          <p className="field-error" role="alert">
-            {errors.next}
-          </p>
-        )}
+      <label htmlFor="confirm-password">Confirm new password</label>
+      <input
+        id="confirm-password"
+        name="confirm"
+        type="password"
+        autoComplete="new-password"
+        value={passwords.confirm}
+        onChange={updateField}
+        required
+      />
+      {errors.confirm && (
+        <p className="field-error" role="alert">
+          {errors.confirm}
+        </p>
+      )}
 
-        <label htmlFor="confirm-password">Confirm new password</label>
-        <input
-          id="confirm-password"
-          name="confirm"
-          type="password"
-          autoComplete="new-password"
-          value={passwords.confirm}
-          onChange={updateField}
-          required
-        />
-        {errors.confirm && (
-          <p className="field-error" role="alert">
-            {errors.confirm}
-          </p>
-        )}
+      {errors.general && (
+        <p className="alert" role="alert">
+          {errors.general}
+        </p>
+      )}
 
-        {errors.general && (
-          <p className="alert" role="alert">
-            {errors.general}
-          </p>
-        )}
-
-        <button type="submit" disabled={saving}>
-          {saving ? 'Changing…' : 'Change password'}
+      <div className="modal-actions password-dialog__actions">
+        <button type="button" className="ghost" onClick={onClose} disabled={saving}>
+          Cancel
         </button>
-        {saved && (
-          <p className="saved-note" role="status">
-            Saved
-          </p>
-        )}
-      </form>
-    </section>
+        <button type="submit" disabled={saving}>
+          {saving ? 'Changing…' : 'Update password'}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+function LockIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width="22"
+      height="22"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.9"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <rect x="4" y="10" width="16" height="10" rx="2.5" />
+      <path d="M8 10V7a4 4 0 0 1 8 0v3" />
+      <circle cx="12" cy="15" r="1.2" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
+
+function ChevronRightIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width="20"
+      height="20"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M9 5l7 7-7 7" />
+    </svg>
+  );
+}
+
+function CloseIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width="18"
+      height="18"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      aria-hidden="true"
+    >
+      <path d="M6 6l12 12M18 6L6 18" />
+    </svg>
+  );
+}
+
+function PasswordOption({ onOpen }) {
+  return (
+    <button
+      type="button"
+      className="password-option"
+      aria-label="Change password"
+      aria-haspopup="dialog"
+      onClick={onOpen}
+    >
+      <span className="password-option__icon" aria-hidden="true">
+        <LockIcon />
+      </span>
+      <span className="password-option__copy">
+        <span className="password-option__title">Change password</span>
+        <span className="password-option__hint">
+          Update your password and sign out other sessions.
+        </span>
+      </span>
+      <span className="password-option__chevron" aria-hidden="true">
+        <ChevronRightIcon />
+      </span>
+    </button>
   );
 }
 
@@ -413,6 +486,7 @@ export default function Profile() {
   // Lives on the page, not the form: saving a name/email remounts the form
   // (keyed on the stored user), which would wipe a local confirmation.
   const [accountSaved, setAccountSaved] = useState(false);
+  const [passwordOpen, setPasswordOpen] = useState(false);
 
   async function handleAiToggle(event) {
     const enabled = event.target.checked;
@@ -453,26 +527,54 @@ export default function Profile() {
           onSaved={() => setAccountSaved(true)}
           onDirty={() => setAccountSaved(false)}
         />
-        <ChangePasswordForm onSave={updateProfile} />
+        <div className="profile-side">
+          <PasswordOption onOpen={() => setPasswordOpen(true)} />
 
-        <section className="card profile-card profile-card--preferences">
-          <div className="preference">
-            <label htmlFor="ai-suggestions-toggle">
-              <input
-                id="ai-suggestions-toggle"
-                type="checkbox"
-                checked={user?.aiSuggestionsEnabled ?? true}
-                onChange={handleAiToggle}
-                disabled={savingPreference}
-              />
-              AI suggestions
-            </label>
-            <p className="muted">Suggest tags and a folder for new notes. Off means nothing is analysed.</p>
-          </div>
-        </section>
+          <section className="card profile-card profile-card--preferences">
+            <div className="preference">
+              <label htmlFor="ai-suggestions-toggle">
+                <input
+                  id="ai-suggestions-toggle"
+                  type="checkbox"
+                  checked={user?.aiSuggestionsEnabled ?? true}
+                  onChange={handleAiToggle}
+                  disabled={savingPreference}
+                />
+                AI suggestions
+              </label>
+              <p className="muted">
+                Suggest tags and a folder for new notes. Off means nothing is analysed.
+              </p>
+            </div>
+          </section>
+        </div>
 
         <ExportImportCard />
       </div>
+
+      <Modal
+        open={passwordOpen}
+        titleId="change-password-dialog-title"
+        onClose={() => setPasswordOpen(false)}
+        initialFocusSelector="#current-password"
+        className="password-dialog"
+      >
+        <div className="password-dialog__header">
+          <div>
+            <h2 id="change-password-dialog-title">Change password</h2>
+            <p className="muted">Your other sessions are signed out when the password changes.</p>
+          </div>
+          <button
+            type="button"
+            className="password-dialog__close"
+            aria-label="Close change password dialog"
+            onClick={() => setPasswordOpen(false)}
+          >
+            <CloseIcon />
+          </button>
+        </div>
+        <ChangePasswordForm onSave={updateProfile} onClose={() => setPasswordOpen(false)} />
+      </Modal>
     </main>
   );
 }

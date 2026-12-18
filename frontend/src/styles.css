@@ -2193,9 +2193,19 @@ button.note-card__body:active:not(:disabled) {
   align-items: start;
 }
 
+.profile-side {
+  display: grid;
+  gap: 24px;
+  align-content: start;
+}
+
 @media (min-width: 820px) {
   .profile-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 28px;
+  }
+
+  .profile-side {
     gap: 28px;
   }
 }
@@ -2265,11 +2275,148 @@ button.note-card__body:active:not(:disabled) {
 }
 
 .profile-card--preferences {
-  grid-column: 1 / -1;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   gap: 20px;
+}
+
+.password-option {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 14px;
+  width: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 20px 22px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface-gradient);
+  color: var(--fg);
+  box-shadow: none;
+  text-align: left;
+  cursor: pointer;
+  transform: none;
+  transition:
+    transform 120ms ease-out,
+    box-shadow 120ms ease-out,
+    background-color 120ms ease-out;
+}
+
+.password-option:hover:not(:disabled) {
+  background: var(--surface-gradient);
+  color: var(--fg);
+  transform: translate(-2px, -2px);
+  box-shadow: var(--shadow-sm);
+}
+
+.password-option:active:not(:disabled) {
+  transform: translate(1px, 1px);
+  box-shadow: none;
+}
+
+.password-option__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 46px;
+  height: 46px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  color: var(--fg);
+}
+
+.password-option__copy {
+  display: grid;
+  gap: 2px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.password-option__title {
+  font-family: var(--font-heading);
+  font-size: 1rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+.password-option__hint {
+  font-size: 0.86rem;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+.password-option__chevron {
+  display: inline-flex;
+  flex: 0 0 auto;
+  color: var(--muted);
+  transition: transform 140ms ease-out, color 140ms ease-out;
+}
+
+.password-option:hover .password-option__chevron {
+  color: var(--accent);
+  transform: translateX(2px);
+}
+
+.password-dialog {
+  max-width: 460px;
+  padding: 24px;
+}
+
+@media (min-width: 560px) {
+  .password-dialog {
+    padding: 28px;
+  }
+}
+
+.password-dialog__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 4px;
+}
+
+.password-dialog__header h2 {
+  margin: 0 0 6px;
+}
+
+.password-dialog__close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  min-height: 40px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--fg);
+  box-shadow: none;
+  transform: none;
+}
+
+.password-dialog__close:hover:not(:disabled) {
+  background: var(--accent-soft);
+  color: var(--fg);
+  transform: none;
+  box-shadow: none;
+}
+
+.password-dialog form {
+  display: grid;
+}
+
+.password-dialog__actions {
+  margin-top: var(--space-4);
 }
 
 .profile-card--data {
@@ -2363,6 +2510,38 @@ button.note-card__body:active:not(:disabled) {
   place-items: center;
   padding: var(--space-4);
   background: var(--overlay);
+}
+
+.modal-backdrop--blur {
+  -webkit-backdrop-filter: blur(6px) saturate(115%);
+  backdrop-filter: blur(6px) saturate(115%);
+  animation: modal-backdrop-in 180ms ease-out;
+}
+
+.password-dialog {
+  animation: modal-dialog-in 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes modal-backdrop-in {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes modal-dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 
 .modal {
