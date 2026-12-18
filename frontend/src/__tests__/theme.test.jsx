@@ -12,8 +12,8 @@ describe('theme utilities', () => {
     document.documentElement.removeAttribute('data-theme');
   });
 
-  it('defaults to the system choice when nothing is stored', () => {
-    expect(getStoredTheme()).toBe('system');
+  it('defaults to the dark theme when nothing is stored', () => {
+    expect(getStoredTheme()).toBe('dark');
   });
 
   it('resolves the system choice from prefers-color-scheme', () => {
@@ -51,10 +51,10 @@ describe('theme utilities', () => {
     document.head.appendChild(meta);
 
     setThemeChoice('dark');
-    expect(meta.getAttribute('content')).toBe('#111111');
+    expect(meta.getAttribute('content')).toBe('#111315');
 
     setThemeChoice('light');
-    expect(meta.getAttribute('content')).toBe('#F3EEE3');
+    expect(meta.getAttribute('content')).toBe('#F5F3EE');
 
     meta.remove();
   });

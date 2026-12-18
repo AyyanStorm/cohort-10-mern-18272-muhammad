@@ -1,17 +1,18 @@
 export const THEME_STORAGE_KEY = 'theme';
 export const THEME_CHOICES = ['light', 'dark', 'system'];
 export const SYSTEM_THEME_QUERY = '(prefers-color-scheme: dark)';
-export const THEME_COLORS = { light: '#F3EEE3', dark: '#111111' };
+export const THEME_COLORS = { light: '#F5F3EE', dark: '#111315' };
+export const DEFAULT_THEME = 'dark';
 
 let systemWatcherAttached = false;
 
-/** The stored choice ('light' | 'dark' | 'system'); anything else means system. */
+/** The stored choice ('light' | 'dark' | 'system'); MemoSpace defaults to dark. */
 export function getStoredTheme() {
   try {
     const value = window.localStorage.getItem(THEME_STORAGE_KEY);
-    return THEME_CHOICES.includes(value) ? value : 'system';
+    return THEME_CHOICES.includes(value) ? value : DEFAULT_THEME;
   } catch {
-    return 'system';
+    return DEFAULT_THEME;
   }
 }
 
@@ -38,7 +39,7 @@ export function applyTheme(choice) {
 }
 
 export function setThemeChoice(choice) {
-  const next = THEME_CHOICES.includes(choice) ? choice : 'system';
+  const next = THEME_CHOICES.includes(choice) ? choice : DEFAULT_THEME;
   try {
     window.localStorage.setItem(THEME_STORAGE_KEY, next);
   } catch {
@@ -72,4 +73,4 @@ export function initTheme() {
   return choice;
 }
 
-export default { THEME_STORAGE_KEY, THEME_CHOICES, getStoredTheme, resolveTheme, applyTheme, setThemeChoice, initTheme };
+export default { THEME_STORAGE_KEY, THEME_CHOICES, DEFAULT_THEME, getStoredTheme, resolveTheme, applyTheme, setThemeChoice, initTheme };

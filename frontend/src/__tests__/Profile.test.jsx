@@ -376,16 +376,16 @@ describe('Profile page', () => {
 
     expect(screen.queryByRole('heading', { name: 'Appearance' })).not.toBeInTheDocument();
     const toggle = screen.getByRole('switch', { name: 'Dark mode' });
-    expect(toggle).toHaveAttribute('aria-checked', 'false');
-
-    await user.click(toggle);
-    expect(document.documentElement).toHaveAttribute('data-theme', 'dark');
-    expect(window.localStorage.getItem('theme')).toBe('dark');
     expect(toggle).toHaveAttribute('aria-checked', 'true');
 
     await user.click(toggle);
     expect(document.documentElement).toHaveAttribute('data-theme', 'light');
     expect(window.localStorage.getItem('theme')).toBe('light');
     expect(toggle).toHaveAttribute('aria-checked', 'false');
+
+    await user.click(toggle);
+    expect(document.documentElement).toHaveAttribute('data-theme', 'dark');
+    expect(window.localStorage.getItem('theme')).toBe('dark');
+    expect(toggle).toHaveAttribute('aria-checked', 'true');
   });
 });
