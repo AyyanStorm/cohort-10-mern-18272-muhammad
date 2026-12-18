@@ -94,6 +94,20 @@ export function sanitizePreviewHtml(html) {
       return;
     }
 
+    if (tag === 'ul' && node.getAttribute('data-type') === 'taskList') {
+      Array.from(node.attributes).forEach((attr) => node.removeAttribute(attr.name));
+      node.setAttribute('data-type', 'taskList');
+      return;
+    }
+
+    if (tag === 'li' && node.getAttribute('data-type') === 'taskItem') {
+      const checked = node.getAttribute('data-checked') === 'true';
+      Array.from(node.attributes).forEach((attr) => node.removeAttribute(attr.name));
+      node.setAttribute('data-type', 'taskItem');
+      node.setAttribute('data-checked', checked ? 'true' : 'false');
+      return;
+    }
+
     Array.from(node.attributes).forEach((attr) => node.removeAttribute(attr.name));
   };
 

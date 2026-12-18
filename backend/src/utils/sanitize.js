@@ -3,6 +3,7 @@ import sanitizeHtml from 'sanitize-html';
 const ALLOWED_TAGS = [
   'p',
   'br',
+  'div',
   'strong',
   'b',
   'em',
@@ -21,13 +22,21 @@ const ALLOWED_TAGS = [
   'pre',
   'span',
   'img',
+  'label',
+  'input',
 ];
 
 export function sanitizeNoteContent(content) {
   if (typeof content !== 'string') return '';
   return sanitizeHtml(content, {
     allowedTags: ALLOWED_TAGS,
-    allowedAttributes: { a: ['href', 'target', 'rel'], img: ['src', 'alt'] },
+    allowedAttributes: {
+      a: ['href', 'target', 'rel'],
+      img: ['src', 'alt'],
+      ul: ['data-type'],
+      li: ['data-type', 'data-checked'],
+      input: ['type', 'checked', 'disabled'],
+    },
     allowedSchemes: ['http', 'https', 'mailto'],
     // Only images served by our own attachment endpoint may be embedded; this
     // keeps out tracking pixels and external hotlinks.

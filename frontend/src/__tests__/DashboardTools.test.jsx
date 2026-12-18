@@ -16,9 +16,29 @@ jest.mock('../api/users.js', () => ({ fetchMe: jest.fn() }));
 jest.mock('../api/notes.js', () => ({
   listNotes: jest.fn(),
   deleteNote: jest.fn(),
+  updateNote: jest.fn(),
+  restoreNote: jest.fn(),
+  permanentlyDeleteNote: jest.fn(),
+  getNoteCounts: jest.fn().mockResolvedValue({
+    all: 1,
+    recent: 1,
+    pinned: 0,
+    favorites: 0,
+    archive: 0,
+    trash: 0,
+  }),
+}));
+jest.mock('../api/categories.js', () => ({
+  listCategories: jest.fn().mockResolvedValue([]),
+  createCategory: jest.fn(),
+  renameCategory: jest.fn(),
+  deleteCategory: jest.fn(),
 }));
 jest.mock('../api/tags.js', () => ({
   listTags: jest.fn().mockResolvedValue({ tags: [] }),
+  createTag: jest.fn(),
+  renameTag: jest.fn(),
+  deleteTag: jest.fn(),
 }));
 
 const NOTE = { id: 1, title: 'Alpha', content: '<p>hello</p>', updated_at: '2026-01-01T00:00:00Z' };
@@ -71,25 +91,25 @@ describe('Dashboard tools', () => {
     expect(screen.queryByLabelText('Import notes file')).not.toBeInTheDocument();
   });
 
-  it('switches notes between grid and list view with one button and remembers the choice', async () => {
+  it('switches notes between grid and list view with a segmented control and remembers the choice', async () => {
     const user = userEvent.setup();
     const { container } = renderDashboard();
     await screen.findByText('Alpha');
 
-    expect(screen.queryByRole('button', { name: 'Grid view' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'List view' })).not.toBeInTheDocument();
-    const toggle = screen.getByRole('button', { name: 'Switch to list view' });
+    const gridButton = screen.getByRole('button', { name: 'Grid view' });
+    expect(gridButton).toHaveAttribute('aria-pressed', 'true');
     expect(container.querySelector('.notes-grid')).toHaveClass('notes-grid--grid');
 
-    await user.click(toggle);
+    await user.click(screen.getByRole('button', { name: 'Switch to list view' }));
 
+    expect(screen.getByRole('button', { name: 'List view' })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByRole('button', { name: 'Switch to grid view' })).toBeInTheDocument();
     expect(container.querySelector('.notes-grid')).toHaveClass('notes-grid--list');
     expect(window.localStorage.getItem('notes-view')).toBe('list');
 
     await user.click(screen.getByRole('button', { name: 'Switch to grid view' }));
 
-    expect(screen.getByRole('button', { name: 'Switch to list view' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Grid view' })).toHaveAttribute('aria-pressed', 'true');
     expect(container.querySelector('.notes-grid')).toHaveClass('notes-grid--grid');
     expect(window.localStorage.getItem('notes-view')).toBe('grid');
   });
@@ -134,7 +154,7 @@ describe('Dashboard tools', () => {
     await waitFor(
       () =>
         expect(listNotes).toHaveBeenLastCalledWith(
-          expect.objectContaining({ search: 'roadmap', sort: 'newest' }),
+          expect.objectContaining({ search: 'roadmap', sort: 'updated' }),
         ),
       { timeout: 2000 },
     );

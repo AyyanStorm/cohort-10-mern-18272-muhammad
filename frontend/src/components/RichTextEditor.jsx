@@ -1,4 +1,5 @@
 import { Node, mergeAttributes } from '@tiptap/core';
+import { TaskItem, TaskList } from '@tiptap/extension-list';
 import { EditorContent, useEditor } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import { useEffect, useRef, useState } from 'react';
@@ -49,6 +50,11 @@ const TOOLBAR = [
     label: 'Numbers',
     action: (chain) => chain.toggleOrderedList(),
     isActive: (editor) => editor.isActive('orderedList'),
+  },
+  {
+    label: 'Checklist',
+    action: (chain) => chain.toggleTaskList(),
+    isActive: (editor) => editor.isActive('taskList'),
   },
   {
     label: 'Link',
@@ -108,7 +114,14 @@ export default function RichTextEditor({ initialContent = '', onChange, noteId =
 
   const editor = useEditor({
     // StarterKit (v3) already bundles Link and Underline; configure rather than re-add them.
-    extensions: [StarterKit.configure({ link: { openOnClick: false } }), Image],
+    // TaskList/TaskItem already ship inside @tiptap/extension-list (a StarterKit
+    // dependency), so checklists need no extra editor package.
+    extensions: [
+      StarterKit.configure({ link: { openOnClick: false } }),
+      TaskList,
+      TaskItem.configure({ nested: true }),
+      Image,
+    ],
     content: initialContent,
     onUpdate: ({ editor: instance }) => onChange(instance.getHTML()),
     editorProps: {

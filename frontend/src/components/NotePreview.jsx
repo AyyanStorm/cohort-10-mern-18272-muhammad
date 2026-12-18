@@ -25,11 +25,19 @@ function CloseIcon() {
 /**
  * Long-press preview for a note. The backdrop is blurred by the shared Modal;
  * tapping outside closes it, while tapping anywhere on the preview navigates
- * to the note through the wrapping Link.
+ * to the note through the wrapping Link (except for trashed notes, which are
+ * preview-only until restored).
  */
-export default function NotePreview({ note, open, onClose, openingPointerId = null }) {
+export default function NotePreview({
+  note,
+  open,
+  onClose,
+  openingPointerId = null,
+  canOpen = true,
+}) {
   const displayTitle = note?.title?.trim() || 'Untitled note';
   const tags = Array.isArray(note?.tags) ? note.tags : [];
+  const category = note?.category || note?.folder || '';
   const hasText = Boolean(htmlToText(note?.content));
   const cleanContent = sanitizePreviewHtml(note?.content || '');
 
@@ -65,6 +73,43 @@ export default function NotePreview({ note, open, onClose, openingPointerId = nu
     };
   }, [open, openingPointerId]);
 
+  const content = (
+    <>
+      <h2 id="note-preview-title">{displayTitle}</h2>
+      <div className="note-preview__meta">
+        {note?.updated_at && (
+          <time dateTime={note.updated_at}>{formatDate(note.updated_at)}</time>
+        )}
+        {tags.map((tag) => (
+          <span className="chip chip--note" key={tag.id ?? tag.name}>
+            {tag.name}
+          </span>
+        ))}
+        {category && <span className="chip chip--folder">{category}</span>}
+      </div>
+      {cleanContent ? (
+        <div
+          className="note-preview__content"
+          // Sanitized locally by sanitizePreviewHtml and by the backend on save.
+          dangerouslySetInnerHTML={{ __html: cleanContent }}
+        />
+      ) : (
+        <p className="note-preview__empty muted">
+          {hasText ? 'Nothing to preview yet.' : 'This note is empty.'}
+        </p>
+      )}
+      <span className="note-preview__hint">
+        {canOpen ? (
+          <>
+            Tap the note to open <span aria-hidden="true">·</span> Tap outside to close
+          </>
+        ) : (
+          'Tap outside to close'
+        )}
+      </span>
+    </>
+  );
+
   return (
     <Modal
       open={open && Boolean(note)}
@@ -86,34 +131,15 @@ export default function NotePreview({ note, open, onClose, openingPointerId = nu
               <CloseIcon />
             </button>
           </div>
-          <Link to={`/notes/${note.id}`} className="note-preview" onClick={onClose}>
-            <h2 id="note-preview-title">{displayTitle}</h2>
-            <div className="note-preview__meta">
-              {note.updated_at && (
-                <time dateTime={note.updated_at}>{formatDate(note.updated_at)}</time>
-              )}
-              {tags.map((tag) => (
-                <span className="chip chip--note" key={tag.id ?? tag.name}>
-                  {tag.name}
-                </span>
-              ))}
-              {note.folder && <span className="chip chip--folder">{note.folder}</span>}
+          {canOpen ? (
+            <Link to={`/notes/${note.id}`} className="note-preview" onClick={onClose}>
+              {content}
+            </Link>
+          ) : (
+            <div className="note-preview note-preview--static" tabIndex={-1}>
+              {content}
             </div>
-            {cleanContent ? (
-              <div
-                className="note-preview__content"
-                // Sanitized locally by sanitizePreviewHtml and by the backend on save.
-                dangerouslySetInnerHTML={{ __html: cleanContent }}
-              />
-            ) : (
-              <p className="note-preview__empty muted">
-                {hasText ? 'Nothing to preview yet.' : 'This note is empty.'}
-              </p>
-            )}
-            <span className="note-preview__hint">
-              Tap the note to open <span aria-hidden="true">·</span> Tap outside to close
-            </span>
-          </Link>
+          )}
         </div>
       )}
     </Modal>

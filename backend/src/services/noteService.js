@@ -63,7 +63,7 @@ export const noteService = {
   async get(userId, noteId) {
     const note = ensureOwnership(await noteRepository.findById(noteId), userId);
     const aiRow = await aiRepository.findSuggestions(note.id);
-    const tags = await tagRepository.tagsForNote(note.id);
+    const tags = note.tags ?? (await tagRepository.tagsForNote(note.id));
 
     return {
       ...note,
@@ -72,8 +72,9 @@ export const noteService = {
     };
   },
 
-  async create(userId, { title, content, folder }) {
-    const folderName = typeof folder === 'string' ? folder.trim() : '';
+  async create(userId, { title, content, folder, category, pinned = false, favorite = false }) {
+    const rawFolder = folder !== undefined ? folder : category;
+    const folderName = typeof rawFolder === 'string' ? rawFolder.trim() : '';
     const folderId = folderName ? await aiRepository.ensureFolder(userId, folderName) : null;
 
     const cleanTitle = sanitizeTitle(title);
@@ -85,6 +86,8 @@ export const noteService = {
       content: cleanContent,
       folderId,
       contentHash: contentHash(cleanTitle, cleanContent),
+      pinned: Boolean(pinned),
+      favorite: Boolean(favorite),
     });
 
     logger.info({ event: 'note.created', userId, noteId: note.id }, 'note created');
@@ -97,25 +100,53 @@ export const noteService = {
     const existing = ensureOwnership(await noteRepository.findById(noteId), userId);
 
     const patch = {};
-    if (payload.title !== undefined) patch.title = sanitizeTitle(payload.title);
-    if (payload.content !== undefined) patch.content = sanitizeNoteContent(payload.content);
-    if (payload.folder !== undefined) {
-      const folderName = typeof payload.folder === 'string' ? payload.folder.trim() : '';
+    let metaChanged = false;
+    if (payload.title !== undefined) {
+      patch.title = sanitizeTitle(payload.title);
+      metaChanged = true;
+    }
+    if (payload.content !== undefined) {
+      patch.content = sanitizeNoteContent(payload.content);
+      metaChanged = true;
+    }
+    const rawFolder =
+      payload.folder !== undefined
+        ? payload.folder
+        : payload.category !== undefined
+          ? payload.category
+          : undefined;
+    if (rawFolder !== undefined) {
+      const folderName = typeof rawFolder === 'string' ? rawFolder.trim() : '';
       patch.folder_id = folderName ? await aiRepository.ensureFolder(userId, folderName) : null;
+      metaChanged = true;
+    }
+    if (payload.pinned !== undefined) patch.is_pinned = payload.pinned ? 1 : 0;
+    if (payload.favorite !== undefined) patch.is_favorite = payload.favorite ? 1 : 0;
+    if (payload.archived !== undefined) {
+      patch.archived_at = payload.archived ? new Date() : null;
     }
 
     if (Object.keys(patch).length === 0) {
       throw new AppError('No fields to update', 400, 'NO_FIELDS');
     }
 
-    // The fingerprint covers exactly what the AI would read, so a save that only
-    // moves a note into a folder (or re-sends identical text) costs nothing.
-    const nextTitle = patch.title !== undefined ? patch.title : existing.title;
-    const nextContent = patch.content !== undefined ? patch.content : existing.content;
-    const nextHash = contentHash(nextTitle, nextContent);
-    const storedHash = await noteRepository.hashForUser(existing.id, userId);
-    const textChanged = storedHash !== nextHash;
-    patch.content_hash = nextHash;
+    // State-only changes (pin/favorite/archive) must not bump updated_at, so a
+    // pinned view or Recently Updated order never jumps just from a toggle.
+    if (!metaChanged) {
+      patch.updated_at = existing.updated_at;
+    }
+
+    let textChanged = false;
+    if (payload.title !== undefined || payload.content !== undefined) {
+      // The fingerprint covers exactly what the AI would read, so a save that
+      // only changes state, a folder, or re-sends identical text costs nothing.
+      const nextTitle = patch.title !== undefined ? patch.title : existing.title;
+      const nextContent = patch.content !== undefined ? patch.content : existing.content;
+      const nextHash = contentHash(nextTitle, nextContent);
+      const storedHash = await noteRepository.hashForUser(existing.id, userId);
+      textChanged = storedHash !== nextHash;
+      patch.content_hash = nextHash;
+    }
 
     // Stale suggestions belong to the old text; clear them when the body changes.
     const contentChanged = patch.content !== undefined && patch.content !== existing.content;
@@ -133,15 +164,48 @@ export const noteService = {
     return note;
   },
 
+  // Soft delete: the note moves to Trash and can be restored. Attachment files
+  // are kept until the permanent-delete path runs.
   async remove(userId, noteId) {
     const existing = ensureOwnership(await noteRepository.findById(noteId), userId);
+    await noteRepository.softDeleteForUser(existing.id, userId, existing.updated_at);
+
+    const note = await noteRepository.findByIdForUser(existing.id, userId, {
+      includeDeleted: true,
+    });
+    logger.info({ event: 'note.trashed', userId, noteId: existing.id }, 'note moved to trash');
+    emitToUser(userId, 'note:updated', { note });
+  },
+
+  async restore(userId, noteId) {
+    const existing = ensureOwnership(
+      await noteRepository.findById(noteId, { includeDeleted: true }),
+      userId,
+    );
+
+    await noteRepository.restoreForUser(existing.id, userId, existing.updated_at);
+    const note = await noteRepository.findByIdForUser(existing.id, userId);
+    logger.info({ event: 'note.restored', userId, noteId: existing.id }, 'note restored');
+    emitToUser(userId, 'note:updated', { note });
+    return note;
+  },
+
+  async permanentRemove(userId, noteId) {
+    const existing = ensureOwnership(
+      await noteRepository.findById(noteId, { includeDeleted: true }),
+      userId,
+    );
 
     const attachmentFiles = await attachmentRepository.listFilesForNote(existing.id);
     await noteRepository.deleteForUser(existing.id, userId);
     // Deleting the note cascades the attachment rows; remove the files too.
     if (attachmentFiles.length > 0) await attachmentService.removeFilesForNote(existing.id);
-    logger.info({ event: 'note.deleted', userId, noteId: existing.id }, 'note deleted');
+    logger.info({ event: 'note.deleted', userId, noteId: existing.id }, 'note permanently deleted');
     emitToUser(userId, 'note:deleted', { id: existing.id });
+  },
+
+  async counts(userId) {
+    return { counts: await noteRepository.countsForUser(userId) };
   },
 
   /**

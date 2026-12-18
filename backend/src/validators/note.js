@@ -19,22 +19,29 @@ export const createNoteSchema = Joi.object({
   title: title.default(''),
   content: content.default(''),
   folder: Joi.string().trim().max(100).allow('').default(''),
+  category: Joi.string().trim().max(100).allow(''),
+  pinned: Joi.boolean().default(false),
+  favorite: Joi.boolean().default(false),
 }).custom(requireSomething);
-
-
 
 export const updateNoteSchema = Joi.object({
   title,
   content,
   folder: Joi.string().trim().max(100).allow(''),
+  category: Joi.string().trim().max(100).allow(''),
+  pinned: Joi.boolean(),
+  favorite: Joi.boolean(),
+  archived: Joi.boolean(),
 }).min(1);
 
 export const listNotesQuerySchema = Joi.object({
   search: Joi.string().trim().max(200),
-  sort: Joi.string().valid('newest', 'oldest', 'title', 'updated'),
+  sort: Joi.string().valid('newest', 'oldest', 'title', 'title_desc', 'updated'),
+  view: Joi.string().valid('all', 'pinned', 'favorites', 'recent', 'archive', 'trash').default('all'),
   from: Joi.date().iso(),
   to: Joi.date().iso(),
   tag: Joi.number().integer().min(1),
+  category: Joi.number().integer().min(1),
   page: Joi.number().integer().min(1).default(1),
   limit: Joi.number().integer().min(1).max(50).default(20),
 });

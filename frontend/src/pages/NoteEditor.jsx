@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
 import { useNavigate, useParams } from 'react-router-dom';
 
@@ -10,11 +10,16 @@ import {
   refreshAiSuggestions,
   updateNote,
 } from '../api/notes.js';
+import { createCategory, listCategories } from '../api/categories.js';
 import { attachTagToNote, detachTagFromNote, listTags } from '../api/tags.js';
 import ConfirmDialog from '../components/ConfirmDialog.jsx';
 import FullPageLoader from '../components/FullPageLoader.jsx';
 import RichTextEditor from '../components/RichTextEditor.jsx';
+import ShortcutsDialog from '../components/ShortcutsDialog.jsx';
+import { KeyboardIcon, PinIcon, StarIcon } from '../components/Icons.jsx';
 import { getErrorMessage } from '../utils/errors.js';
+import { formatDate, htmlToText } from '../utils/format.js';
+import { isTypingTarget } from '../utils/keyboard.js';
 
 const AI_POLL_INTERVAL_MS = 3_000;
 const AI_POLL_TIMEOUT_MS = 60_000;
@@ -50,7 +55,17 @@ export default function NoteEditor() {
   const [tagInput, setTagInput] = useState('');
   const [tagBusy, setTagBusy] = useState(false);
   const [tagNotice, setTagNotice] = useState('');
+  const [pinned, setPinned] = useState(false);
+  const [favorite, setFavorite] = useState(false);
+  const [stateBusy, setStateBusy] = useState(false);
+  const [categories, setCategories] = useState([]);
+  const [creatingCategory, setCreatingCategory] = useState(false);
+  const [newCategoryName, setNewCategoryName] = useState('');
+  const [categoryBusy, setCategoryBusy] = useState(false);
+  const [updatedAt, setUpdatedAt] = useState(null);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const pollStartedAt = useRef(null);
+  const persistRef = useRef(null);
   // What the backend currently has, so the autosave can tell real edits from the
   // initial load and from a save it has already completed.
   const savedContent = useRef(null);
@@ -70,7 +85,7 @@ export default function NoteEditor() {
       .then((note) => {
         if (!active) return;
         setTitle(note.title);
-        setFolder(note.folder || '');
+        setFolder(note.folder || note.category || '');
         setContent(note.content || '');
         contentRef.current = note.content || '';
         savedContent.current = note.content || '';
@@ -78,6 +93,9 @@ export default function NoteEditor() {
         setHasUnsavedChanges(false);
         setAiSuggestions(note.aiSuggestions ?? null);
         setTags(note.tags ?? []);
+        setPinned(Boolean(note.pinned));
+        setFavorite(Boolean(note.favorite));
+        setUpdatedAt(note.updated_at ?? null);
         setError('');
       })
       .catch((err) => {
@@ -91,6 +109,22 @@ export default function NoteEditor() {
       active = false;
     };
   }, [noteId, isEditing]);
+
+  // Categories power the category selector; failures keep the selector usable
+  // with just "No category".
+  useEffect(() => {
+    let active = true;
+    listCategories()
+      .then((items) => {
+        if (active) setCategories(Array.isArray(items) ? items : []);
+      })
+      .catch(() => {
+        // The category list is optional; the note can still be saved.
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // Autocomplete source for the tag input: every tag the user already owns.
   useEffect(() => {
@@ -144,10 +178,11 @@ export default function NoteEditor() {
       setSaveStatus('saving');
       setError('');
       try {
-        await updateNote(noteId, { content: pending });
+        const saved = await updateNote(noteId, { content: pending });
         savedContent.current = pending;
         failedContent.current = null;
         setSavedAt(new Date());
+        if (saved?.updated_at) setUpdatedAt(saved.updated_at);
         setSaveStatus('saved');
         // Only clean if nothing newer arrived while the request was in flight and
         // no title/folder edit is still waiting for the Save button.
@@ -232,10 +267,14 @@ export default function NoteEditor() {
     retryKind.current = 'full';
     setError('');
     try {
+      const payload = { title: title.trim(), content, folder: folder.trim() };
       if (isEditing) {
-        await updateNote(noteId, { title: title.trim(), content, folder: folder.trim() });
+        const saved = await updateNote(noteId, payload);
+        if (saved?.updated_at) setUpdatedAt(saved.updated_at);
       } else {
-        await createNote({ title: title.trim(), content, folder: folder.trim() });
+        if (pinned) payload.pinned = true;
+        if (favorite) payload.favorite = true;
+        await createNote(payload);
       }
       savedContent.current = content;
       failedContent.current = null;
@@ -243,7 +282,7 @@ export default function NoteEditor() {
       setHasUnsavedChanges(false);
       setSavedAt(new Date());
       setSaveStatus('saved');
-      toast.success('Note saved');
+      toast.success(isEditing ? 'Note updated' : 'Note created');
       navigate('/', { replace: true });
     } catch (err) {
       failedContent.current = contentRef.current;
@@ -259,6 +298,67 @@ export default function NoteEditor() {
   function handleSave(event) {
     event.preventDefault();
     persistFull();
+  }
+
+  async function handleTogglePin() {
+    const next = !pinned;
+    if (!isEditing) {
+      setPinned(next);
+      return;
+    }
+    if (stateBusy) return;
+    setStateBusy(true);
+    try {
+      const saved = await updateNote(noteId, { pinned: next });
+      setPinned(Boolean(saved?.pinned ?? next));
+      if (saved?.updated_at) setUpdatedAt(saved.updated_at);
+      toast.success(next ? 'Note pinned' : 'Note unpinned');
+    } catch (err) {
+      toast.error(getErrorMessage(err, 'Could not update the note'));
+    } finally {
+      setStateBusy(false);
+    }
+  }
+
+  async function handleToggleFavorite() {
+    const next = !favorite;
+    if (!isEditing) {
+      setFavorite(next);
+      return;
+    }
+    if (stateBusy) return;
+    setStateBusy(true);
+    try {
+      const saved = await updateNote(noteId, { favorite: next });
+      setFavorite(Boolean(saved?.favorite ?? next));
+      if (saved?.updated_at) setUpdatedAt(saved.updated_at);
+      toast.success(next ? 'Note added to favorites' : 'Note removed from favorites');
+    } catch (err) {
+      toast.error(getErrorMessage(err, 'Could not update the note'));
+    } finally {
+      setStateBusy(false);
+    }
+  }
+
+  async function handleCreateCategory() {
+    const name = newCategoryName.trim();
+    if (!name || categoryBusy) return;
+    setCategoryBusy(true);
+    try {
+      const created = await createCategory(name);
+      const fresh = await listCategories().catch(() => null);
+      if (fresh) setCategories(Array.isArray(fresh) ? fresh : []);
+      setFolder(created?.name || name);
+      setCreatingCategory(false);
+      setNewCategoryName('');
+      metaDirty.current = true;
+      markDirty();
+      toast.success('Category created');
+    } catch (err) {
+      toast.error(getErrorMessage(err, 'Could not create the category'));
+    } finally {
+      setCategoryBusy(false);
+    }
   }
 
   async function handleAddTag() {
@@ -367,13 +467,60 @@ export default function NoteEditor() {
     (aiSuggestions?.tags?.length ?? 0) > 0 ||
     Boolean(aiSuggestions?.folder);
 
+  const categoryNames = useMemo(() => {
+    const names = categories.map((category) => category.name).filter(Boolean);
+    if (folder && !names.includes(folder)) names.push(folder);
+    return names;
+  }, [categories, folder]);
+
+  const plainText = useMemo(() => htmlToText(content).trim(), [content]);
+  const wordCount = plainText ? plainText.split(/\s+/).filter(Boolean).length : 0;
+  const characterCount = plainText.length;
+
+  useEffect(() => {
+    persistRef.current = persistFull;
+  });
+
+  useEffect(() => {
+    const onKeyDown = (event) => {
+      if (confirmDiscard || shortcutsOpen) return;
+
+      const mod = event.ctrlKey || event.metaKey;
+      if (mod && !event.altKey && (event.key.toLowerCase() === 's' || event.key === 'Enter')) {
+        event.preventDefault();
+        persistRef.current?.();
+        return;
+      }
+
+      if (isTypingTarget(event.target)) return;
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
+
+      if (event.key === '?') {
+        event.preventDefault();
+        setShortcutsOpen(true);
+        return;
+      }
+      if (event.key.toLowerCase() === 'n') {
+        if (hasUnsavedChanges) {
+          toast('Save or discard your current note first');
+          return;
+        }
+        event.preventDefault();
+        navigate('/notes/new');
+      }
+    };
+
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [confirmDiscard, shortcutsOpen, hasUnsavedChanges, navigate]);
+
   if (loading) {
     return <FullPageLoader label="Loading note…" />;
   }
 
   return (
     <main className="shell">
-      <header className="app-header">
+      <header className="app-header editor-header">
         <div>
           <p className="eyebrow">{isEditing ? 'Edit note' : 'New note'}</p>
           <h1>
@@ -388,31 +535,57 @@ export default function NoteEditor() {
             )}
           </h1>
         </div>
+        <div className="editor-header__actions">
+          <button
+            type="button"
+            className="menu-button"
+            aria-label="Keyboard shortcuts"
+            title="Keyboard shortcuts"
+            onClick={() => setShortcutsOpen(true)}
+          >
+            <KeyboardIcon size={20} />
+          </button>
+        </div>
       </header>
 
-      {saveStatus !== 'idle' && (
-        <div
-          className="save-status"
-          data-state={saveStatus}
-          role="status"
-          data-testid="save-status"
-        >
-          {saveStatus === 'saving' && <span>Saving…</span>}
-          {saveStatus === 'saved' && savedAt && (
-            <span>
-              Saved at <time dateTime={savedAt.toISOString()}>{formatSavedAt(savedAt)}</time>
+      <div className="editor-status-bar">
+        {saveStatus !== 'idle' && (
+          <div
+            className="save-status"
+            data-state={saveStatus}
+            role="status"
+            data-testid="save-status"
+          >
+            {saveStatus === 'saving' && <span>Saving…</span>}
+            {saveStatus === 'saved' && savedAt && (
+              <span>
+                Saved at <time dateTime={savedAt.toISOString()}>{formatSavedAt(savedAt)}</time>
+              </span>
+            )}
+            {saveStatus === 'error' && (
+              <>
+                <span>Couldn&apos;t save — retry</span>
+                <button type="button" className="ghost save-status__retry" onClick={handleRetrySave}>
+                  Retry
+                </button>
+              </>
+            )}
+          </div>
+        )}
+        <div className="editor-stats" aria-live="polite">
+          {isEditing && updatedAt && (
+            <span className="editor-stats__item">
+              Updated <time dateTime={updatedAt}>{formatDate(updatedAt)}</time>
             </span>
           )}
-          {saveStatus === 'error' && (
-            <>
-              <span>Couldn&apos;t save — retry</span>
-              <button type="button" className="ghost save-status__retry" onClick={handleRetrySave}>
-                Retry
-              </button>
-            </>
-          )}
+          <span className="editor-stats__item">
+            {wordCount} {wordCount === 1 ? 'word' : 'words'}
+          </span>
+          <span className="editor-stats__item">
+            {characterCount} {characterCount === 1 ? 'character' : 'characters'}
+          </span>
         </div>
-      )}
+      </div>
 
       {error && (
         <p className="alert" role="alert">
@@ -436,20 +609,100 @@ export default function NoteEditor() {
         />
 
         <label htmlFor="note-folder">
-          Folder <span className="muted">(optional)</span>
+          Category <span className="muted">(optional)</span>
         </label>
-        <input
-          id="note-folder"
-          name="folder"
-          value={folder}
-          maxLength={100}
-          placeholder="No folder"
-          onChange={(event) => {
-            setFolder(event.target.value);
-            metaDirty.current = true;
-            markDirty();
-          }}
-        />
+        <div className="editor-category">
+          <select
+            id="note-folder"
+            name="folder"
+            value={creatingCategory ? '__new__' : folder}
+            onChange={(event) => {
+              const value = event.target.value;
+              if (value === '__new__') {
+                setCreatingCategory(true);
+                setNewCategoryName('');
+                return;
+              }
+              setCreatingCategory(false);
+              setFolder(value);
+              metaDirty.current = true;
+              markDirty();
+            }}
+          >
+            <option value="">No category</option>
+            {categoryNames.map((name) => (
+              <option key={name} value={name}>
+                {name}
+              </option>
+            ))}
+            <option value="__new__">+ New category…</option>
+          </select>
+          {creatingCategory && (
+            <div className="editor-category__new">
+              <input
+                aria-label="New category name"
+                value={newCategoryName}
+                maxLength={100}
+                placeholder="Category name"
+                onChange={(event) => setNewCategoryName(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter') {
+                    event.preventDefault();
+                    handleCreateCategory();
+                  }
+                  if (event.key === 'Escape') {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    setCreatingCategory(false);
+                    setNewCategoryName('');
+                  }
+                }}
+              />
+              <button
+                type="button"
+                onClick={handleCreateCategory}
+                disabled={categoryBusy || !newCategoryName.trim()}
+              >
+                {categoryBusy ? 'Adding…' : 'Add'}
+              </button>
+              <button
+                type="button"
+                className="ghost"
+                onClick={() => {
+                  setCreatingCategory(false);
+                  setNewCategoryName('');
+                }}
+              >
+                Cancel
+              </button>
+            </div>
+          )}
+        </div>
+
+        <div className="editor-state-toggles" role="group" aria-label="Note status">
+          <button
+            type="button"
+            className={`state-toggle${pinned ? ' state-toggle--active' : ''}`}
+            aria-pressed={pinned}
+            aria-label={pinned ? 'Unpin note' : 'Pin note'}
+            onClick={handleTogglePin}
+            disabled={stateBusy}
+          >
+            <PinIcon size={16} filled={pinned} />
+            <span>{pinned ? 'Pinned' : 'Pin'}</span>
+          </button>
+          <button
+            type="button"
+            className={`state-toggle${favorite ? ' state-toggle--active' : ''}`}
+            aria-pressed={favorite}
+            aria-label={favorite ? 'Remove from favorites' : 'Add to favorites'}
+            onClick={handleToggleFavorite}
+            disabled={stateBusy}
+          >
+            <StarIcon size={16} filled={favorite} />
+            <span>{favorite ? 'Favorited' : 'Favorite'}</span>
+          </button>
+        </div>
 
         <label htmlFor="note-tag-input">Tags</label>
         {isEditing ? (
@@ -622,6 +875,8 @@ export default function NoteEditor() {
         onConfirm={() => navigate('/')}
         onCancel={() => setConfirmDiscard(false)}
       />
+
+      <ShortcutsDialog open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
     </main>
   );
 }

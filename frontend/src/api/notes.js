@@ -24,6 +24,20 @@ export async function deleteNote(id) {
   await apiClient.delete(`/notes/${id}`);
 }
 
+export async function restoreNote(id) {
+  const response = await apiClient.post(`/notes/${id}/restore`);
+  return response.data.data.note;
+}
+
+export async function permanentlyDeleteNote(id) {
+  await apiClient.delete(`/notes/${id}/permanent`);
+}
+
+export async function getNoteCounts() {
+  const response = await apiClient.get('/notes/counts');
+  return response.data.data.counts;
+}
+
 export async function acceptAiSuggestions(id, payload = {}) {
   const response = await apiClient.post(`/notes/${id}/ai/accept`, payload);
   return response.data.data.note;

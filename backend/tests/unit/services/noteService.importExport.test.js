@@ -77,19 +77,23 @@ describe('noteService import/export', function () {
     expect(emitted[0].room).to.equal('user:3');
   });
 
-  it('emits realtime events on create, update and delete', async function () {
+  it('emits realtime events on create, update, trash and permanent delete', async function () {
     const note = { id: 5, user_id: 3, title: 'Live', content: '<p>x</p>' };
     sinon.stub(noteRepository, 'create').resolves(note);
     sinon.stub(noteRepository, 'findById').resolves(note);
+    sinon.stub(noteRepository, 'findByIdForUser').resolves({ ...note, deleted_at: new Date() });
     sinon.stub(noteRepository, 'updateForUser').resolves({ ...note, title: 'Live 2' });
+    sinon.stub(noteRepository, 'softDeleteForUser').resolves(1);
     sinon.stub(noteRepository, 'deleteForUser').resolves(1);
 
     await noteService.create(3, { title: 'Live', content: '<p>x</p>' });
     await noteService.update(3, 5, { title: 'Live 2' });
     await noteService.remove(3, 5);
+    await noteService.permanentRemove(3, 5);
 
     expect(emitted.map((entry) => entry.event)).to.deep.equal([
       'note:created',
+      'note:updated',
       'note:updated',
       'note:deleted',
     ]);

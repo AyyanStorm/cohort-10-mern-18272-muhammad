@@ -16,9 +16,29 @@ jest.mock('../api/users.js', () => ({ fetchMe: jest.fn() }));
 jest.mock('../api/notes.js', () => ({
   listNotes: jest.fn(),
   deleteNote: jest.fn(),
+  updateNote: jest.fn(),
+  restoreNote: jest.fn(),
+  permanentlyDeleteNote: jest.fn(),
+  getNoteCounts: jest.fn().mockResolvedValue({
+    all: 0,
+    recent: 0,
+    pinned: 0,
+    favorites: 0,
+    archive: 0,
+    trash: 0,
+  }),
+}));
+jest.mock('../api/categories.js', () => ({
+  listCategories: jest.fn().mockResolvedValue([]),
+  createCategory: jest.fn(),
+  renameCategory: jest.fn(),
+  deleteCategory: jest.fn(),
 }));
 jest.mock('../api/tags.js', () => ({
   listTags: jest.fn().mockResolvedValue({ tags: [] }),
+  createTag: jest.fn(),
+  renameTag: jest.fn(),
+  deleteTag: jest.fn(),
 }));
 
 const NOTE = {
@@ -113,7 +133,7 @@ describe('Dashboard', () => {
     expect(alert).not.toHaveTextContent('ER_PARSE_ERROR');
   });
 
-  it('deletes a note after confirmation', async () => {
+  it('moves a note to Trash from the action menu', async () => {
     listNotes.mockResolvedValue({ notes: [NOTE], pagination: {} });
     deleteNote.mockResolvedValue(undefined);
     const user = userEvent.setup();
@@ -121,16 +141,14 @@ describe('Dashboard', () => {
     renderDashboard();
     await screen.findByText('Alpha plan');
 
-    await user.click(screen.getByRole('button', { name: 'Delete Alpha plan' }));
-    expect(screen.getByRole('dialog', { name: 'Delete this note?' })).toBeInTheDocument();
-
-    await user.click(screen.getByRole('button', { name: 'Delete' }));
+    await user.click(screen.getByRole('button', { name: 'Actions for Alpha plan' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Delete' }));
 
     expect(deleteNote).toHaveBeenCalledWith(1);
     await screen.findByText('Your notebook is empty.');
   });
 
-  it('keeps the note when deletion fails', async () => {
+  it('keeps the note when moving it to Trash fails', async () => {
     listNotes.mockResolvedValue({ notes: [NOTE], pagination: {} });
     deleteNote.mockRejectedValue({ response: { data: { error: { message: 'Delete failed' } } } });
     const user = userEvent.setup();
@@ -138,8 +156,8 @@ describe('Dashboard', () => {
     renderDashboard();
     await screen.findByText('Alpha plan');
 
-    await user.click(screen.getByRole('button', { name: 'Delete Alpha plan' }));
-    await user.click(screen.getByRole('button', { name: 'Delete' }));
+    await user.click(screen.getByRole('button', { name: 'Actions for Alpha plan' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Delete' }));
 
     expect(await screen.findByText('Alpha plan')).toBeInTheDocument();
   });
@@ -241,7 +259,7 @@ describe('Dashboard', () => {
 
     expect(await screen.findByText('Beta follow-up')).toBeInTheDocument();
     expect(screen.getByText('Alpha plan')).toBeInTheDocument();
-    expect(listNotes).toHaveBeenLastCalledWith({ sort: 'newest', page: 2 });
+    expect(listNotes).toHaveBeenLastCalledWith({ sort: 'updated', page: 2 });
     expect(screen.queryByRole('button', { name: 'Load more' })).not.toBeInTheDocument();
   });
 
@@ -311,7 +329,7 @@ describe('Dashboard', () => {
     await user.click(trigger);
 
     const input = screen.getByLabelText('Search notes');
-    expect(input).toHaveAttribute('placeholder', 'Search Notes');
+    expect(input).toHaveAttribute('placeholder', 'Search notes, tags, categories…');
     expect(input).toHaveFocus();
     expect(container.querySelector('.header-search')).toHaveClass('header-search--open');
     expect(container.querySelector('.header-actions')).toHaveClass('header-actions--searching');
@@ -354,15 +372,15 @@ describe('Dashboard', () => {
 
     await user.click(screen.getByRole('button', { name: 'Load more' }));
     await screen.findByText('Beta follow-up');
-    expect(listNotes).toHaveBeenLastCalledWith({ sort: 'newest', page: 2 });
+    expect(listNotes).toHaveBeenLastCalledWith({ sort: 'updated', page: 2 });
 
     await user.type(await openSearch(user), 'alpha');
 
     await waitFor(
-      () => expect(listNotes).toHaveBeenLastCalledWith({ sort: 'newest', search: 'alpha', page: 1 }),
+      () => expect(listNotes).toHaveBeenLastCalledWith({ sort: 'updated', search: 'alpha', page: 1 }),
       { timeout: 2000 },
     );
-    expect(await screen.findByText('Alpha result')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Alpha result' })).toBeInTheDocument();
     expect(screen.queryByText('Beta follow-up')).not.toBeInTheDocument();
   });
 
@@ -415,6 +433,6 @@ describe('Dashboard', () => {
       await screen.findByText(`No notes match "${term}"`, {}, { timeout: 2500 }),
     ).toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
-    expect(listNotes).toHaveBeenLastCalledWith({ sort: 'newest', search: term, page: 1 });
+    expect(listNotes).toHaveBeenLastCalledWith({ sort: 'updated', search: term, page: 1 });
   });
 });

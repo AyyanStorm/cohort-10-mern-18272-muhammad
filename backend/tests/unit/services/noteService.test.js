@@ -100,18 +100,19 @@ describe('noteService', function () {
     }
   });
 
-  it('deletes a note owned by the user', async function () {
+  it('moves a note owned by the user to trash', async function () {
     sinon.stub(noteRepository, 'findById').resolves(NOTE);
-    const deleteStub = sinon.stub(noteRepository, 'deleteForUser').resolves(1);
+    const softDeleteStub = sinon.stub(noteRepository, 'softDeleteForUser').resolves(1);
+    sinon.stub(noteRepository, 'findByIdForUser').resolves({ ...NOTE, deleted_at: new Date() });
 
     await noteService.remove(1, NOTE.id);
 
-    expect(deleteStub.calledOnceWith(NOTE.id, 1)).to.equal(true);
+    expect(softDeleteStub.calledOnceWith(NOTE.id, 1, NOTE.updated_at)).to.equal(true);
   });
 
   it('does not delete another user\'s note', async function () {
     sinon.stub(noteRepository, 'findById').resolves({ ...NOTE, user_id: 2 });
-    const deleteStub = sinon.stub(noteRepository, 'deleteForUser');
+    const softDeleteStub = sinon.stub(noteRepository, 'softDeleteForUser');
 
     try {
       await noteService.remove(1, NOTE.id);
@@ -120,6 +121,6 @@ describe('noteService', function () {
       expect(error).to.be.instanceOf(AppError);
       expect(error.statusCode).to.equal(403);
     }
-    expect(deleteStub.called).to.equal(false);
+    expect(softDeleteStub.called).to.equal(false);
   });
 });

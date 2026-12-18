@@ -2,6 +2,7 @@ import { Router } from 'express';
 
 import attachmentRoutes from './attachmentRoutes.js';
 import authRoutes from './authRoutes.js';
+import categoryRoutes from './categoryRoutes.js';
 import noteRoutes from './noteRoutes.js';
 import tagRoutes from './tagRoutes.js';
 import userRoutes from './userRoutes.js';
@@ -13,5 +14,6 @@ router.use('/users', userRoutes);
 router.use('/notes', noteRoutes);
 router.use('/attachments', attachmentRoutes);
 router.use('/tags', tagRoutes);
+router.use('/categories', categoryRoutes);
 
 export default router;
