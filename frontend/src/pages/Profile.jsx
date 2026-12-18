@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 
 import { getAccessLog } from '../api/admin.js';
 import { exportNotes, importNotes } from '../api/notes.js';
+import { resendVerificationRequest } from '../api/auth.js';
 import Modal from '../components/Modal.jsx';
 import NotificationBell from '../components/NotificationBell.jsx';
 import WorkspaceSwitcher from '../components/WorkspaceSwitcher.jsx';
@@ -550,6 +551,22 @@ export default function Profile() {
   const [savingPreference, setSavingPreference] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
   const [passwordOpen, setPasswordOpen] = useState(false);
+  const [resending, setResending] = useState(false);
+  const [verificationSent, setVerificationSent] = useState(false);
+
+  async function handleResendVerification() {
+    if (!user?.email || resending) return;
+    setResending(true);
+    try {
+      await resendVerificationRequest(user.email);
+      setVerificationSent(true);
+      toast.success('If your email needs verification, a new link is on its way.');
+    } catch (err) {
+      toast.error(getErrorMessage(err, 'Could not resend the verification email'));
+    } finally {
+      setResending(false);
+    }
+  }
 
   async function handleAiToggle(event) {
     const enabled = event.target.checked;
@@ -585,6 +602,40 @@ export default function Profile() {
       </header>
 
       <div className="profile-grid">
+        <section className="profile-identity" aria-label="Account identity">
+          <div className="profile-identity__avatar" aria-hidden="true">
+            {user?.avatar_url ? (
+              <img src={user.avatar_url} alt="" referrerPolicy="no-referrer" />
+            ) : (
+              (user?.name || user?.email || 'M').trim().charAt(0).toUpperCase()
+            )}
+          </div>
+          <div className="profile-identity__copy">
+            <strong>{user?.name || 'MemoSpace user'}</strong>
+            <span className="muted">{user?.email}</span>
+            <span className="profile-identity__meta">
+              {user?.auth_provider
+                ? `Signed in with ${user.auth_provider.charAt(0).toUpperCase()}${user.auth_provider.slice(1)}`
+                : 'Email & password'}
+              {' · '}
+              {user?.email_verified === false ? 'Email not verified' : 'Email verified'}
+            </span>
+          </div>
+          {user?.email_verified === false && (
+            <button
+              type="button"
+              className="ghost"
+              onClick={handleResendVerification}
+              disabled={resending || verificationSent}
+            >
+              {resending
+                ? 'Sending…'
+                : verificationSent
+                  ? 'Verification email sent'
+                  : 'Resend verification'}
+            </button>
+          )}
+        </section>
         <AccountOption onOpen={() => setAccountOpen(true)} />
         <PasswordOption onOpen={() => setPasswordOpen(true)} />
 

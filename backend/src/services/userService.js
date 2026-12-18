@@ -8,7 +8,11 @@ import { signAccessToken } from '../utils/jwt.js';
 import { hashPassword, verifyPassword } from '../utils/password.js';
 
 function toProfile(user) {
-  return { ...user, aiSuggestionsEnabled: Boolean(user.ai_suggestions_enabled) };
+  return {
+    ...user,
+    aiSuggestionsEnabled: Boolean(user.ai_suggestions_enabled),
+    email_verified: Boolean(user.email_verified_at),
+  };
 }
 
 export const userService = {
@@ -57,6 +61,8 @@ export const userService = {
         }
         patch.email = email;
         emailChanged = true;
+        // A new address has not been verified yet; the profile banner offers resend.
+        patch.email_verified_at = null;
       }
     }
 

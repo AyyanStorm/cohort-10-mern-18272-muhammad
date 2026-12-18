@@ -6,6 +6,7 @@ import { AuthProvider } from './context/AuthContext.jsx';
 import { NotificationProvider } from './context/NotificationContext.jsx';
 import { SocketProvider } from './context/SocketContext.jsx';
 import { WorkspaceProvider } from './context/WorkspaceContext.jsx';
+import AuthCallback from './pages/AuthCallback.jsx';
 import Dashboard from './pages/Dashboard.jsx';
 import Forbidden from './pages/Forbidden.jsx';
 import AdminLayout, { RequirePermission } from './pages/admin/AdminLayout.jsx';
@@ -39,6 +40,7 @@ import ResetPassword from './pages/ResetPassword.jsx';
 import Signup from './pages/Signup.jsx';
 import Tasks from './pages/Tasks.jsx';
 import AiStudio from './pages/AiStudio.jsx';
+import VerifyEmail from './pages/VerifyEmail.jsx';
 
 function Protected({ children }) {
   return <ProtectedRoute>{children}</ProtectedRoute>;
@@ -72,6 +74,8 @@ export default function App() {
               <Route path="/signup" element={<Signup />} />
               <Route path="/forgot" element={<ForgotPassword />} />
               <Route path="/reset" element={<ResetPassword />} />
+              <Route path="/verify-email" element={<VerifyEmail />} />
+              <Route path="/auth/callback" element={<AuthCallback />} />
               <Route
                 path="/"
                 element={
