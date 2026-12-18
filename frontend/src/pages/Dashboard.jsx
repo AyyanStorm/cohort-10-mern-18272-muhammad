@@ -512,26 +512,14 @@ export default function Dashboard() {
                 Clear tag filter
               </button>
             )}
-            <div className="view-toggle" role="group" aria-label="Notes layout">
-              <button
-                type="button"
-                className="view-toggle__button"
-                aria-label="Grid view"
-                aria-pressed={notesView === 'grid'}
-                onClick={() => changeNotesView('grid')}
-              >
-                <GridViewIcon />
-              </button>
-              <button
-                type="button"
-                className="view-toggle__button"
-                aria-label="List view"
-                aria-pressed={notesView === 'list'}
-                onClick={() => changeNotesView('list')}
-              >
-                <ListViewIcon />
-              </button>
-            </div>
+            <button
+              type="button"
+              className="menu-button view-toggle"
+              aria-label={notesView === 'grid' ? 'Switch to list view' : 'Switch to grid view'}
+              onClick={() => changeNotesView(notesView === 'grid' ? 'list' : 'grid')}
+            >
+              {notesView === 'grid' ? <GridViewIcon /> : <ListViewIcon />}
+            </button>
             <FilterMenu
               sort={filters.sort}
               onSortChange={(value) => updateFilter('sort', value)}
