@@ -1380,29 +1380,42 @@ input[type='radio'] {
 
 .social-auth {
   display: grid;
+  justify-items: center;
   gap: 10px;
   margin-top: var(--space-5);
 }
 
-.social-auth__buttons {
-  display: grid;
-  gap: 10px;
+.social-auth__label {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.82rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  text-align: center;
 }
 
-.social-auth__button {
+.social-auth__buttons {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 10px;
   width: 100%;
+}
+
+.social-auth__button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1 1 0;
+  width: 100%;
+  max-width: 108px;
+  height: 48px;
   min-height: 44px;
-  padding: 0 14px;
+  padding: 0;
   background: var(--surface-elevated);
   color: var(--text-primary);
   border: 1px solid var(--border-primary);
   border-radius: var(--radius-md);
-  font-weight: 600;
-  font-size: 0.95rem;
   line-height: 1.2;
   cursor: pointer;
   transition:
@@ -1466,7 +1479,9 @@ input[type='radio'] {
 }
 
 .social-auth__error {
+  width: 100%;
   margin-top: 2px;
+  text-align: left;
 }
 
 .auth-divider {
