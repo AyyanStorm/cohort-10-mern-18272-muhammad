@@ -38,12 +38,14 @@ describe('SocialAuthButtons', () => {
   it('renders recognizable Google, Facebook and Apple controls', () => {
     renderButtons();
 
+    expect(screen.getByText('Continue with')).toBeInTheDocument();
     const google = screen.getByRole('button', { name: 'Continue with Google' });
     const facebook = screen.getByRole('button', { name: 'Continue with Facebook' });
     const apple = screen.getByRole('button', { name: 'Continue with Apple' });
     for (const button of [google, facebook, apple]) {
       expect(button).toBeInTheDocument();
       expect(button.querySelector('svg')).toBeInTheDocument();
+      expect(button).toHaveTextContent('');
     }
     expect(screen.getByLabelText('Social sign in')).toBeInTheDocument();
   });
