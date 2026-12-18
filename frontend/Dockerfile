@@ -3,6 +3,12 @@ FROM node:22-bookworm-slim AS build
 
 WORKDIR /app
 
+# Vite reads these at build time; pass them with docker compose build args.
+ARG VITE_SUPABASE_URL=""
+ARG VITE_SUPABASE_ANON_KEY=""
+ENV VITE_SUPABASE_URL=$VITE_SUPABASE_URL \
+    VITE_SUPABASE_ANON_KEY=$VITE_SUPABASE_ANON_KEY
+
 COPY package.json package-lock.json ./
 RUN npm ci
 

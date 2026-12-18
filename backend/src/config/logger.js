@@ -15,6 +15,8 @@ const redactPaths = [
   '*.apiKey',
   'providerApiKey',
   '*.providerApiKey',
+  'accessToken',
+  '*.accessToken',
 ];
 
 const usePrettyTransport = !env.isProduction && !env.isTest;

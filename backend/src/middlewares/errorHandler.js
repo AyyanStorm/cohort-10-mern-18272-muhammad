@@ -41,7 +41,7 @@ export function errorHandler(error, req, res, next) {
     logger.warn(logContext, 'request rejected');
   }
 
-  const exposeMessage = !env.isProduction || statusCode < 500;
+  const exposeMessage = !env.isProduction || statusCode < 500 || error?.expose === true;
   const payload = {
     success: false,
     error: {

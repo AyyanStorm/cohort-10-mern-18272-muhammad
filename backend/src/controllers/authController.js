@@ -15,6 +15,22 @@ export const authController = {
     res.json({ success: true, data });
   }),
 
+  supabaseLogin: asyncHandler(async (req, res) => {
+    const data = await authService.loginWithSupabase(req.body);
+    setAuthCookie(res, data.token);
+    res.json({ success: true, data });
+  }),
+
+  verifyEmail: asyncHandler(async (req, res) => {
+    const data = await authService.verifyEmail(req.body);
+    res.json({ success: true, data });
+  }),
+
+  resendVerification: asyncHandler(async (req, res) => {
+    const data = await authService.resendVerification(req.body);
+    res.json({ success: true, data });
+  }),
+
   // Always 200 with the same body, so the response cannot be used to discover
   // which addresses have accounts.
   forgotPassword: asyncHandler(async (req, res) => {

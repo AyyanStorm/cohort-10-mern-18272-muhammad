@@ -61,6 +61,40 @@ export const mailer = {
       return { delivered: false };
     }
   },
+
+  /**
+   * Sends the email-verification link. Like the reset mailer this never throws
+   * and logs the link instead of sending when SMTP is not configured.
+   */
+  async sendVerificationEmail({ to, verifyUrl, expiresInHours }) {
+    const subject = 'Verify your MemoSpace email';
+    const text = [
+      'Welcome to MemoSpace!',
+      '',
+      `Open this link to verify your email address (valid for ${expiresInHours} hours):`,
+      verifyUrl,
+      '',
+      'If you did not create this account, you can ignore this email.',
+    ].join('\n');
+
+    const smtp = getTransport();
+    if (!smtp) {
+      logger.warn(
+        { event: 'mail.skipped', reason: 'SMTP_URL not configured', kind: 'email_verification' },
+        'verification email not sent: SMTP_URL is not configured',
+      );
+      return { delivered: false };
+    }
+
+    try {
+      await smtp.sendMail({ from: env.mailer.from, to, subject, text });
+      logger.info({ event: 'mail.sent', to, kind: 'email_verification' }, 'verification email sent');
+      return { delivered: true };
+    } catch (error) {
+      logger.error({ event: 'mail.failed', to, err: error }, 'verification email failed');
+      return { delivered: false };
+    }
+  },
 };
 
 export default mailer;

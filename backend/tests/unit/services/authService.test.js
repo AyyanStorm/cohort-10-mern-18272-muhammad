@@ -14,6 +14,7 @@ describe('authService', function () {
 
   it('creates a user with a hashed password', async function () {
     sinon.stub(userRepository, 'findByEmail').resolves(undefined);
+    const verificationStub = sinon.stub(authService, 'sendVerificationEmail').resolves();
     const createStub = sinon.stub(userRepository, 'create').resolves({
       id: 7,
       name: 'Ada',
@@ -33,6 +34,9 @@ describe('authService', function () {
     const created = createStub.firstCall.args[0];
     expect(created.passwordHash).to.be.a('string');
     expect(created.passwordHash).to.not.equal('password123');
+    expect(verificationStub.calledOnceWithMatch({ id: 7, email: 'ada@example.com' })).to.equal(
+      true,
+    );
   });
 
   it('rejects a duplicate email with 409', async function () {
