@@ -25,7 +25,7 @@ MemoSpace is an all-in-one, private productivity workspace: advanced notes, task
 - No destructive rewrite of the React/Express/MySQL architecture, no unrelated visual identity, no fake real-time collaboration via polling, no fake OAuth or fake AI providers.
 - No end-to-end encryption claim unless full client key lifecycle/storage/recovery is implemented.
 - No unlimited paid external services without quotas/provider abstraction; no paid account creation or secret leakage.
-- Desktop application shell (15.21) is deferred until web/PWA stability; external integrations remain blocked until credentials exist.
+- Desktop application shell (15.21) is deferred until web/PWA stability (Decided Q11); external integrations remain blocked until credentials exist.
 
 ## 3. Users and primary jobs
 
@@ -130,7 +130,7 @@ Priority codes refer to the 6-phase roadmap. Statuses in parentheses refer to th
 ### 5.15 Customization and UX (Phase 1 core; advanced Phase 6)
 
 - **FR-UX-01** Keep light/dark/system themes, keyboard shortcuts, quick note creation, responsive mobile/tablet, smooth animations; add command palette, global quick-add, full-screen/distraction-free editor, accessibility/screen-reader support.
-- **FR-UX-02** Phase 6: custom accent colors/themes/fonts/font size/editor width/density, dashboard widgets, sidebar arrangement, custom keybindings, notification settings; desktop packaging deferred.
+- **FR-UX-02** Phase 6: custom accent colors/themes/fonts/font size/editor width/density, dashboard widgets, sidebar arrangement, custom keybindings, notification settings; desktop packaging deferred (Decided Q11).
 
 ### 5.16 Synchronization, Backup and Offline Access (Phase 1 export; Phase 3 imports; Phase 6 offline)
 
@@ -221,7 +221,7 @@ Each decision will be asked individually with a recommended default; this sectio
 8. **Calendar scope (Q8) — DECIDED:** Build the MemoSpace-native calendar first (Phase 1 foundation, Phase 2 enhancements) including events, views, recurrence, reminders, drag scheduling, note/task links and timezone/agenda support (user chose option 1). Google/Outlook Calendar OAuth sync is implemented behind an adapter but remains blocked until real credentials are configured and live-tested.
 9. **Email/notifications (Q9) — DECIDED:** Phase 1 ships in-app notifications + opt-in browser Web Notifications with preferences/quiet hours/history/snooze (user chose option 1). Email reminder jobs/templates are built behind the verified-sender-domain flag and activate automatically once verified; push (FCM/APNs) remains optional/blocked until credentials exist.
 10. **Advanced DB engine (Q10) — DECIDED:** Use a generic property engine (user chose option 1): `databases` + `database_properties` + `database_rows` with validated JSON values and typed definitions; relation/rollup support; sandboxed formula evaluator with no arbitrary code execution; table/board/calendar/gallery views, filters/sorts/groups, templates, CSV import/export. Dedicated tables per template are not used.
-11. **Desktop app:** defer Electron/Tauri packaging until web/PWA phases pass; recommendation defer (recorded).
+11. **Desktop app (Q11) — DECIDED:** Defer Electron/Tauri packaging until after the web/PWA phases (user chose option 1). PWA/offline web experience is delivered first; desktop packaging remains explicitly deferred with packaging/signing/release scope documented.
 12. **Browser extension:** separate extension package inside repo (e.g. `extension/`) with Manifest V3 first; recommendation yes, design capture API in Phase 3.
 
 ## 12. Decision log
@@ -238,5 +238,5 @@ Each decision will be asked individually with a recommended default; this sectio
 | Q8 | Built-in MemoSpace calendar first (Phase 1 foundation + Phase 2 enhancements); Google/Outlook OAuth sync blocked until credentials exist and live-tested | DECIDED — user selected option 1 | 2026-12-19 |
 | Q9 | In-app + browser notifications in Phase 1; email jobs/templates behind verified-domain flag activating automatically once verified; push optional/blocked until credentials | DECIDED — user selected option 1 | 2026-12-19 |
 | Q10 | Generic custom-database property engine (databases/database_properties/database_rows + validated JSON), relations/rollups, sandboxed formulas, multi-view + CSV | DECIDED — user selected option 1 | 2026-12-19 |
-| Q11 | Desktop app deferral | OPEN | — |
+| Q11 | Defer Electron/Tauri desktop packaging until after web/PWA phases; desktop remains documented as deferred | DECIDED — user selected option 1 | 2026-12-19 |
 | Q12 | Browser extension packaging | OPEN | — |
