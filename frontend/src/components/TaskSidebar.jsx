@@ -1,6 +1,7 @@
 import {
   ArchiveIcon,
   BellIcon,
+  CalendarIcon,
   CheckCircleIcon,
   CheckSquareIcon,
   CircleIcon,
@@ -24,6 +25,7 @@ export default function TaskSidebar({
   onSelectSection,
   onSelectStatus,
   onNavigateNotes,
+  onNavigateCalendar,
   onNavigateNotifications,
   unreadCount,
   onOpenShortcuts,
@@ -66,6 +68,18 @@ export default function TaskSidebar({
               <span className="nav-item__label">Notes</span>
             </button>
           </li>
+          {onNavigateCalendar && (
+            <li>
+              <button
+                type="button"
+                className="nav-item"
+                onClick={() => choose(onNavigateCalendar)}
+              >
+                <CalendarIcon size={18} />
+                <span className="nav-item__label">Calendar</span>
+              </button>
+            </li>
+          )}
           {onNavigateNotifications && (
             <li>
               <button
