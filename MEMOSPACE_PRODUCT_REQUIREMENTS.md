@@ -59,7 +59,7 @@ Priority codes refer to the 6-phase roadmap. Statuses in parentheses refer to th
 
 - **FR-ORG-01** Preserve flat categories/folders, unlimited tags, multi-tag notes, archive/trash/restore, grid/list, recently updated.
 - **FR-ORG-02** Add notebooks/subfolders (nested trees, max depth/cycle checks), notebook covers/icons, tag/note colors, pinned/favorite folders, recently viewed/edited, bulk note selection/management/move, sort by size/custom sort, breadcrumbs, quick-access shortcuts.
-- **FR-ORG-03** Add multiple workspaces (personal/professional) with a default personal workspace backfilled for existing rows; all domain data scoped by workspace membership. UI sidebar arrangement/widgets/custom dashboard are Phase 6.
+- **FR-ORG-03** Decided (Q2): add multiple workspaces (personal/professional) in the Phase 2 foundation — `workspaces` + membership, backfill all existing rows into a default personal workspace, personal/professional switcher, and scope all domain queries by workspace. UI sidebar arrangement/widgets/custom dashboard remain Phase 6; team/shared workspaces reuse this model in Phase 5.
 - **FR-ORG-04** Unlimited counts: no artificial caps for notes/tasks/tags/folders/boards; cost-sensitive storage/AI governed by transparent quotas/abuse limits.
 
 ### 5.3 Advanced Search (Phase 1; OCR Phase 3; semantic Phase 4)
@@ -212,7 +212,7 @@ Priority codes refer to the 6-phase roadmap. Statuses in parentheses refer to th
 Each decision will be asked individually with a recommended default; this section shrinks to a decision log as answers arrive.
 
 1. **Task↔note model (Q1) — DECIDED:** Standalone tasks with optional note link (user chose option 1). Existing task↔note links and create-from-note/auto-note flows are preserved; permanent note deletion remains blocked while linked tasks exist.
-2. **Multiple workspaces:** backfill all existing data into one default personal workspace and make workspace scoping additive, or defer multiple workspaces to Phase 6? Recommendation: define schema/ownership in Phase 2 foundation, ship UI with personal/professional switcher in Phase 2.
+2. **Multiple workspaces (Q2) — DECIDED:** Introduce workspaces in the Phase 2 foundation (user chose option 1): create `workspaces` + membership, backfill existing notes/folders/tags/tasks into one default personal workspace, ship a personal/professional switcher, and scope new domain queries by `workspace_id`. Team/shared workspaces reuse this model in Phase 5.
 3. **Storage for new attachments/audio/PDF/backups:** local Docker volume first with storage interface, or S3-compatible object storage from start (requires credentials)? Recommendation: local volume behind adapter in Phase 1/3; optional S3 adapter when credentials exist.
 4. **Collaboration engine:** adopt Yjs (CRDT) + websocket provider vs custom OT; recommendation Yjs/CRDT with ownership ACL and server persistence; only in Phase 5.
 5. **AI provider strategy:** extend current OpenAI-compatible provider to chat/embeddings/transcription via adapter, plus local fallbacks where free (Tesseract/Whisper/embeddings)? Recommendation: adapter + current provider for chat, local/free OCR; document keys/model requirements; strict opt-in/cost cap.
@@ -229,7 +229,7 @@ Each decision will be asked individually with a recommended default; this sectio
 | ID | Decision | Status | Date |
 |---|---|---|---|
 | Q1 | Standalone tasks with optional note link; preserve existing linked-task flows and note deletion guard while linked tasks exist | DECIDED — user selected option 1 | 2026-12-19 |
-| Q2 | Workspace backfill/timing | OPEN | — |
+| Q2 | Workspaces in Phase 2 foundation: `workspaces` + membership, backfill existing data into default personal workspace, personal/professional switcher, workspace-scoped queries | DECIDED — user selected option 1 | 2026-12-19 |
 | Q3 | Attachment storage adapter default | OPEN | — |
 | Q4 | Collaboration engine | OPEN | — |
 | Q5 | AI provider strategy | OPEN | — |

@@ -72,7 +72,7 @@ Phase 6 Advanced Platform
 
 **Objective:** add project execution, connected knowledge and planning tools on top of the Phase 1 model.
 
-1. **P2.1 Workspaces foundation (needs Q2)** — workspaces table/membership, default personal workspace backfill for existing rows, personal/professional switcher, scoped queries; preserve existing data/URLs.
+1. **P2.1 Workspaces foundation (Decided Q2: option 1)** — workspaces table/membership, default personal workspace backfill for existing rows, personal/professional switcher, scoped queries; preserve existing data/URLs. Team/shared workspaces reuse this model in Phase 5.
 2. **P2.2 Projects, boards & custom columns** — projects CRUD/deadlines/milestones/progress/dependencies/templates/duplicate/archive/activity/search; multiple Kanban boards, custom columns/statuses with To Do/In Progress/Review/Completed defaults; card colors/labels/comments/attachments/subtasks; drag-and-drop; reuse TaskCard primitives.
 3. **P2.3 Project views & overviews** — List, Calendar, Timeline, Table, Gantt views (persisted view state); project overview dashboard; search/filtering; activity timeline; relationship-safe with tasks.
 4. **P2.4 Advanced task workflows** — recurring tasks (RRULE/next occurrence job), nested subtasks, dependencies/blocking, comments, attachments, activity history, this-week view, calendar-based task management.
