@@ -101,7 +101,7 @@ Priority codes refer to the 6-phase roadmap. Statuses in parentheses refer to th
 
 ### 5.9 Collaboration and Sharing (Phase 5)
 
-- **FR-SHARE-01** Share notes/folders/notebooks/workspaces via private/public links or explicit user grants; roles view/edit/admin; password-protected links (hashed), expiration, revocation, export.
+- **FR-SHARE-01** Decided (Q7): Phase 5 implements full sharing scope — notes, folders/notebooks and workspaces; public and private links; password-protected and expiring links with hashed tokens; view/edit/admin roles; email invitations, revocation, activity audit and shared export. All permissions enforced server-side.
 - **FR-SHARE-02** Decided (Q4): real-time collaborative editing uses **Yjs CRDT + WebSocket provider**, live cursors/presence, comments/replies/@mentions, assignment, activity history, collaborative version restore, email invitations; server persists document state; existing Socket.IO remains for notifications; never simulate real-time with polling.
 - **FR-SHARE-03** Server-side ACL on every resource; share links use hashed tokens, rate limits, audit logs, and secure password verification.
 
@@ -166,7 +166,7 @@ Priority codes refer to the 6-phase roadmap. Statuses in parentheses refer to th
 - **Status:** existing three task statuses remain for backward compatibility; project boards may define custom columns/statuses mapped to task status semantics or a separate board status field.
 - **Folders/tags:** flat folders/categories and flat tags remain; nesting adds `parent_id` with cycle/depth limits; deleting a folder/tag never deletes notes; tag/folder changes are user-scoped.
 - **Deletion:** notes/tasks are soft-deleted to Trash first; permanent delete requires confirmation and cascade rules for comments/attachments/versions; linked task blocks permanent note deletion.
-- **Sharing:** owner can grant/revoke; public links are unguessable, hashed, expiring and optional password-protected; shared reads/writes resolve permission server-side; deletion/revocation takes effect immediately.
+- **Sharing (Decided Q7):** owner can grant/revoke; public links are unguessable, hashed, expiring and optional password-protected; shared reads/writes resolve permission server-side; deletion/revocation takes effect immediately. Phase 5 includes notes, folders/notebooks, workspaces, public/private links, password/expiry, view/edit/admin roles, invitations, activity audit and shared export.
 - **AI privacy:** AI requests require user opt-in and only retrieve notes the user owns/can access; no private content sent to third parties without consent; AI never silently rewrites user content.
 - **Calendar/time:** store UTC instants + IANA timezone for events/reminders; task dates remain `YYYY-MM-DD` calendar dates; recurrence expansion respects DST and limits.
 - **Offline conflicts:** server keeps revisions/change log; conflicts create a recoverable copy or show a merge/choose-copy UI; never silently overwrite.
@@ -217,7 +217,7 @@ Each decision will be asked individually with a recommended default; this sectio
 4. **Collaboration engine (Q4) — DECIDED:** Use Yjs CRDT + a WebSocket provider (user chose option 1) with live cursors/presence and server-side persistence/snapshots, authorization via sharing ACL; existing Socket.IO remains for notifications. No custom OT engine and no polling-based “real-time” claims.
 5. **AI provider strategy (Q5) — DECIDED:** Provider-agnostic adapter around `llmClient` (user chose option 1) supporting chat, embeddings and transcription; current configured provider for chat where enabled; local/open-source fallbacks where feasible (Tesseract OCR, optional local Whisper/embeddings); strict opt-in, cost ledger/quotas, caching, citations and server-only keys; no unexpected paid calls.
 6. **Offline/conflict scope (Q6) — DECIDED:** Implement persisted local crash-recovery drafts in Phase 1 (user chose option 1), then full offline-first PWA in Phase 6: service worker/cache, offline read/write queue, automatic resync, revision change log and conflict resolution/recovery copy UI; never silently overwrite user content.
-7. **Sharing/public links:** include password-protected/expiring public links plus workspace roles in Phase 5; recommendation yes, hashed tokens/expiry/RBAC from day one.
+7. **Sharing/public links (Q7) — DECIDED:** Full sharing scope in Phase 5 (user chose option 1): notes/folders/notebooks/workspaces, public + private links, password-protected/expiring hashed tokens, view/edit/admin roles, email invitations, revocation, activity audit and shared export; server-side ACL on every operation.
 8. **Calendar scope:** built-in calendar + task/note links in Phase 1/2; Google/Outlook sync only when credentials exist; recommendation built-in first; external blocked.
 9. **Email/notifications:** email reminders depend on verified domain; in-app/browser reminders first; recommendation in-app+browser in Phase 1, email enabled once domain verified.
 10. **Advanced DB engine:** build a generic JSON-record/property engine vs dedicated tables per template; recommendation generic property definitions + JSON values with relational relations/rollups and formula sandboxing in Phase 6.
@@ -234,7 +234,7 @@ Each decision will be asked individually with a recommended default; this sectio
 | Q4 | Yjs CRDT + WebSocket provider for collaborative editing, live cursors/presence, server persistence, ACL enforcement; Socket.IO stays for notifications | DECIDED — user selected option 1 | 2026-12-19 |
 | Q5 | Provider-agnostic AI adapter (chat/embeddings/transcription) with current configured provider plus local free fallbacks; strict opt-in, cost ledger, server-only keys | DECIDED — user selected option 1 | 2026-12-19 |
 | Q6 | Local crash-recovery drafts in Phase 1; full offline-first PWA with sync queue, revision log and conflict recovery copy in Phase 6 | DECIDED — user selected option 1 | 2026-12-19 |
-| Q7 | Sharing/public link scope | OPEN | — |
+| Q7 | Full Phase 5 sharing: notes/folders/notebooks/workspaces, public+private links, password/expiry, view/edit/admin roles, invites, revocation, audit, export | DECIDED — user selected option 1 | 2026-12-19 |
 | Q8 | Calendar scope / external sync | OPEN | — |
 | Q9 | Email notification unblock path | OPEN | — |
 | Q10 | Advanced DB engine | OPEN | — |
