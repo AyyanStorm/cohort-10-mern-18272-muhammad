@@ -56,6 +56,11 @@ services:
       SMTP_URL: ${SMTP_URL:-}
       MAIL_FROM: ${MAIL_FROM:-Notes <no-reply@notes.local>}
       PASSWORD_RESET_TTL_MINUTES: ${PASSWORD_RESET_TTL_MINUTES:-30}
+      # Email reminders are queued but stay blocked until a sender domain is
+      # verified; set this to true after verification. The worker polls due
+      # reminders and task summaries on this interval.
+      EMAIL_NOTIFICATIONS_ENABLED: ${EMAIL_NOTIFICATIONS_ENABLED:-false}
+      REMINDER_WORKER_INTERVAL_MS: ${REMINDER_WORKER_INTERVAL_MS:-60000}
       # Uploaded note images live on a named volume so rebuilds keep them.
       UPLOAD_DIR: ${UPLOAD_DIR:-/app/uploads}
       # One nginx hop in front of the API; rate limiting keys on X-Forwarded-For.

@@ -4,6 +4,8 @@ import attachmentRoutes from './attachmentRoutes.js';
 import authRoutes from './authRoutes.js';
 import categoryRoutes from './categoryRoutes.js';
 import noteRoutes from './noteRoutes.js';
+import notificationRoutes from './notificationRoutes.js';
+import reminderRoutes from './reminderRoutes.js';
 import tagRoutes from './tagRoutes.js';
 import taskRoutes from './taskRoutes.js';
 import userRoutes from './userRoutes.js';
@@ -17,5 +19,7 @@ router.use('/attachments', attachmentRoutes);
 router.use('/tags', tagRoutes);
 router.use('/categories', categoryRoutes);
 router.use('/tasks', taskRoutes);
+router.use('/notifications', notificationRoutes);
+router.use('/reminders', reminderRoutes);
 
 export default router;

@@ -61,6 +61,47 @@ export const mailer = {
       return { delivered: false };
     }
   },
+
+  /**
+   * Reminder email. Callers gate this behind EMAIL_NOTIFICATIONS_ENABLED (the
+   * verified-sender-domain flag); the job handler records a blocked delivery
+   * when the flag is off. Never throws.
+   */
+  async sendReminderEmail({ to, title, body, url }) {
+    const subject = `MemoSpace reminder: ${title}`.slice(0, 200);
+    const text = [
+      title,
+      '',
+      body || 'This is your MemoSpace reminder.',
+      '',
+      url ? `Open MemoSpace: ${url}` : 'Open MemoSpace to view your notifications.',
+      '',
+      'You are receiving this because email reminders are enabled in your notification preferences.',
+    ].join('\n');
+
+    const smtp = getTransport();
+    if (!smtp) {
+      logger.warn(
+        { event: 'mail.skipped', reason: 'SMTP_URL not configured', to, kind: 'reminder' },
+        'reminder email not sent: SMTP_URL is not configured',
+      );
+      return { delivered: false, reason: 'SMTP_URL is not configured' };
+    }
+
+    try {
+      await smtp.sendMail({
+        from: env.mailer.from,
+        to,
+        subject,
+        text,
+      });
+      logger.info({ event: 'mail.sent', to, kind: 'reminder' }, 'reminder email sent');
+      return { delivered: true };
+    } catch (error) {
+      logger.error({ event: 'mail.failed', to, kind: 'reminder', err: error }, 'reminder email failed');
+      return { delivered: false, reason: 'Mail provider rejected the message' };
+    }
+  },
 };
 
 export default mailer;

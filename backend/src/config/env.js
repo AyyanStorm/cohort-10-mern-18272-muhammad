@@ -65,6 +65,13 @@ const env = {
     from: process.env.MAIL_FROM || 'Notes <no-reply@notes.local>',
   },
   passwordResetTtlMinutes: readNumber(process.env.PASSWORD_RESET_TTL_MINUTES, 30),
+  // Reminder and notification settings. Email delivery stays off until a sender
+  // domain is verified (MAIL_FROM on a domain the mail provider accepts); the
+  // worker interval is the fallback poll for due reminders and task summaries.
+  notifications: {
+    emailEnabled: process.env.EMAIL_NOTIFICATIONS_ENABLED === 'true',
+    workerIntervalMs: readNumber(process.env.REMINDER_WORKER_INTERVAL_MS, 60_000),
+  },
   bcryptRounds: readNumber(process.env.BCRYPT_ROUNDS, isTest ? 4 : 12),
 };
 

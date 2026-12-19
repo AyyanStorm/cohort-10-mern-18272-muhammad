@@ -1,5 +1,6 @@
 import {
   ArchiveIcon,
+  BellIcon,
   CheckSquareIcon,
   CloseIcon,
   ClockIcon,
@@ -34,6 +35,8 @@ export default function Sidebar({
   onOpenShortcuts,
   onOpenTasks,
   tasksCount,
+  onNavigateNotifications,
+  unreadCount,
 }) {
   function choose(action) {
     action();
@@ -74,6 +77,19 @@ export default function Sidebar({
                 <CheckSquareIcon size={18} />
                 <span className="nav-item__label">Tasks</span>
                 <Count value={tasksCount} />
+              </button>
+            </li>
+          )}
+          {onNavigateNotifications && (
+            <li>
+              <button
+                type="button"
+                className="nav-item"
+                onClick={() => choose(onNavigateNotifications)}
+              >
+                <BellIcon size={18} />
+                <span className="nav-item__label">Notifications</span>
+                <Count value={unreadCount} />
               </button>
             </li>
           )}

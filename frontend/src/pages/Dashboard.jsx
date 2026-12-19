@@ -18,6 +18,7 @@ import Logo from '../components/Logo.jsx';
 import ManageLibraryDialog from '../components/ManageLibraryDialog.jsx';
 import NoteCard from '../components/NoteCard.jsx';
 import NotePreview from '../components/NotePreview.jsx';
+import NotificationBell from '../components/NotificationBell.jsx';
 import NotesToolbar from '../components/NotesToolbar.jsx';
 import ShortcutsDialog from '../components/ShortcutsDialog.jsx';
 import Sidebar from '../components/Sidebar.jsx';
@@ -40,6 +41,7 @@ import {
   UserIcon,
 } from '../components/Icons.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
+import { useNotifications } from '../context/NotificationContext.jsx';
 import { useSocket } from '../context/SocketContext.jsx';
 import { useDebounce } from '../hooks/useDebounce.js';
 import { useNotes } from '../hooks/useNotes.js';
@@ -100,6 +102,7 @@ function orderNotes(notes, sort, pinnedFirst) {
 export default function Dashboard() {
   const { user, logout } = useAuth();
   const { socket } = useSocket();
+  const { unreadCount } = useNotifications();
   const navigate = useNavigate();
 
   const [filters, setFilters] = useState(EMPTY_FILTERS);
@@ -898,6 +901,7 @@ export default function Dashboard() {
                 <SearchIcon size={22} />
               </button>
             </div>
+            <NotificationBell />
             <div
               className="profile-menu"
               ref={profileMenuRef}
@@ -1021,6 +1025,8 @@ export default function Dashboard() {
           onOpenShortcuts={() => setShortcutsOpen(true)}
           onOpenTasks={() => navigate('/tasks')}
           tasksCount={taskSummary?.counts?.active ?? 0}
+          onNavigateNotifications={() => navigate('/notifications')}
+          unreadCount={unreadCount}
         />
 
         <section className="list-panel" aria-label="Notes">
