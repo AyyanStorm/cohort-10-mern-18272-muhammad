@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import toast from 'react-hot-toast';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
@@ -193,6 +193,28 @@ describe('Tasks workspace', () => {
     });
     expect(toast.success).toHaveBeenCalledWith('Updated status for 1 task');
     await waitFor(() => expect(listTasks).toHaveBeenCalledTimes(2));
+  });
+
+  it('moves a task between columns with drag and drop', async () => {
+    renderTasks();
+
+    await screen.findByText('Write proposal');
+    const card = screen.getByText('Write proposal').closest('article');
+    const targetColumn = screen.getByRole('region', { name: 'In Progress tasks' });
+    const store = new Map();
+    const dataTransfer = {
+      effectAllowed: '',
+      dropEffect: '',
+      setData: (type, value) => store.set(type, String(value)),
+      getData: (type) => store.get(type) ?? '',
+    };
+
+    fireEvent.dragStart(card, { dataTransfer });
+    fireEvent.dragOver(targetColumn, { dataTransfer });
+    fireEvent.drop(targetColumn, { dataTransfer });
+
+    await waitFor(() => expect(updateTask).toHaveBeenCalledWith(1, { status: 'in_progress' }));
+    expect(toast.success).toHaveBeenCalledWith('Moved to In Progress');
   });
 
   it('updates a task status from the card select', async () => {
