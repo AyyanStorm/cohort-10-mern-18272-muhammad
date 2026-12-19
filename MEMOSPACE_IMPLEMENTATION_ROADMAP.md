@@ -122,7 +122,7 @@ Phase 6 Advanced Platform
 
 ## 7. Phase 6 — Advanced Platform Capabilities
 
-1. **P6.1 Advanced databases engine (needs Q10)** — custom databases/properties (text, number, date, checkbox, select, multi-select, URL, email, status, relation, rollup, formula), filters/sort/group/templates/linked views, table/board/calendar/gallery views, search, CSV import/export, database export; formula sandbox/validation.
+1. **P6.1 Advanced databases engine (Decided Q10: generic property engine)** — custom databases/properties via `databases` + `database_properties` + `database_rows` with validated JSON values (text, number, date, checkbox, select, multi-select, URL, email, status, relation, rollup, formula), filters/sort/group/templates/linked views, table/board/calendar/gallery views, search, CSV import/export, database export; sandboxed formula evaluator with no arbitrary code execution.
 2. **P6.2 Offline/PWA & sync (Decided Q6: option 1)** — service worker/local cache, offline note/task access/editing queue, auto-resync, revision change log, explicit conflict resolution/recovery copy; never overwrite unsaved content.
 3. **P6.3 Backup/recovery & workspace export** — in-app manual backup/restore, scheduled backup controls, full workspace export/import manifest; cloud backups only with configured storage (blocked otherwise).
 4. **P6.4 Advanced security** — 2FA (TOTP/WebAuthn if scoped), session/device management, logout all devices, login history, account deletion, private/password-protected notes (complete), encryption at rest/key management, RBAC, privacy/retention controls; E2E only if full key lifecycle designed; no false claims.
