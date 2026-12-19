@@ -102,7 +102,7 @@ Priority codes refer to the 6-phase roadmap. Statuses in parentheses refer to th
 ### 5.9 Collaboration and Sharing (Phase 5)
 
 - **FR-SHARE-01** Share notes/folders/notebooks/workspaces via private/public links or explicit user grants; roles view/edit/admin; password-protected links (hashed), expiration, revocation, export.
-- **FR-SHARE-02** Real-time collaborative editing with true CRDT/OT session engine, live cursors/presence, comments/replies/@mentions, assignment, activity history, collaborative version restore, email invitations; no polling claims.
+- **FR-SHARE-02** Decided (Q4): real-time collaborative editing uses **Yjs CRDT + WebSocket provider**, live cursors/presence, comments/replies/@mentions, assignment, activity history, collaborative version restore, email invitations; server persists document state; existing Socket.IO remains for notifications; never simulate real-time with polling.
 - **FR-SHARE-03** Server-side ACL on every resource; share links use hashed tokens, rate limits, audit logs, and secure password verification.
 
 ### 5.10 Knowledge Management and Second Brain (Phase 2)
@@ -196,7 +196,7 @@ Priority codes refer to the 6-phase roadmap. Statuses in parentheses refer to th
 - Reuse `jobs` table/worker for AI/recurrence/reminders/imports/OCR initially; add dedicated queues if throughput demands.
 - Attachments (Decided Q3): move from image-only `note_attachments` to a generalized file model while preserving existing image URLs/rows; use a `StorageProvider` abstraction with local Docker volume/disk default and optional S3-compatible adapter when credentials exist.
 - Workspaces: backfill existing data into a personal workspace; maintain `user_id` ownership paths until all queries migrate safely.
-- Collaboration: choose a real CRDT/OT engine (e.g. Yjs) and server persistence; do not claim real-time editing with ordinary polling.
+- Collaboration (Decided Q4): use Yjs CRDT + WebSocket provider with server-side persistence/snapshots and ACL enforcement, live cursors/presence; existing Socket.IO continues for notifications; do not claim real-time editing with ordinary polling.
 - AI: provider-agnostic adapter with chat + embeddings + transcription capabilities; embeddings store choice depends on MySQL/pgvector/external vector store decision.
 - Offline: PWA/service worker + local queue + sync/conflict protocol; defer complex CRDT offline until collaboration phase.
 
@@ -214,7 +214,7 @@ Each decision will be asked individually with a recommended default; this sectio
 1. **Task↔note model (Q1) — DECIDED:** Standalone tasks with optional note link (user chose option 1). Existing task↔note links and create-from-note/auto-note flows are preserved; permanent note deletion remains blocked while linked tasks exist.
 2. **Multiple workspaces (Q2) — DECIDED:** Introduce workspaces in the Phase 2 foundation (user chose option 1): create `workspaces` + membership, backfill existing notes/folders/tags/tasks into one default personal workspace, ship a personal/professional switcher, and scope new domain queries by `workspace_id`. Team/shared workspaces reuse this model in Phase 5.
 3. **Storage for attachments/audio/PDF/backups (Q3) — DECIDED:** Use a `StorageProvider` abstraction with local Docker volume/disk as the default (user chose option 1). Existing image attachments and URLs remain compatible; an optional S3-compatible adapter can be added later when bucket credentials exist. Cloud backups stay blocked until credentials are configured.
-4. **Collaboration engine:** adopt Yjs (CRDT) + websocket provider vs custom OT; recommendation Yjs/CRDT with ownership ACL and server persistence; only in Phase 5.
+4. **Collaboration engine (Q4) — DECIDED:** Use Yjs CRDT + a WebSocket provider (user chose option 1) with live cursors/presence and server-side persistence/snapshots, authorization via sharing ACL; existing Socket.IO remains for notifications. No custom OT engine and no polling-based “real-time” claims.
 5. **AI provider strategy:** extend current OpenAI-compatible provider to chat/embeddings/transcription via adapter, plus local fallbacks where free (Tesseract/Whisper/embeddings)? Recommendation: adapter + current provider for chat, local/free OCR; document keys/model requirements; strict opt-in/cost cap.
 6. **Offline/conflict scope:** full offline-first PWA in Phase 6 (notes/tasks read/write queue + conflict copy) vs only note drafts offline earlier? Recommendation: crash-recovery drafts in Phase 1; full PWA/offline sync/conflict resolution in Phase 6.
 7. **Sharing/public links:** include password-protected/expiring public links plus workspace roles in Phase 5; recommendation yes, hashed tokens/expiry/RBAC from day one.
@@ -231,7 +231,7 @@ Each decision will be asked individually with a recommended default; this sectio
 | Q1 | Standalone tasks with optional note link; preserve existing linked-task flows and note deletion guard while linked tasks exist | DECIDED — user selected option 1 | 2026-12-19 |
 | Q2 | Workspaces in Phase 2 foundation: `workspaces` + membership, backfill existing data into default personal workspace, personal/professional switcher, workspace-scoped queries | DECIDED — user selected option 1 | 2026-12-19 |
 | Q3 | `StorageProvider` abstraction with local Docker volume/disk default; existing image URLs preserved; optional S3 adapter later | DECIDED — user selected option 1 | 2026-12-19 |
-| Q4 | Collaboration engine | OPEN | — |
+| Q4 | Yjs CRDT + WebSocket provider for collaborative editing, live cursors/presence, server persistence, ACL enforcement; Socket.IO stays for notifications | DECIDED — user selected option 1 | 2026-12-19 |
 | Q5 | AI provider strategy | OPEN | — |
 | Q6 | Offline/conflict scope | OPEN | — |
 | Q7 | Sharing/public link scope | OPEN | — |

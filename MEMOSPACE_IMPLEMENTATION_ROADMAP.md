@@ -111,7 +111,7 @@ Phase 6 Advanced Platform
 ## 6. Phase 5 — Collaboration and Ecosystem
 
 1. **P5.1 Sharing & permissions (needs Q7)** — share notes/folders/notebooks; public/private links; password-protected/expiring/hashed tokens; view/edit/admin roles; ACL enforcement; invitations/revocation/export; audit.
-2. **P5.2 Real-time collaboration (needs Q4)** — CRDT/OT engine, multi-user editing sessions, live cursors/presence, comments/replies/@mentions, task assignment, collaborative versions/restore, collaborative brainstorming; do not fake with polling.
+2. **P5.2 Real-time collaboration (Decided Q4: Yjs)** — Yjs CRDT + WebSocket provider, multi-user editing sessions, live cursors/presence, server-side persistence/snapshots; comments/replies/@mentions, task assignment, collaborative versions/restore, collaborative brainstorming; existing Socket.IO stays for notifications; do not fake with polling.
 3. **P5.3 Shared workspaces** — team workspaces/notebooks/boards, member roles, activity history; reuse Phase 2 workspace model.
 4. **P5.4 Integration framework & providers (blocked until credentials)** — OAuth connection/token-vault service, adapters for Google Drive/Calendar/Gmail, Outlook/OneDrive, Dropbox, Slack, Discord, Teams, Zoom, GitHub, Zapier/Make/n8n; mock CI + live smoke only when configured.
 5. **P5.5 Public API, API keys, webhooks** — versioned public API docs, hashed scoped keys/rotation/revocation, signed webhook subscriptions/retries/delivery logs.
