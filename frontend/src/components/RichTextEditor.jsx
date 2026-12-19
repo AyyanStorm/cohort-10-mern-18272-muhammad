@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 
 import { uploadAttachment } from '../api/notes.js';
 import { getErrorMessage } from '../utils/errors.js';
+import { htmlToMarkdown, markdownToHtml } from '../utils/markdown.js';
 
 // Small inline-image node so notes can embed images uploaded to our attachment
 // endpoint. Kept local instead of adding @tiptap/extension-image.
@@ -39,8 +40,34 @@ const TOOLBAR = [
     action: (chain) => chain.toggleUnderline(),
     isActive: (editor) => editor.isActive('underline'),
   },
+  { label: 'H1', action: (chain) => chain.toggleHeading({ level: 1 }), isActive: (editor) => editor.isActive('heading', { level: 1 }) },
   { label: 'H2', action: (chain) => chain.toggleHeading({ level: 2 }), isActive: (editor) => editor.isActive('heading', { level: 2 }) },
   { label: 'H3', action: (chain) => chain.toggleHeading({ level: 3 }), isActive: (editor) => editor.isActive('heading', { level: 3 }) },
+  {
+    label: 'Strike',
+    action: (chain) => chain.toggleStrike(),
+    isActive: (editor) => editor.isActive('strike'),
+  },
+  {
+    label: 'Quote',
+    action: (chain) => chain.toggleBlockquote(),
+    isActive: (editor) => editor.isActive('blockquote'),
+  },
+  {
+    label: 'Code',
+    action: (chain) => chain.toggleCode(),
+    isActive: (editor) => editor.isActive('code'),
+  },
+  {
+    label: 'Code block',
+    action: (chain) => chain.toggleCodeBlock(),
+    isActive: (editor) => editor.isActive('codeBlock'),
+  },
+  {
+    label: 'Divider',
+    action: (chain) => chain.setHorizontalRule(),
+    isActive: () => false,
+  },
   {
     label: 'Bullets',
     action: (chain) => chain.toggleBulletList(),
@@ -103,6 +130,8 @@ export default function RichTextEditor({
 }) {
   const [uploadingCount, setUploadingCount] = useState(0);
   const [uploadError, setUploadError] = useState('');
+  const [markdownMode, setMarkdownMode] = useState(false);
+  const [markdownText, setMarkdownText] = useState('');
   const [, setSelectionTick] = useState(0);
   const noteIdRef = useRef(noteId);
 
@@ -190,21 +219,55 @@ export default function RichTextEditor({
 
   const taskText = onCreateTask ? selectedTaskText(editor) : '';
 
+  function toggleMarkdownMode() {
+    if (!markdownMode) {
+      setMarkdownText(htmlToMarkdown(editor.getHTML()));
+      setMarkdownMode(true);
+      return;
+    }
+    const html = markdownToHtml(markdownText) || '<p></p>';
+    editor.commands.setContent(html, { emitUpdate: false });
+    onChange?.(editor.getHTML());
+    setMarkdownMode(false);
+  }
+
+  function handleMarkdownChange(event) {
+    const value = event.target.value;
+    setMarkdownText(value);
+    const html = markdownToHtml(value) || '<p></p>';
+    editor.commands.setContent(html, { emitUpdate: false });
+    onChange?.(editor.getHTML());
+  }
+
   return (
     <div className="rich-editor">
       <div className="rich-editor__toolbar" role="toolbar" aria-label="Formatting">
-        {TOOLBAR.map((item) => (
-          <button
-            key={item.label}
-            type="button"
-            className={item.isActive(editor) ? 'active' : ''}
-            onClick={() => item.action(editor.chain().focus()).run()}
-            aria-pressed={item.isActive(editor)}
-          >
-            {item.label}
-          </button>
-        ))}
-        {onCreateTask && (
+        {!markdownMode &&
+          TOOLBAR.map((item) => (
+            <button
+              key={item.label}
+              type="button"
+              className={item.isActive(editor) ? 'active' : ''}
+              onClick={() => item.action(editor.chain().focus()).run()}
+              aria-pressed={item.isActive(editor)}
+            >
+              {item.label}
+            </button>
+          ))}
+        <button
+          type="button"
+          className={`rich-editor__markdown-toggle${markdownMode ? ' active' : ''}`}
+          aria-pressed={markdownMode}
+          title={
+            markdownMode
+              ? 'Switch back to the rich text editor'
+              : 'Edit this note as Markdown'
+          }
+          onClick={toggleMarkdownMode}
+        >
+          {markdownMode ? 'Rich text' : 'Markdown'}
+        </button>
+        {onCreateTask && !markdownMode && (
           <button
             type="button"
             className="rich-editor__task-create"
@@ -222,7 +285,26 @@ export default function RichTextEditor({
           </button>
         )}
       </div>
-      <EditorContent editor={editor} />
+      {markdownMode ? (
+        <div className="rich-editor__markdown">
+          <label className="visually-hidden" htmlFor="note-markdown-editor">
+            Markdown content
+          </label>
+          <textarea
+            id="note-markdown-editor"
+            value={markdownText}
+            onChange={handleMarkdownChange}
+            spellCheck="false"
+            placeholder="Write Markdown here — # headings, **bold**, - lists, [links](https://…), ```code```"
+          />
+          <p className="muted rich-editor__markdown-hint">
+            Markdown is converted back to rich text as you type. Saved notes stay formatted for the
+            editor and preview.
+          </p>
+        </div>
+      ) : (
+        <EditorContent editor={editor} />
+      )}
       {uploadingCount > 0 && (
         <div className="rich-editor__placeholder" role="status" data-testid="image-uploading">
           Uploading image…

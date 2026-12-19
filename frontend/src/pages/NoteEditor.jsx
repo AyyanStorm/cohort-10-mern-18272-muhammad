@@ -18,6 +18,7 @@ import RichTextEditor from '../components/RichTextEditor.jsx';
 import ShortcutsDialog from '../components/ShortcutsDialog.jsx';
 import { CheckSquareIcon, KeyboardIcon, PinIcon, StarIcon } from '../components/Icons.jsx';
 import { getErrorMessage } from '../utils/errors.js';
+import { clearDraft, readDraft, writeDraft } from '../utils/drafts.js';
 import { formatDate, htmlToText } from '../utils/format.js';
 import { isTypingTarget } from '../utils/keyboard.js';
 
@@ -36,16 +37,25 @@ export default function NoteEditor() {
   const navigate = useNavigate();
   const noteId = Number(id);
   const isEditing = Boolean(id);
+  const initialNewDraft = useMemo(() => (isEditing ? null : readDraft(null)), [isEditing]);
 
-  const [title, setTitle] = useState('');
-  const [folder, setFolder] = useState('');
-  const [content, setContent] = useState('');
+  const [title, setTitle] = useState(() => initialNewDraft?.title || '');
+  const [folder, setFolder] = useState(() => initialNewDraft?.folder || '');
+  const [content, setContent] = useState(() => initialNewDraft?.content || '');
   const [loading, setLoading] = useState(isEditing);
   const [saving, setSaving] = useState(false);
   const [saveStatus, setSaveStatus] = useState('idle');
   const [savedAt, setSavedAt] = useState(null);
   const [error, setError] = useState('');
-  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
+  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(() =>
+    Boolean(initialNewDraft && (initialNewDraft.title || initialNewDraft.content || initialNewDraft.folder)),
+  );
+  const [draftInfo, setDraftInfo] = useState(() =>
+    initialNewDraft && (initialNewDraft.title || initialNewDraft.content || initialNewDraft.folder)
+      ? initialNewDraft
+      : null,
+  );
+  const [editorVersion, setEditorVersion] = useState(0);
   const metaDirty = useRef(false);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [aiSuggestions, setAiSuggestions] = useState(null);
@@ -70,7 +80,9 @@ export default function NoteEditor() {
   // initial load and from a save it has already completed.
   const savedContent = useRef(null);
   // Latest body, readable from callbacks that outlive the render that made them.
-  const contentRef = useRef('');
+  const contentRef = useRef(initialNewDraft?.content || '');
+  // Last server copy, used when the user discards a recovered draft.
+  const serverSnapshotRef = useRef(null);
   // Content that failed to save: blocks the debounce from silently re-firing;
   // the retry button clears it.
   const failedContent = useRef(null);
@@ -84,13 +96,36 @@ export default function NoteEditor() {
     getNote(noteId)
       .then((note) => {
         if (!active) return;
-        setTitle(note.title);
-        setFolder(note.folder || note.category || '');
-        setContent(note.content || '');
-        contentRef.current = note.content || '';
-        savedContent.current = note.content || '';
-        metaDirty.current = false;
-        setHasUnsavedChanges(false);
+        const serverTitle = note.title || '';
+        const serverFolder = note.folder || note.category || '';
+        const serverContent = note.content || '';
+        serverSnapshotRef.current = {
+          title: serverTitle,
+          folder: serverFolder,
+          content: serverContent,
+        };
+        const localDraft = readDraft(noteId);
+        const draftDiffers =
+          Boolean(localDraft) &&
+          (localDraft.title !== serverTitle ||
+            localDraft.folder !== serverFolder ||
+            localDraft.content !== serverContent);
+        const hasDraftContent =
+          Boolean(localDraft) &&
+          Boolean(localDraft.title || localDraft.content || localDraft.folder);
+        const restored = draftDiffers && hasDraftContent;
+        setTitle(restored ? localDraft.title : serverTitle);
+        setFolder(restored ? localDraft.folder : serverFolder);
+        setContent(restored ? localDraft.content : serverContent);
+        contentRef.current = restored ? localDraft.content : serverContent;
+        savedContent.current = serverContent;
+        metaDirty.current = Boolean(
+          restored &&
+            (localDraft.title !== serverTitle || localDraft.folder !== serverFolder),
+        );
+        setHasUnsavedChanges(restored);
+        setDraftInfo(restored ? localDraft : null);
+        if (localDraft && !restored) clearDraft(noteId);
         setAiSuggestions(note.aiSuggestions ?? null);
         setTags(note.tags ?? []);
         setPinned(Boolean(note.pinned));
@@ -228,11 +263,13 @@ export default function NoteEditor() {
     if (pending !== savedContent.current) saveContent(pending);
   }
 
-  // Warn before the tab closes when edits have not reached the server yet.
+  // Warn before the tab closes when edits have not reached the server yet, and
+  // synchronously flush the recovery draft so a reload/crash can restore it.
   useEffect(() => {
     if (!hasUnsavedChanges) return undefined;
 
     function handleBeforeUnload(event) {
+      writeDraft(isEditing ? noteId : null, { title, content, folder });
       event.preventDefault();
       event.returnValue = '';
       return '';
@@ -240,7 +277,47 @@ export default function NoteEditor() {
 
     window.addEventListener('beforeunload', handleBeforeUnload);
     return () => window.removeEventListener('beforeunload', handleBeforeUnload);
-  }, [hasUnsavedChanges]);
+  }, [hasUnsavedChanges, title, content, folder, isEditing, noteId]);
+
+  // Persist the local recovery draft shortly after edits stop. It is cleared as
+  // soon as the server has the latest version, so a stale draft can never
+  // shadow a clean note on the next visit.
+  useEffect(() => {
+    if (loading) return undefined;
+    if (!hasUnsavedChanges && !metaDirty.current) {
+      clearDraft(isEditing ? noteId : null);
+      return undefined;
+    }
+    const timer = setTimeout(() => {
+      writeDraft(isEditing ? noteId : null, { title, content, folder });
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [title, content, folder, hasUnsavedChanges, isEditing, noteId, loading]);
+
+  function handleDiscardDraft() {
+    clearDraft(isEditing ? noteId : null);
+    setDraftInfo(null);
+    failedContent.current = null;
+    metaDirty.current = false;
+    setSaveStatus('idle');
+    setError('');
+    if (isEditing) {
+      const snapshot = serverSnapshotRef.current || { title: '', folder: '', content: '' };
+      setTitle(snapshot.title);
+      setFolder(snapshot.folder);
+      setContent(snapshot.content);
+      contentRef.current = snapshot.content;
+      savedContent.current = snapshot.content;
+      setHasUnsavedChanges(false);
+    } else {
+      setTitle('');
+      setFolder('');
+      setContent('');
+      contentRef.current = '';
+      setHasUnsavedChanges(false);
+    }
+    setEditorVersion((version) => version + 1);
+  }
 
   function markDirty() {
     setHasUnsavedChanges(true);
@@ -279,6 +356,8 @@ export default function NoteEditor() {
       savedContent.current = content;
       failedContent.current = null;
       metaDirty.current = false;
+      clearDraft(isEditing ? noteId : null);
+      setDraftInfo(null);
       setHasUnsavedChanges(false);
       setSavedAt(new Date());
       setSaveStatus('saved');
@@ -626,6 +705,28 @@ export default function NoteEditor() {
         </p>
       )}
 
+      {draftInfo && (
+        <div className="card draft-banner" role="status" data-testid="draft-banner">
+          <div className="draft-banner__copy">
+            <strong>Unsaved draft recovered</strong>
+            <p className="muted">
+              {draftInfo.updatedAt
+                ? `Restored from ${new Date(draftInfo.updatedAt).toLocaleString()} — `
+                : ''}
+              kept on this device until you save or discard it.
+            </p>
+          </div>
+          <div className="draft-banner__actions">
+            <button type="button" className="ghost" onClick={() => setDraftInfo(null)}>
+              Keep editing
+            </button>
+            <button type="button" className="ghost" onClick={handleDiscardDraft}>
+              Discard draft
+            </button>
+          </div>
+        </div>
+      )}
+
       <form className="card editor" onSubmit={handleSave} noValidate>
         <label htmlFor="note-title">Title</label>
         <input
@@ -797,7 +898,7 @@ export default function NoteEditor() {
 
         <label>Content</label>
         <RichTextEditor
-          key={id || 'new'}
+          key={`${id || 'new'}-${editorVersion}`}
           noteId={isEditing ? noteId : null}
           initialContent={content}
           onCreateTask={isEditing ? handleCreateTaskFromEditor : null}
@@ -906,7 +1007,11 @@ export default function NoteEditor() {
         title="Discard changes?"
         message="Your unsaved edits will be lost."
         confirmLabel="Discard"
-        onConfirm={() => navigate('/')}
+        onConfirm={() => {
+          clearDraft(isEditing ? noteId : null);
+          setDraftInfo(null);
+          navigate('/');
+        }}
         onCancel={() => setConfirmDiscard(false)}
       />
 
