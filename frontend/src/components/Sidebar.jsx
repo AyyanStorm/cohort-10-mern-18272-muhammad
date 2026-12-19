@@ -1,6 +1,7 @@
 import {
   ArchiveIcon,
   BellIcon,
+  CalendarIcon,
   CheckSquareIcon,
   CloseIcon,
   ClockIcon,
@@ -34,6 +35,7 @@ export default function Sidebar({
   onManageTags,
   onOpenShortcuts,
   onOpenTasks,
+  onOpenCalendar,
   tasksCount,
   onNavigateNotifications,
   unreadCount,
@@ -77,6 +79,18 @@ export default function Sidebar({
                 <CheckSquareIcon size={18} />
                 <span className="nav-item__label">Tasks</span>
                 <Count value={tasksCount} />
+              </button>
+            </li>
+          )}
+          {onOpenCalendar && (
+            <li>
+              <button
+                type="button"
+                className="nav-item"
+                onClick={() => choose(onOpenCalendar)}
+              >
+                <CalendarIcon size={18} />
+                <span className="nav-item__label">Calendar</span>
               </button>
             </li>
           )}

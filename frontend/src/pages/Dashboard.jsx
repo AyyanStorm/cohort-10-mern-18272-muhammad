@@ -23,6 +23,7 @@ import NotesToolbar from '../components/NotesToolbar.jsx';
 import ShortcutsDialog from '../components/ShortcutsDialog.jsx';
 import Sidebar from '../components/Sidebar.jsx';
 import TasksOverview from '../components/TasksOverview.jsx';
+import UpcomingEvents from '../components/UpcomingEvents.jsx';
 import {
   ArchiveIcon,
   ClockIcon,
@@ -993,6 +994,8 @@ export default function Dashboard() {
         onRetry={refreshMeta}
       />
 
+      <UpcomingEvents />
+
       {menuOpen && (
         <div
           className="menu-backdrop"
@@ -1024,6 +1027,7 @@ export default function Dashboard() {
           }}
           onOpenShortcuts={() => setShortcutsOpen(true)}
           onOpenTasks={() => navigate('/tasks')}
+          onOpenCalendar={() => navigate('/calendar')}
           tasksCount={taskSummary?.counts?.active ?? 0}
           onNavigateNotifications={() => navigate('/notifications')}
           unreadCount={unreadCount}

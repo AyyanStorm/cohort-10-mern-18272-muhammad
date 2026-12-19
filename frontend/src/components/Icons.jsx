@@ -220,6 +220,18 @@ export const CheckSquareIcon = (props) => (
   </Svg>
 );
 
+export const ChevronLeftIcon = (props) => (
+  <Svg {...props}>
+    <path d="m14.5 6-6 6 6 6" />
+  </Svg>
+);
+
+export const ChevronRightIcon = (props) => (
+  <Svg {...props}>
+    <path d="m9.5 6 6 6-6 6" />
+  </Svg>
+);
+
 export const CalendarIcon = (props) => (
   <Svg {...props}>
     <rect x="3" y="5" width="18" height="16" rx="2.5" />

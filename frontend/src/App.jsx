@@ -1,12 +1,12 @@
 import { Toaster } from 'react-hot-toast';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
-
 import ErrorBoundary from './components/ErrorBoundary.jsx';
 import ProtectedRoute from './components/ProtectedRoute.jsx';
 import { AuthProvider } from './context/AuthContext.jsx';
 import { NotificationProvider } from './context/NotificationContext.jsx';
 import { SocketProvider } from './context/SocketContext.jsx';
 import Dashboard from './pages/Dashboard.jsx';
+import Calendar from './pages/Calendar.jsx';
 import ForgotPassword from './pages/ForgotPassword.jsx';
 import Login from './pages/Login.jsx';
 import NoteEditor from './pages/NoteEditor.jsx';
@@ -61,6 +61,14 @@ export default function App() {
                 element={
                   <Protected>
                     <Tasks />
+                  </Protected>
+                }
+              />
+              <Route
+                path="/calendar"
+                element={
+                  <Protected>
+                    <Calendar />
                   </Protected>
                 }
               />

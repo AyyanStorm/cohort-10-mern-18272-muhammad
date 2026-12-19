@@ -3,6 +3,7 @@ import { Router } from 'express';
 import attachmentRoutes from './attachmentRoutes.js';
 import authRoutes from './authRoutes.js';
 import categoryRoutes from './categoryRoutes.js';
+import eventRoutes from './eventRoutes.js';
 import noteRoutes from './noteRoutes.js';
 import notificationRoutes from './notificationRoutes.js';
 import reminderRoutes from './reminderRoutes.js';
@@ -21,5 +22,6 @@ router.use('/categories', categoryRoutes);
 router.use('/tasks', taskRoutes);
 router.use('/notifications', notificationRoutes);
 router.use('/reminders', reminderRoutes);
+router.use('/events', eventRoutes);
 
 export default router;
