@@ -18,6 +18,7 @@ router.use(authMiddleware);
 
 router.get('/', validate(listTasksQuerySchema, 'query'), taskController.list);
 router.get('/summary', taskController.summary);
+router.get('/meta', taskController.meta);
 router.post('/', writeLimiter, validate(createTaskSchema), taskController.create);
 router.post('/bulk', writeLimiter, validate(bulkTaskSchema), taskController.bulk);
 router.get('/:id', validateTaskIdParam, taskController.get);
@@ -28,5 +29,6 @@ router.delete('/:id/permanent', writeLimiter, validateTaskIdParam, taskControlle
 router.post('/:id/archive', writeLimiter, validateTaskIdParam, taskController.archive);
 router.post('/:id/unarchive', writeLimiter, validateTaskIdParam, taskController.unarchive);
 router.post('/:id/duplicate', writeLimiter, validateTaskIdParam, taskController.duplicate);
+router.post('/:id/convert-to-note', writeLimiter, validateTaskIdParam, taskController.convertToNote);
 
 export default router;

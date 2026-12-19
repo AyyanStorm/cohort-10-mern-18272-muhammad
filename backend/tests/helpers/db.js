@@ -23,6 +23,9 @@ export async function truncateAll() {
   const tables = [
     'jobs',
     'task_checklist_items',
+    'task_tag_links',
+    'task_tags',
+    'task_categories',
     'tasks',
     'note_attachments',
     'note_tags',

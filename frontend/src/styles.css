@@ -2167,6 +2167,17 @@ button.note-card__body:active:not(:disabled) {
   color: var(--on-accent);
 }
 
+.rich-editor__toolbar button.rich-editor__task-create {
+  margin-left: auto;
+  border-color: rgba(225, 106, 58, 0.42);
+  color: var(--link-hover);
+}
+
+.rich-editor__toolbar button.rich-editor__task-create:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
 .rich-editor__content {
   min-height: 280px;
   padding: 20px;
@@ -5543,6 +5554,8 @@ button.note-card__body:active:not(:disabled) {
   display: grid;
   gap: 7px;
   width: min(320px, 86vw);
+  max-height: min(70vh, 560px);
+  overflow-y: auto;
   padding: 16px;
   background: var(--surface-elevated);
   border: 1px solid var(--border-primary);
@@ -5991,6 +6004,13 @@ button.note-card__body:active:not(:disabled) {
   text-transform: uppercase;
 }
 
+.task-priority--urgent {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: var(--bg-primary);
+  font-weight: 800;
+}
+
 .task-priority--high {
   background: var(--danger-soft);
   border-color: var(--danger-border);
@@ -6019,6 +6039,32 @@ button.note-card__body:active:not(:disabled) {
   background: var(--warning-soft);
   border-color: var(--warning-border);
   color: var(--warning);
+}
+
+.task-progress {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-secondary);
+  font-size: 0.7rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.task-progress__bar {
+  display: block;
+  width: 46px;
+  height: 5px;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--border-subtle);
+}
+
+.task-progress__bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent-primary);
 }
 
 .task-chip--tag {

@@ -514,6 +514,28 @@ export default function NoteEditor() {
     return () => document.removeEventListener('keydown', onKeyDown);
   }, [confirmDiscard, shortcutsOpen, hasUnsavedChanges, navigate]);
 
+  async function handleCreateTaskFromEditor({ text }) {
+    const trimmed = String(text ?? '').trim();
+    if (!trimmed) return;
+    if (!noteId) return;
+    if (hasUnsavedChanges) {
+      const pending = contentRef.current;
+      await saveContent(pending);
+      if (failedContent.current === pending) {
+        toast('Could not save the note before creating a task');
+        return;
+      }
+    }
+    const firstLine = trimmed.split(/\r?\n/)[0]?.trim() || 'New task';
+    const params = new URLSearchParams({
+      new: '1',
+      noteId: String(noteId),
+      title: firstLine.slice(0, 180),
+    });
+    if (trimmed !== firstLine) params.set('description', trimmed);
+    navigate(`/tasks?${params.toString()}`);
+  }
+
   if (loading) {
     return <FullPageLoader label="Loading note…" />;
   }
@@ -778,6 +800,7 @@ export default function NoteEditor() {
           key={id || 'new'}
           noteId={isEditing ? noteId : null}
           initialContent={content}
+          onCreateTask={isEditing ? handleCreateTaskFromEditor : null}
           onChange={(html) => {
             contentRef.current = html;
             setContent(html);

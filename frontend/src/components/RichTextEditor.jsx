@@ -77,9 +77,33 @@ function imageFilesFrom(dataTransfer) {
   return items.filter((file) => typeof file.type === 'string' && file.type.startsWith('image/'));
 }
 
-export default function RichTextEditor({ initialContent = '', onChange, noteId = null }) {
+function selectedTaskText(editor) {
+  const { state } = editor;
+  const { from, to, empty } = state.selection;
+  if (!empty) {
+    const text = state.doc.textBetween(from, to, ' ').trim();
+    if (text) return text;
+  }
+  const { $from } = state.selection;
+  for (let depth = $from.depth; depth > 0; depth -= 1) {
+    const node = $from.node(depth);
+    if (node.type.name === 'taskItem') {
+      const text = node.textContent.trim();
+      if (text) return text;
+    }
+  }
+  return '';
+}
+
+export default function RichTextEditor({
+  initialContent = '',
+  onChange,
+  noteId = null,
+  onCreateTask = null,
+}) {
   const [uploadingCount, setUploadingCount] = useState(0);
   const [uploadError, setUploadError] = useState('');
+  const [, setSelectionTick] = useState(0);
   const noteIdRef = useRef(noteId);
 
   useEffect(() => {
@@ -124,6 +148,7 @@ export default function RichTextEditor({ initialContent = '', onChange, noteId =
     ],
     content: initialContent,
     onUpdate: ({ editor: instance }) => onChange(instance.getHTML()),
+    onSelectionUpdate: () => setSelectionTick((tick) => tick + 1),
     editorProps: {
       attributes: {
         class: 'rich-editor__content',
@@ -163,6 +188,8 @@ export default function RichTextEditor({ initialContent = '', onChange, noteId =
     return <div className="rich-editor">Loading editor…</div>;
   }
 
+  const taskText = onCreateTask ? selectedTaskText(editor) : '';
+
   return (
     <div className="rich-editor">
       <div className="rich-editor__toolbar" role="toolbar" aria-label="Formatting">
@@ -177,6 +204,23 @@ export default function RichTextEditor({ initialContent = '', onChange, noteId =
             {item.label}
           </button>
         ))}
+        {onCreateTask && (
+          <button
+            type="button"
+            className="rich-editor__task-create"
+            disabled={!taskText}
+            title={
+              taskText
+                ? 'Turn the selected text or checklist item into a task linked to this note'
+                : 'Select text or place the cursor in a checklist item first'
+            }
+            onClick={() => {
+              if (taskText) onCreateTask({ text: taskText });
+            }}
+          >
+            Turn into task
+          </button>
+        )}
       </div>
       <EditorContent editor={editor} />
       {uploadingCount > 0 && (

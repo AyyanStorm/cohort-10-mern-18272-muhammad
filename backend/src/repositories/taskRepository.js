@@ -4,10 +4,12 @@ const TASK_COLUMNS = [
   'tasks.id',
   'tasks.user_id',
   'tasks.note_id',
+  'tasks.category_id',
   'tasks.title',
   'tasks.description',
   'tasks.status',
   'tasks.priority',
+  'tasks.progress',
   'tasks.start_date',
   'tasks.due_date',
   'tasks.completed_at',
@@ -18,7 +20,7 @@ const TASK_COLUMNS = [
 ];
 
 const PRIORITY_RANK = (alias = 'tasks') =>
-  `CASE ${alias}.priority WHEN 'high' THEN 0 WHEN 'medium' THEN 1 WHEN 'low' THEN 2 ELSE 3 END`;
+  `CASE ${alias}.priority WHEN 'urgent' THEN 0 WHEN 'high' THEN 1 WHEN 'medium' THEN 2 WHEN 'low' THEN 3 ELSE 4 END`;
 
 function escapeLike(value) {
   return value.replace(/[\\%_]/g, '\\$&');
@@ -78,23 +80,59 @@ async function hydrate(rows, trx = db) {
     tagsByNote.set(link.note_id, list);
   }
 
+  const categoryIds = [...new Set(rows.map((row) => row.category_id).filter(Boolean))];
+  const taskCategories = categoryIds.length
+    ? await trx('task_categories')
+        .select('id', 'name', 'color')
+        .whereIn('id', categoryIds)
+    : [];
+  const taskCategoryById = new Map(taskCategories.map((category) => [category.id, category]));
+
+  const taskTagLinks = taskIds.length
+    ? await trx('task_tag_links')
+        .join('task_tags', 'task_tags.id', 'task_tag_links.tag_id')
+        .select('task_tag_links.task_id', 'task_tags.id', 'task_tags.name', 'task_tags.color')
+        .whereIn('task_tag_links.task_id', taskIds)
+        .orderBy('task_tags.name', 'asc')
+    : [];
+  const taskTagsByTask = new Map();
+  for (const link of taskTagLinks) {
+    const list = taskTagsByTask.get(link.task_id) ?? [];
+    list.push({ id: link.id, name: link.name, color: link.color ?? null });
+    taskTagsByTask.set(link.task_id, list);
+  }
+
   return rows.map((row) => {
     const note = noteById.get(row.note_id) ?? null;
     const category = note?.folder_id ? folderName.get(note.folder_id) ?? null : null;
     const tags = tagsByNote.get(row.note_id) ?? [];
     const subtasks = subtasksByTask.get(row.id) ?? [];
+    const completedSubtaskCount = subtasks.filter((item) => item.is_completed).length;
+    const progress = Number(row.progress ?? 0);
+    let completionPercentage = progress;
+    if (row.status === 'completed') completionPercentage = 100;
+    else if (subtasks.length > 0) {
+      completionPercentage = Math.round((completedSubtaskCount / subtasks.length) * 100);
+    }
     return {
       ...row,
       priority: row.priority ?? 'none',
+      progress,
+      completion_percentage: completionPercentage,
       note: note
         ? { id: note.id, title: note.title, category, tags }
         : null,
       note_title: note?.title ?? null,
       category,
       tags,
+      category_id: row.category_id ?? null,
+      task_category: row.category_id
+        ? taskCategoryById.get(row.category_id) ?? null
+        : null,
+      task_tags: taskTagsByTask.get(row.id) ?? [],
       subtasks,
       subtask_count: subtasks.length,
-      completed_subtask_count: subtasks.filter((item) => item.is_completed).length,
+      completed_subtask_count: completedSubtaskCount,
     };
   });
 }
@@ -108,6 +146,8 @@ function applyFilters(query, filters, userId) {
     due,
     category,
     tag,
+    task_category: taskCategory,
+    task_tag: taskTag,
   } = filters;
 
   if (view === 'trash') {
@@ -164,6 +204,17 @@ function applyFilters(query, filters, userId) {
     });
   }
 
+  if (taskCategory) {
+    query.andWhere('tasks.category_id', taskCategory);
+    query.whereExists(function taskCategoryFilter() {
+      this.select(db.raw('1'))
+        .from('task_categories')
+        .whereRaw('task_categories.id = tasks.category_id')
+        .andWhere('task_categories.id', taskCategory)
+        .andWhere('task_categories.user_id', userId);
+    });
+  }
+
   if (tag) {
     query.whereExists(function tagFilter() {
       this.select(db.raw('1'))
@@ -174,6 +225,17 @@ function applyFilters(query, filters, userId) {
         .andWhere('notes.user_id', userId)
         .andWhere('tags.id', tag)
         .andWhere('tags.user_id', userId);
+    });
+  }
+
+  if (taskTag) {
+    query.whereExists(function taskTagFilter() {
+      this.select(db.raw('1'))
+        .from('task_tag_links')
+        .join('task_tags', 'task_tags.id', 'task_tag_links.tag_id')
+        .whereRaw('task_tag_links.task_id = tasks.id')
+        .andWhere('task_tag_links.tag_id', taskTag)
+        .andWhere('task_tags.user_id', userId);
     });
   }
 
@@ -189,6 +251,21 @@ function applyFilters(query, filters, userId) {
               .from('notes')
               .whereRaw('notes.id = tasks.note_id')
               .andWhere('notes.title', 'like', like);
+          })
+          .orWhereExists(function taskCategorySearch() {
+            this.select(db.raw('1'))
+              .from('task_categories')
+              .whereRaw('task_categories.id = tasks.category_id')
+              .andWhere('task_categories.user_id', userId)
+              .andWhere('task_categories.name', 'like', like);
+          })
+          .orWhereExists(function taskTagSearch() {
+            this.select(db.raw('1'))
+              .from('task_tag_links')
+              .join('task_tags', 'task_tags.id', 'task_tag_links.tag_id')
+              .whereRaw('task_tag_links.task_id = tasks.id')
+              .andWhere('task_tags.user_id', userId)
+              .andWhere('task_tags.name', 'like', like);
           })
           .orWhereExists(function subtaskSearch() {
             this.select(db.raw('1'))
@@ -216,7 +293,7 @@ function applySort(query, sort) {
       break;
     case 'priority_asc':
       query.orderByRaw(
-        "CASE tasks.priority WHEN 'low' THEN 1 WHEN 'medium' THEN 2 WHEN 'high' THEN 3 ELSE 0 END ASC",
+        "CASE tasks.priority WHEN 'low' THEN 1 WHEN 'medium' THEN 2 WHEN 'high' THEN 3 WHEN 'urgent' THEN 4 ELSE 0 END ASC",
       );
       break;
     case 'title_asc':
@@ -251,11 +328,13 @@ export const taskRepository = {
   async create(data, trx = db) {
     const [id] = await trx('tasks').insert({
       user_id: data.userId,
-      note_id: data.noteId,
+      note_id: data.noteId ?? null,
+      category_id: data.categoryId ?? null,
       title: data.title,
       description: data.description ?? null,
       status: data.status,
       priority: data.priority ?? null,
+      progress: data.progress ?? 0,
       start_date: data.startDate ?? null,
       due_date: data.dueDate ?? null,
       completed_at: data.completedAt ?? null,
@@ -404,6 +483,85 @@ export const taskRepository = {
   async countForNote(noteId) {
     const row = await db('tasks').where('note_id', noteId).count({ count: 'id' }).first();
     return Number(row?.count ?? 0);
+  },
+
+  async listCategoriesForUser(userId, trx = db) {
+    return trx('task_categories')
+      .select('id', 'name', 'color')
+      .where('user_id', userId)
+      .orderBy('name', 'asc');
+  },
+
+  async listTaskTagsForUser(userId, trx = db) {
+    return trx('task_tags')
+      .select('id', 'name', 'color')
+      .where('user_id', userId)
+      .orderBy('name', 'asc');
+  },
+
+  async findCategoryByIdForUser(id, userId, trx = db) {
+    return trx('task_categories').where({ id, user_id: userId }).first();
+  },
+
+  async findCategoryByNameForUser(userId, name, trx = db) {
+    return trx('task_categories')
+      .where('user_id', userId)
+      .whereRaw('LOWER(name) = ?', [name.toLowerCase()])
+      .first();
+  },
+
+  async createCategoryForUser(userId, name, trx = db) {
+    const [id] = await trx('task_categories').insert({ user_id: userId, name });
+    return trx('task_categories').where({ id, user_id: userId }).first();
+  },
+
+  async findTagByIdForUser(id, userId, trx = db) {
+    return trx('task_tags').where({ id, user_id: userId }).first();
+  },
+
+  async findTagByNameForUser(userId, name, trx = db) {
+    return trx('task_tags')
+      .where('user_id', userId)
+      .whereRaw('LOWER(name) = ?', [name.toLowerCase()])
+      .first();
+  },
+
+  async createTagForUser(userId, name, trx = db) {
+    const [id] = await trx('task_tags').insert({ user_id: userId, name });
+    return trx('task_tags').where({ id, user_id: userId }).first();
+  },
+
+  async syncTaskTags(taskId, userId, tagNames = [], trx = db) {
+    const desiredIds = [];
+    for (const rawName of tagNames) {
+      const name = String(rawName ?? '').trim();
+      if (!name) continue;
+      let tag = await this.findTagByNameForUser(userId, name, trx);
+      if (!tag) tag = await this.createTagForUser(userId, name, trx);
+      if (!desiredIds.includes(tag.id)) desiredIds.push(tag.id);
+    }
+
+    const existing = await trx('task_tag_links')
+      .select('tag_id')
+      .where('task_id', taskId);
+    const existingIds = existing.map((row) => row.tag_id);
+
+    const toDelete = existingIds.filter((id) => !desiredIds.includes(id));
+    if (toDelete.length > 0) {
+      await trx('task_tag_links')
+        .where('task_id', taskId)
+        .whereIn('tag_id', toDelete)
+        .del();
+    }
+
+    const toAdd = desiredIds.filter((id) => !existingIds.includes(id));
+    if (toAdd.length > 0) {
+      await trx('task_tag_links').insert(
+        toAdd.map((tagId) => ({ task_id: taskId, tag_id: tagId })),
+      );
+    }
+
+    return desiredIds;
   },
 
   async listIdsForUser(userId, ids, { includeDeleted = false } = {}) {

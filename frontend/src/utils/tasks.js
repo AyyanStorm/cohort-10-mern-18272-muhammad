@@ -12,13 +12,14 @@ export const STATUS_DESCRIPTIONS = {
   completed: 'Finished',
 };
 
-export const PRIORITIES = ['none', 'low', 'medium', 'high'];
+export const PRIORITIES = ['none', 'low', 'medium', 'high', 'urgent'];
 
 export const PRIORITY_LABELS = {
   none: 'No priority',
   low: 'Low',
   medium: 'Medium',
   high: 'High',
+  urgent: 'Urgent',
 };
 
 export const SORT_OPTIONS = [
@@ -38,6 +39,8 @@ export const EMPTY_TASK_FILTERS = {
   due: '',
   categoryId: '',
   tagId: '',
+  taskCategoryId: '',
+  taskTagId: '',
 };
 
 export function todayDateString(date = new Date()) {
@@ -100,9 +103,12 @@ export function emptyTaskForm() {
   return {
     title: '',
     description: '',
-    noteMode: 'auto',
+    noteMode: 'none',
+    task_category: '',
+    task_tags: '',
     status: 'pending',
     priority: 'none',
+    progress: 0,
     start_date: '',
     due_date: '',
     subtasks: [],
@@ -113,9 +119,12 @@ export function taskToForm(task) {
   return {
     title: task.title ?? '',
     description: task.description ?? '',
-    noteMode: task.note_id ? String(task.note_id) : 'auto',
+    noteMode: task.note_id ? String(task.note_id) : 'none',
+    task_category: task.task_category?.name ?? '',
+    task_tags: (task.task_tags ?? []).map((tag) => tag.name).join(', '),
     status: task.status ?? 'pending',
     priority: task.priority ?? 'none',
+    progress: Number(task.progress ?? 0),
     start_date: task.start_date ?? '',
     due_date: task.due_date ?? '',
     subtasks: (task.subtasks ?? []).map((item) => ({
@@ -125,6 +134,31 @@ export function taskToForm(task) {
       is_completed: Boolean(item.is_completed),
     })),
   };
+}
+
+export function parseTaskTags(raw) {
+  const seen = new Set();
+  const names = [];
+  for (const part of String(raw ?? '').split(',')) {
+    const name = part.trim().replace(/^#+/, '').trim();
+    if (!name) continue;
+    const key = name.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    names.push(name);
+  }
+  return names;
+}
+
+export function completionPercentage(task) {
+  if (task?.status === 'completed') return 100;
+  if (task?.subtask_count > 0) {
+    return Math.round(
+      (Number(task.completed_subtask_count ?? 0) / Number(task.subtask_count)) * 100,
+    );
+  }
+  if (task?.completion_percentage !== undefined) return Number(task.completion_percentage) || 0;
+  return Math.min(100, Math.max(0, Number(task?.progress ?? 0) || 0));
 }
 
 export default {
