@@ -51,7 +51,7 @@ Priority codes refer to the 6-phase roadmap. Statuses in parentheses refer to th
 ### 5.1 Advanced Note Management (Phase 1; PDF/AI subfeatures later)
 
 - **FR-NOTE-01 Editor core:** preserve existing rich-text features (1.01–1.08, 1.10–1.14, 1.22 etc.) and complete missing editor capabilities: H1/H2/H3 toolbar completeness, strikethrough/highlight/font colors, tables, video/audio/file attachments, bookmarks/internal links, code blocks with syntax highlighting, equations, block handles/drag reorder, collapsible/callout/quote blocks, Markdown mode/shortcuts, templates, distraction-free mode, reading time, crash-recovery of unsaved content, version history/restore, note lock, duplicate, print and export to PDF/Markdown/HTML/TXT/DOCX.
-- **FR-NOTE-02 Autosave/history:** existing 2s debounced autosave stays; add persisted local crash-recovery drafts (Decided Q6) plus immutable version snapshots; restore creates a new revision; never lose user content.
+- **FR-NOTE-02 Autosave/history:** existing 2s debounced autosave stays; add persisted crash-recovery drafts plus immutable version snapshots; restore creates a new revision; never lose user content.
 - **FR-NOTE-03** Decided (Q3): general file uploads go through a `StorageProvider` abstraction with local disk/Docker volume as the default; existing image attachments/URLs stay compatible; PDF/DOCX/XLSX/audio/video allowlists, MIME/magic/size validation, previews/downloads; optional S3-compatible adapter later when credentials exist.
 - **FR-NOTE-04 Export/print:** JSON export/import remains backward compatible; add note-level standard formats and print; full workspace export belongs to Phase 1 backup slice.
 
@@ -134,7 +134,7 @@ Priority codes refer to the 6-phase roadmap. Statuses in parentheses refer to th
 
 ### 5.16 Synchronization, Backup and Offline Access (Phase 1 export; Phase 3 imports; Phase 6 offline)
 
-- **FR-SYNC-01** Decided (Q6): Phase 1 adds local crash-recovery drafts; Phase 6 adds full offline-first PWA (offline read/write queue, auto-resync, revision/change log, explicit conflict resolution/recovery copy — never silent overwrite). Preserve server persistence and Socket.IO cross-device sync.
+- **FR-SYNC-01** Preserve server persistence and Socket.IO cross-device sync; add offline note access/editing, auto-resync, explicit conflict resolution (no silent overwrite), PWA/service worker where appropriate.
 - **FR-SYNC-02** Preserve manual/scheduled local MySQL backups + restore docs; add in-app manual backup/restore and cloud backups only with configured storage credentials; export/import entire workspace; import Notion/Evernote/Markdown/HTML/TXT/DOCX/PDF/Obsidian/OneNote.
 - **FR-SYNC-03** Importers must preview/deduplicate/validate and preserve existing rows; failures reported per item.
 
@@ -198,7 +198,7 @@ Priority codes refer to the 6-phase roadmap. Statuses in parentheses refer to th
 - Workspaces: backfill existing data into a personal workspace; maintain `user_id` ownership paths until all queries migrate safely.
 - Collaboration (Decided Q4): use Yjs CRDT + WebSocket provider with server-side persistence/snapshots and ACL enforcement, live cursors/presence; existing Socket.IO continues for notifications; do not claim real-time editing with ordinary polling.
 - AI (Decided Q5): provider-agnostic adapter supporting chat + embeddings + transcription; current configured chat provider plus local/open-source fallbacks where feasible (Tesseract OCR, optional local Whisper/embeddings); strict opt-in, cost ledger, server-only keys; embedding store choice remains a later implementation decision.
-- Offline (Decided Q6): local persisted crash-recovery drafts in Phase 1; Phase 6 PWA/service worker + offline read/write queue + sync/conflict protocol with recovery copy; never silently overwrite unsaved content.
+- Offline: PWA/service worker + local queue + sync/conflict protocol; defer complex CRDT offline until collaboration phase.
 
 ## 10. Delivery and acceptance
 
@@ -216,7 +216,7 @@ Each decision will be asked individually with a recommended default; this sectio
 3. **Storage for attachments/audio/PDF/backups (Q3) — DECIDED:** Use a `StorageProvider` abstraction with local Docker volume/disk as the default (user chose option 1). Existing image attachments and URLs remain compatible; an optional S3-compatible adapter can be added later when bucket credentials exist. Cloud backups stay blocked until credentials are configured.
 4. **Collaboration engine (Q4) — DECIDED:** Use Yjs CRDT + a WebSocket provider (user chose option 1) with live cursors/presence and server-side persistence/snapshots, authorization via sharing ACL; existing Socket.IO remains for notifications. No custom OT engine and no polling-based “real-time” claims.
 5. **AI provider strategy (Q5) — DECIDED:** Provider-agnostic adapter around `llmClient` (user chose option 1) supporting chat, embeddings and transcription; current configured provider for chat where enabled; local/open-source fallbacks where feasible (Tesseract OCR, optional local Whisper/embeddings); strict opt-in, cost ledger/quotas, caching, citations and server-only keys; no unexpected paid calls.
-6. **Offline/conflict scope (Q6) — DECIDED:** Implement persisted local crash-recovery drafts in Phase 1 (user chose option 1), then full offline-first PWA in Phase 6: service worker/cache, offline read/write queue, automatic resync, revision change log and conflict resolution/recovery copy UI; never silently overwrite user content.
+6. **Offline/conflict scope (Q6 — OPEN):** full offline-first PWA in Phase 6 (notes/tasks read/write queue + conflict copy) vs only note drafts offline earlier? Recommendation: persisted crash-recovery drafts in Phase 1; full PWA/offline sync/conflict resolution in Phase 6.
 7. **Sharing/public links:** include password-protected/expiring public links plus workspace roles in Phase 5; recommendation yes, hashed tokens/expiry/RBAC from day one.
 8. **Calendar scope:** built-in calendar + task/note links in Phase 1/2; Google/Outlook sync only when credentials exist; recommendation built-in first; external blocked.
 9. **Email/notifications:** email reminders depend on verified domain; in-app/browser reminders first; recommendation in-app+browser in Phase 1, email enabled once domain verified.
@@ -233,7 +233,7 @@ Each decision will be asked individually with a recommended default; this sectio
 | Q3 | `StorageProvider` abstraction with local Docker volume/disk default; existing image URLs preserved; optional S3 adapter later | DECIDED — user selected option 1 | 2026-12-19 |
 | Q4 | Yjs CRDT + WebSocket provider for collaborative editing, live cursors/presence, server persistence, ACL enforcement; Socket.IO stays for notifications | DECIDED — user selected option 1 | 2026-12-19 |
 | Q5 | Provider-agnostic AI adapter (chat/embeddings/transcription) with current configured provider plus local free fallbacks; strict opt-in, cost ledger, server-only keys | DECIDED — user selected option 1 | 2026-12-19 |
-| Q6 | Local crash-recovery drafts in Phase 1; full offline-first PWA with sync queue, revision log and conflict recovery copy in Phase 6 | DECIDED — user selected option 1 | 2026-12-19 |
+| Q6 | Offline/conflict scope — awaiting user answer | OPEN | — |
 | Q7 | Sharing/public link scope | OPEN | — |
 | Q8 | Calendar scope / external sync | OPEN | — |
 | Q9 | Email notification unblock path | OPEN | — |
