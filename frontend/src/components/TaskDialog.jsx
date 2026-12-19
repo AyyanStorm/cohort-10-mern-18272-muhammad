@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 
-import { createTask, updateTask } from '../api/tasks.js';
+import { createTask, getTaskMeta, updateTask } from '../api/tasks.js';
 import { listNotes, updateNote } from '../api/notes.js';
 import { listCategories } from '../api/categories.js';
 import { attachTagToNote, detachTagFromNote, listTags } from '../api/tags.js';
@@ -12,6 +12,7 @@ import {
   PRIORITY_LABELS,
   STATUS_LABELS,
   emptyTaskForm,
+  parseTaskTags,
   taskToForm,
 } from '../utils/tasks.js';
 
@@ -60,6 +61,7 @@ export default function TaskDialog({
   task = null,
   initialNote = null,
   initialTitle = '',
+  initialDescription = '',
   initialStatus = 'pending',
   onSaved,
   onOpenNote,
@@ -69,18 +71,26 @@ export default function TaskDialog({
     const base = task
       ? taskToForm(task)
       : { ...emptyTaskForm(), status: initialStatus || 'pending' };
-    if (!task && initialNote) {
+    if (!task) {
+      if (initialNote) {
+        return {
+          ...base,
+          title: initialTitle || initialNote.title || '',
+          description: initialDescription || '',
+          noteMode: String(initialNote.id),
+        };
+      }
       return {
         ...base,
-        title: initialTitle || initialNote.title || '',
-        noteMode: String(initialNote.id),
+        title: initialTitle || '',
+        description: initialDescription || '',
       };
     }
-    if (!task && initialTitle) return { ...base, title: initialTitle };
     return base;
   });
   const [notes, setNotes] = useState(() => mergeNoteOption([], initialNote ?? task?.note ?? null));
   const [categories, setCategories] = useState([]);
+  const [taskMeta, setTaskMeta] = useState({ categories: [], tags: [] });
   const [noteCategory, setNoteCategory] = useState(
     task?.category ?? initialNote?.category ?? initialNote?.folder ?? '',
   );
@@ -101,7 +111,8 @@ export default function TaskDialog({
       Promise.resolve().then(() => listNotes({ limit: 50, sort: 'updated' })),
       Promise.resolve().then(() => listCategories()),
       Promise.resolve().then(() => listTags()),
-    ]).then(([notesResult, categoriesResult]) => {
+      Promise.resolve().then(() => getTaskMeta()),
+    ]).then(([notesResult, categoriesResult, _tagsResult, metaResult]) => {
       if (!active) return;
       if (notesResult.status === 'fulfilled') {
         const fetched = notesResult.value?.notes ?? [];
@@ -109,6 +120,12 @@ export default function TaskDialog({
       }
       if (categoriesResult.status === 'fulfilled') {
         setCategories(Array.isArray(categoriesResult.value) ? categoriesResult.value : []);
+      }
+      if (metaResult.status === 'fulfilled') {
+        setTaskMeta({
+          categories: Array.isArray(metaResult.value?.categories) ? metaResult.value.categories : [],
+          tags: Array.isArray(metaResult.value?.tags) ? metaResult.value.tags : [],
+        });
       }
     });
 
@@ -118,7 +135,7 @@ export default function TaskDialog({
   }, [open, initialNote, task]);
 
   const selectedNote = useMemo(() => {
-    if (form.noteMode === 'auto') return null;
+    if (form.noteMode === 'auto' || form.noteMode === 'none') return null;
     const id = Number(form.noteMode);
     const found = notes.find((note) => note.id === id);
     if (found) {
@@ -159,7 +176,7 @@ export default function TaskDialog({
 
   function handleNoteModeChange(value) {
     setForm((current) => ({ ...current, noteMode: value }));
-    if (value === 'auto') {
+    if (value === 'auto' || value === 'none') {
       setNoteCategory('');
       setNoteTagsText('');
       return;
@@ -262,6 +279,8 @@ export default function TaskDialog({
       description: form.description.trim(),
       status: form.status,
       priority: form.priority,
+      progress: Math.min(100, Math.max(0, Number(form.progress) || 0)),
+      task_tags: parseTaskTags(form.task_tags),
       start_date: form.start_date || null,
       due_date: form.due_date || null,
       subtasks: form.subtasks
@@ -273,10 +292,17 @@ export default function TaskDialog({
           position: index,
         })),
     };
-    if (form.noteMode !== 'auto') {
+    if (form.task_category.trim()) payload.task_category = form.task_category.trim();
+    else if (isEditing) payload.task_category = null;
+
+    if (form.noteMode === 'auto') {
+      payload.create_note = true;
+    } else if (form.noteMode === 'none') {
+      if (isEditing) payload.note_id = null;
+    } else {
       const noteId = Number(form.noteMode);
       if (!Number.isInteger(noteId) || noteId <= 0) {
-        setError('Choose a linked note or let MemoSpace create one.');
+        setError('Choose a linked note, create one, or leave this task standalone.');
         return;
       }
       payload.note_id = noteId;
@@ -419,6 +445,58 @@ export default function TaskDialog({
           </div>
         </div>
 
+        <div className="task-form__grid">
+          <div className="form-field">
+            <label htmlFor="task-category">Task category</label>
+            <input
+              id="task-category"
+              type="text"
+              list="task-category-options"
+              value={form.task_category}
+              maxLength={80}
+              placeholder="e.g. Deep work"
+              autoComplete="off"
+              onChange={(event) => updateField('task_category', event.target.value)}
+            />
+            <datalist id="task-category-options">
+              {taskMeta.categories.map((category) => (
+                <option key={category.id} value={category.name} />
+              ))}
+            </datalist>
+          </div>
+
+          <div className="form-field">
+            <label htmlFor="task-tags">Task tags</label>
+            <input
+              id="task-tags"
+              type="text"
+              value={form.task_tags}
+              placeholder="focus, follow-up"
+              autoComplete="off"
+              onChange={(event) => updateField('task_tags', event.target.value)}
+            />
+            <p className="task-form__hint">
+              Task-only labels, separate from linked note tags.
+            </p>
+          </div>
+
+          <div className="form-field">
+            <label htmlFor="task-progress">Completion %</label>
+            <input
+              id="task-progress"
+              type="number"
+              min="0"
+              max="100"
+              step="1"
+              value={form.progress}
+              onChange={(event) => updateField('progress', event.target.value)}
+            />
+            <p className="task-form__hint">
+              Checklist items override this while a checklist exists.
+            </p>
+          </div>
+        </div>
+
         <fieldset className="task-form__note">
           <legend>Linked note</legend>
           <div className="form-field">
@@ -428,6 +506,7 @@ export default function TaskDialog({
               value={form.noteMode}
               onChange={(event) => handleNoteModeChange(event.target.value)}
             >
+              <option value="none">No linked note</option>
               {!isEditing && (
                 <option value="auto">Create a new note automatically</option>
               )}
@@ -438,11 +517,11 @@ export default function TaskDialog({
               ))}
             </select>
             <p className="task-form__hint">
-              Every task belongs to a note. Pick an existing note or let one be created for you.
+              Tasks can stand alone. Link a note if this task belongs to one, or let MemoSpace create one.
             </p>
           </div>
 
-          {form.noteMode !== 'auto' && (
+          {selectedNote && (
             <>
               <div className="task-form__grid task-form__grid--meta">
                 <div className="form-field">

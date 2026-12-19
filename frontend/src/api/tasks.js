@@ -10,6 +10,11 @@ export async function getTaskSummary() {
   return response.data.data;
 }
 
+export async function getTaskMeta() {
+  const response = await apiClient.get('/tasks/meta');
+  return response.data.data;
+}
+
 export async function getTask(id) {
   const response = await apiClient.get(`/tasks/${id}`);
   return response.data.data.task;
@@ -51,6 +56,11 @@ export async function unarchiveTask(id) {
 export async function duplicateTask(id) {
   const response = await apiClient.post(`/tasks/${id}/duplicate`);
   return response.data.data.task;
+}
+
+export async function convertTaskToNote(id) {
+  const response = await apiClient.post(`/tasks/${id}/convert-to-note`);
+  return response.data.data;
 }
 
 export async function bulkTasks(payload) {

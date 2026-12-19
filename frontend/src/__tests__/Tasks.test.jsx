@@ -6,8 +6,10 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { getNote, listNotes, updateNote } from '../api/notes.js';
 import {
   bulkTasks,
+  convertTaskToNote,
   createTask,
   deleteTask,
+  getTaskMeta,
   getTaskSummary,
   listTasks,
   updateTask,
@@ -24,6 +26,7 @@ jest.mock('react-hot-toast', () => ({
 jest.mock('../api/tasks.js', () => ({
   listTasks: jest.fn(),
   getTaskSummary: jest.fn(),
+  getTaskMeta: jest.fn(),
   createTask: jest.fn(),
   updateTask: jest.fn(),
   deleteTask: jest.fn(),
@@ -32,6 +35,7 @@ jest.mock('../api/tasks.js', () => ({
   restoreTask: jest.fn(),
   permanentlyDeleteTask: jest.fn(),
   duplicateTask: jest.fn(),
+  convertTaskToNote: jest.fn(),
   bulkTasks: jest.fn(),
 }));
 jest.mock('../api/notes.js', () => ({
@@ -129,6 +133,15 @@ describe('Tasks workspace', () => {
     window.localStorage.clear();
     listTasks.mockResolvedValue({ tasks: [PENDING, IN_PROGRESS, COMPLETED], total: 3 });
     getTaskSummary.mockResolvedValue(SUMMARY);
+    getTaskMeta.mockResolvedValue({
+      categories: [{ id: 8, name: 'Deep work' }],
+      tags: [{ id: 9, name: 'focus' }],
+    });
+    convertTaskToNote.mockResolvedValue({
+      task: { ...PENDING, note_id: 77 },
+      note: { id: 77, title: 'Write proposal' },
+      linked: true,
+    });
     createTask.mockImplementation(async (payload) => ({
       id: 9,
       note_id: payload.note_id ?? 99,
@@ -310,6 +323,69 @@ describe('Tasks workspace', () => {
         expect.objectContaining({ title: 'Client brief', note_id: 12 }),
       ),
     );
+  });
+
+  it('creates a standalone task by default with task-only labels, urgent priority and completion', async () => {
+    const user = userEvent.setup();
+    renderTasks();
+
+    await screen.findByText('Write proposal');
+    await user.click(screen.getByRole('button', { name: 'New task' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Add a task' });
+
+    expect(within(dialog).getByLabelText('Note for this task')).toHaveValue('none');
+    await user.type(within(dialog).getByLabelText(/Title/), 'Prepare board deck');
+    await user.selectOptions(within(dialog).getByLabelText('Priority'), 'urgent');
+    await user.type(within(dialog).getByLabelText('Task category'), 'Deep work');
+    await user.type(within(dialog).getByLabelText('Task tags'), 'focus, follow-up, Focus');
+    await user.clear(within(dialog).getByLabelText('Completion %'));
+    await user.type(within(dialog).getByLabelText('Completion %'), '40');
+    await user.click(within(dialog).getByRole('button', { name: 'Create task' }));
+
+    await waitFor(() => {
+      const payload = createTask.mock.calls[0][0];
+      expect(payload).toMatchObject({
+        title: 'Prepare board deck',
+        priority: 'urgent',
+        task_category: 'Deep work',
+        task_tags: ['focus', 'follow-up'],
+        progress: 40,
+      });
+      expect(payload).not.toHaveProperty('note_id');
+      expect(payload).not.toHaveProperty('create_note');
+    });
+  });
+
+  it('filters tasks by task-only category and tag', async () => {
+    const user = userEvent.setup();
+    renderTasks();
+
+    await screen.findByText('Write proposal');
+    await user.click(screen.getByRole('button', { name: 'Filters' }));
+    const panel = await screen.findByRole('dialog', { name: 'Filter tasks' });
+    await screen.findByRole('option', { name: 'Deep work' });
+    await user.selectOptions(within(panel).getByLabelText('Task category'), '8');
+    await user.selectOptions(within(panel).getByLabelText('Task tag'), '9');
+    await user.click(within(panel).getByRole('button', { name: 'Apply filters' }));
+
+    await waitFor(() =>
+      expect(listTasks).toHaveBeenLastCalledWith(
+        expect.objectContaining({ task_category: '8', task_tag: '9' }),
+      ),
+    );
+  });
+
+  it('converts a task into a linked note from the card menu', async () => {
+    const user = userEvent.setup();
+    renderTasks();
+
+    await screen.findByText('Write proposal');
+    await user.click(screen.getByRole('button', { name: 'Task actions for Write proposal' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Convert to note' }));
+
+    await waitFor(() => expect(convertTaskToNote).toHaveBeenCalledWith(1));
+    expect(toast.success).toHaveBeenCalledWith('Task converted into a linked note');
+    expect(await screen.findByText('Note editor')).toBeInTheDocument();
   });
 
   it('shows an error state and retries loading', async () => {

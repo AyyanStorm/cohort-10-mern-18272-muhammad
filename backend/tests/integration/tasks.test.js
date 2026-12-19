@@ -53,7 +53,7 @@ describe('task management', function () {
     stranger = await createUserAndToken(app);
   });
 
-  it('auto-creates a linked note and defaults when creating a task without note_id', async function () {
+  it('creates standalone tasks by default and only auto-creates a note when asked', async function () {
     const response = await createTask(owner.token, {
       title: '  Ship the task board  ',
       description: 'Short description',
@@ -75,16 +75,30 @@ describe('task management', function () {
       completed_at: null,
       archived_at: null,
       deleted_at: null,
+      note_id: null,
+      note: null,
     });
-    expect(task.note).to.be.an('object');
-    expect(task.note.title).to.equal('Ship the task board');
-    expect(task.note_id).to.equal(task.note.id);
     expect(task.subtask_count).to.equal(2);
     expect(task.completed_subtask_count).to.equal(1);
+    expect(task.completion_percentage).to.equal(50);
     expect(task.subtasks.map((item) => item.title)).to.deep.equal(['Design card', 'Wire API']);
 
+    const notesAfterStandalone = await request(app)
+      .get('/api/notes')
+      .set(authHeader(owner.token));
+    expect(notesAfterStandalone.body.data.notes).to.have.length(0);
+
+    const linkedResponse = await createTask(owner.token, {
+      title: 'Ship with notes',
+      create_note: true,
+    });
+    expect(linkedResponse.status).to.equal(201);
+    const linkedTask = linkedResponse.body.data.task;
+    expect(linkedTask.note).to.be.an('object');
+    expect(linkedTask.note.title).to.equal('Ship with notes');
+    expect(linkedTask.note_id).to.equal(linkedTask.note.id);
     const notes = await request(app).get('/api/notes').set(authHeader(owner.token));
-    expect(notes.body.data.notes.map((note) => note.id)).to.include(task.note_id);
+    expect(notes.body.data.notes.map((note) => note.id)).to.include(linkedTask.note_id);
   });
 
   it('links a task to an existing note and inherits its category and tags', async function () {
@@ -131,9 +145,16 @@ describe('task management', function () {
 
     const invalidPriority = await createTask(owner.token, {
       title: 'Priority',
-      priority: 'urgent',
+      priority: 'critical',
     });
     expect(invalidPriority.status).to.equal(400);
+
+    const urgent = await createTask(owner.token, {
+      title: 'Urgent task',
+      priority: 'urgent',
+    });
+    expect(urgent.status).to.equal(201);
+    expect(urgent.body.data.task.priority).to.equal('urgent');
 
     const strangerNote = await createNote(stranger.token, { title: 'Private' });
     const foreignLink = await createTask(owner.token, {
@@ -219,7 +240,8 @@ describe('task management', function () {
   });
 
   it('handles archive, trash, restore, permanent delete and keeps the linked note', async function () {
-    const task = (await createTask(owner.token, { title: 'Lifecycle' })).body.data.task;
+    const note = await createNote(owner.token, { title: 'Lifecycle note' });
+    const task = (await createTask(owner.token, { title: 'Lifecycle', note_id: note.id })).body.data.task;
     const noteId = task.note_id;
     const id = task.id;
 
@@ -267,10 +289,12 @@ describe('task management', function () {
   });
 
   it('duplicates into a new pending task with unchecked checklist items on the same note', async function () {
+    const note = await createNote(owner.token, { title: 'Duplicate note' });
     const source = (
       await createTask(owner.token, {
         title: 'Original task',
         description: 'Keep me',
+        note_id: note.id,
         status: 'completed',
         priority: 'high',
         due_date: dateOffset(1),
@@ -451,6 +475,178 @@ describe('task management', function () {
       .delete(`/api/notes/${note.id}/permanent`)
       .set(authHeader(owner.token));
     expect(allowed.status).to.equal(204);
+  });
+
+  it('stores task-only categories and tags, persists them in meta and filters by them', async function () {
+    const first = await createTask(owner.token, {
+      title: 'Focus block',
+      task_category: '  Deep Work  ',
+      task_tags: ['focus', 'Deep work', 'focus'],
+    });
+    expect(first.status).to.equal(201);
+    const firstTask = first.body.data.task;
+    expect(firstTask.task_category).to.include({ name: 'Deep Work' });
+    expect(firstTask.task_tags.map((tag) => tag.name.toLowerCase()).sort()).to.deep.equal([
+      'deep work',
+      'focus',
+    ]);
+
+    const second = await createTask(owner.token, {
+      title: 'Second focus block',
+      task_category: 'deep work',
+      task_tags: ['focus'],
+    });
+    expect(second.status).to.equal(201);
+    const secondTask = second.body.data.task;
+    expect(secondTask.task_category.id).to.equal(firstTask.task_category.id);
+
+    const focusTag = firstTask.task_tags.find((tag) => tag.name.toLowerCase() === 'focus');
+    const meta = await request(app).get('/api/tasks/meta').set(authHeader(owner.token));
+    expect(meta.status).to.equal(200);
+    expect(meta.body.data.categories.map((category) => category.name)).to.deep.equal(['Deep Work']);
+    expect(meta.body.data.tags.map((tag) => tag.name.toLowerCase()).sort()).to.deep.equal([
+      'deep work',
+      'focus',
+    ]);
+
+    const filteredByCategory = await listTasks(
+      owner.token,
+      `?task_category=${firstTask.task_category.id}`,
+    );
+    expect(filteredByCategory.body.data.total).to.equal(2);
+
+    const filteredByTag = await listTasks(owner.token, `?task_tag=${focusTag.id}`);
+    expect(filteredByTag.body.data.total).to.equal(2);
+
+    const searched = await listTasks(owner.token, '?search=Deep%20Work');
+    expect(searched.body.data.tasks.map((task) => task.id).sort()).to.deep.equal(
+      [firstTask.id, secondTask.id].sort((a, b) => a - b),
+    );
+
+    const cleared = await patchTask(owner.token, firstTask.id, {
+      task_category: '',
+      task_tags: [],
+    });
+    expect(cleared.status).to.equal(200);
+    expect(cleared.body.data.task.task_category).to.equal(null);
+    expect(cleared.body.data.task.task_tags).to.deep.equal([]);
+
+    const strangerMeta = await request(app)
+      .get('/api/tasks/meta')
+      .set(authHeader(stranger.token));
+    expect(strangerMeta.body.data.categories).to.deep.equal([]);
+    expect(strangerMeta.body.data.tags).to.deep.equal([]);
+
+    const foreignCategory = await createTask(stranger.token, {
+      title: 'Private category',
+      task_category: 'Private',
+    });
+    const forbiddenCategory = await patchTask(owner.token, secondTask.id, {
+      category_id: foreignCategory.body.data.task.category_id,
+    });
+    expect(forbiddenCategory.status).to.equal(404);
+    expect(forbiddenCategory.body.error.code).to.equal('TASK_CATEGORY_NOT_FOUND');
+  });
+
+  it('tracks manual and checklist completion percentages and validates the range', async function () {
+    const manual = await createTask(owner.token, { title: 'Manual progress', progress: 60 });
+    expect(manual.status).to.equal(201);
+    expect(manual.body.data.task).to.include({ progress: 60, completion_percentage: 60 });
+
+    const checklist = await createTask(owner.token, {
+      title: 'Checklist progress',
+      progress: 60,
+      subtasks: [
+        { title: 'Done step', is_completed: true },
+        { title: 'Open step', is_completed: false },
+      ],
+    });
+    expect(checklist.status).to.equal(201);
+    expect(checklist.body.data.task.completion_percentage).to.equal(50);
+
+    const id = checklist.body.data.task.id;
+    const finished = await patchTask(owner.token, id, {
+      subtasks: [
+        { title: 'Done step', is_completed: true },
+        { title: 'Open step', is_completed: true },
+      ],
+    });
+    expect(finished.body.data.task.completion_percentage).to.equal(100);
+
+    const completed = await patchTask(owner.token, id, { status: 'completed' });
+    expect(completed.body.data.task).to.include({ progress: 100, completion_percentage: 100 });
+
+    const manualId = manual.body.data.task.id;
+    const doneManual = await patchTask(owner.token, manualId, { status: 'completed' });
+    expect(doneManual.body.data.task.completion_percentage).to.equal(100);
+    const reopened = await patchTask(owner.token, manualId, { status: 'in_progress' });
+    expect(reopened.body.data.task.progress).to.equal(0);
+    expect(reopened.body.data.task.completion_percentage).to.equal(0);
+
+    const tooHigh = await createTask(owner.token, { title: 'Bad progress', progress: 101 });
+    expect(tooHigh.status).to.equal(400);
+  });
+
+  it('sorts urgent tasks ahead of high priority and supports unlinked updates', async function () {
+    const low = (await createTask(owner.token, { title: 'Low', priority: 'low' })).body.data.task;
+    const urgent = (await createTask(owner.token, { title: 'Urgent', priority: 'urgent' })).body.data.task;
+    await createTask(owner.token, { title: 'High', priority: 'high' });
+
+    const sorted = await listTasks(owner.token, '?sort=priority_desc');
+    expect(sorted.body.data.tasks[0].id).to.equal(urgent.id);
+    expect(sorted.body.data.tasks.map((task) => task.id)).to.include(low.id);
+
+    const note = await createNote(owner.token, { title: 'Unlink me' });
+    const linked = await createTask(owner.token, { title: 'Linked', note_id: note.id });
+    const unlinked = await patchTask(owner.token, linked.body.data.task.id, { note_id: null });
+    expect(unlinked.status).to.equal(200);
+    expect(unlinked.body.data.task).to.include({ note_id: null, note: null });
+  });
+
+  it('converts tasks back into notes with description and checklist preserved', async function () {
+    const created = await createTask(owner.token, {
+      title: 'Convert this task',
+      description: 'Line one\nLine two',
+      priority: 'urgent',
+      subtasks: [
+        { title: 'Done step', is_completed: true },
+        { title: 'Open step', is_completed: false },
+      ],
+    });
+    const task = created.body.data.task;
+
+    const converted = await request(app)
+      .post(`/api/tasks/${task.id}/convert-to-note`)
+      .set(authHeader(owner.token));
+    expect(converted.status).to.equal(201);
+    expect(converted.body.data.linked).to.equal(true);
+    const { note } = converted.body.data;
+    expect(note.title).to.equal('Convert this task');
+    expect(note.content).to.include('Line one');
+    expect(note.content).to.include('Line two');
+    expect(note.content).to.include('data-type="taskList"');
+    expect(note.content).to.include('Done step');
+    expect(note.content).to.include('Open step');
+    expect(converted.body.data.task.note_id).to.equal(note.id);
+
+    await request(app).delete(`/api/notes/${note.id}`).set(authHeader(owner.token));
+    const blocked = await request(app)
+      .delete(`/api/notes/${note.id}/permanent`)
+      .set(authHeader(owner.token));
+    expect(blocked.status).to.equal(409);
+    expect(blocked.body.error.code).to.equal('NOTE_HAS_TASKS');
+
+    const originalNote = await createNote(owner.token, { title: 'Original note' });
+    const linkedTask = (
+      await createTask(owner.token, { title: 'Already linked', note_id: originalNote.id })
+    ).body.data.task;
+    const secondConvert = await request(app)
+      .post(`/api/tasks/${linkedTask.id}/convert-to-note`)
+      .set(authHeader(owner.token));
+    expect(secondConvert.status).to.equal(201);
+    expect(secondConvert.body.data.linked).to.equal(false);
+    expect(secondConvert.body.data.task.note_id).to.equal(originalNote.id);
+    expect(secondConvert.body.data.note.id).to.not.equal(originalNote.id);
   });
 
   it('enforces authentication and per-user ownership on every task path', async function () {

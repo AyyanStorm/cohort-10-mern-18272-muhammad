@@ -3,7 +3,7 @@ import Joi from 'joi';
 import { AppError } from '../utils/AppError.js';
 
 export const TASK_STATUSES = ['pending', 'in_progress', 'completed'];
-export const TASK_PRIORITIES = ['none', 'low', 'medium', 'high'];
+export const TASK_PRIORITIES = ['none', 'low', 'medium', 'high', 'urgent'];
 export const TASK_SORTS = [
   'due_asc',
   'due_desc',
@@ -39,6 +39,13 @@ const date = Joi.string()
   });
 const priority = Joi.string().valid(...TASK_PRIORITIES);
 const status = Joi.string().valid(...TASK_STATUSES);
+const progress = Joi.number().integer().min(0).max(100);
+const taskTagList = Joi.array()
+  .items(Joi.string().trim().min(1).max(50))
+  .max(20)
+  .default([]);
+const taskTagPatch = Joi.array().items(Joi.string().trim().min(1).max(50)).max(20);
+const taskCategoryName = Joi.string().trim().max(80).allow('', null);
 
 const subtaskSchema = Joi.object({
   id: Joi.number().integer().min(1),
@@ -51,8 +58,13 @@ export const createTaskSchema = Joi.object({
   title: title.required(),
   description: description.default(''),
   note_id: Joi.number().integer().min(1),
+  create_note: Joi.boolean().default(false),
+  category_id: Joi.number().integer().min(1).allow(null),
+  task_category: taskCategoryName,
+  task_tags: taskTagList,
   status: status.default('pending'),
   priority: priority.default('none'),
+  progress: progress.default(0),
   start_date: date.default(null),
   due_date: date.default(null),
   subtasks: Joi.array().items(subtaskSchema).max(100).default([]),
@@ -61,9 +73,13 @@ export const createTaskSchema = Joi.object({
 export const updateTaskSchema = Joi.object({
   title,
   description,
-  note_id: Joi.number().integer().min(1),
+  note_id: Joi.number().integer().min(1).allow(null),
+  category_id: Joi.number().integer().min(1).allow(null),
+  task_category: taskCategoryName,
+  task_tags: taskTagPatch,
   status,
   priority,
+  progress,
   start_date: date,
   due_date: date,
   subtasks: Joi.array().items(subtaskSchema).max(100),
@@ -80,6 +96,8 @@ export const listTasksQuerySchema = Joi.object({
   due: Joi.string().valid('overdue', 'today', 'upcoming', 'none'),
   category: Joi.number().integer().min(1),
   tag: Joi.number().integer().min(1),
+  task_category: Joi.number().integer().min(1),
+  task_tag: Joi.number().integer().min(1),
   page: Joi.number().integer().min(1).default(1),
   limit: Joi.number().integer().min(1).max(500).default(200),
 });

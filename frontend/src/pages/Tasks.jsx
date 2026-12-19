@@ -5,9 +5,11 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import {
   archiveTask,
   bulkTasks,
+  convertTaskToNote,
   createTask,
   deleteTask,
   duplicateTask,
+  getTaskMeta,
   getTaskSummary,
   listTasks,
   permanentlyDeleteTask,
@@ -74,7 +76,9 @@ function hasActiveFilters(filters) {
       filters.priority ||
       filters.due ||
       filters.categoryId ||
-      filters.tagId,
+      filters.tagId ||
+      filters.taskCategoryId ||
+      filters.taskTagId,
   );
 }
 
@@ -89,6 +93,8 @@ export default function Tasks() {
   const initialOpenNew = initialParams.get('new') === '1';
   const initialNoteId = Number(initialParams.get('noteId'));
   const initialHasNoteId = Number.isInteger(initialNoteId) && initialNoteId > 0;
+  const initialTitleParam = initialParams.get('title') ?? '';
+  const initialDescriptionParam = initialParams.get('description') ?? '';
 
   const [menuOpen, setMenuOpen] = useState(false);
   const [section, setSection] = useState(() => {
@@ -113,12 +119,19 @@ export default function Tasks() {
   const [summaryError, setSummaryError] = useState('');
   const [categories, setCategories] = useState([]);
   const [tags, setTags] = useState([]);
+  const [taskMeta, setTaskMeta] = useState({ categories: [], tags: [] });
   const [quickTitle, setQuickTitle] = useState('');
   const [quickBusy, setQuickBusy] = useState(false);
   const [busyIds, setBusyIds] = useState(() => new Set());
   const [dialogState, setDialogState] = useState(() =>
     initialOpenNew && !initialHasNoteId
-      ? { key: 'new-task', task: null, initialNote: null, initialTitle: '' }
+      ? {
+          key: 'new-task',
+          task: null,
+          initialNote: null,
+          initialTitle: initialTitleParam,
+          initialDescription: initialDescriptionParam,
+        }
       : null,
   );
   const [pendingPermanent, setPendingPermanent] = useState(null);
@@ -147,6 +160,8 @@ export default function Tasks() {
     if (filters.due) params.due = filters.due;
     if (filters.categoryId) params.category = filters.categoryId;
     if (filters.tagId) params.tag = filters.tagId;
+    if (filters.taskCategoryId) params.task_category = filters.taskCategoryId;
+    if (filters.taskTagId) params.task_tag = filters.taskTagId;
     return params;
   }, [
     sort,
@@ -157,6 +172,8 @@ export default function Tasks() {
     filters.due,
     filters.categoryId,
     filters.tagId,
+    filters.taskCategoryId,
+    filters.taskTagId,
   ]);
 
   const reload = useCallback(() => {
@@ -172,6 +189,8 @@ export default function Tasks() {
     const params = new URLSearchParams(location.search);
     const openNew = params.get('new') === '1';
     const noteId = Number(params.get('noteId'));
+    const titleParam = params.get('title') || '';
+    const descriptionParam = params.get('description') || '';
 
     if (openNew && Number.isInteger(noteId) && noteId > 0) {
       getNote(noteId)
@@ -180,11 +199,18 @@ export default function Tasks() {
             key: `new-note-${note.id}`,
             task: null,
             initialNote: note,
-            initialTitle: note.title || '',
+            initialTitle: titleParam || note.title || '',
+            initialDescription: descriptionParam,
           });
         })
         .catch(() => {
-          setDialogState({ key: 'new-task', task: null, initialNote: null, initialTitle: '' });
+          setDialogState({
+            key: 'new-task',
+            task: null,
+            initialNote: null,
+            initialTitle: titleParam,
+            initialDescription: descriptionParam,
+          });
         });
     }
 
@@ -248,7 +274,8 @@ export default function Tasks() {
     Promise.allSettled([
       Promise.resolve().then(() => listCategories()),
       Promise.resolve().then(() => listTags()),
-    ]).then(([categoryResult, tagResult]) => {
+      Promise.resolve().then(() => getTaskMeta()),
+    ]).then(([categoryResult, tagResult, metaResult]) => {
       if (!active) return;
       if (categoryResult.status === 'fulfilled') {
         const value = categoryResult.value;
@@ -256,6 +283,13 @@ export default function Tasks() {
       }
       if (tagResult.status === 'fulfilled') {
         setTags(tagResult.value?.tags ?? []);
+      }
+      if (metaResult.status === 'fulfilled') {
+        const value = metaResult.value ?? {};
+        setTaskMeta({
+          categories: Array.isArray(value.categories) ? value.categories : [],
+          tags: Array.isArray(value.tags) ? value.tags : [],
+        });
       }
     });
     return () => {
@@ -284,6 +318,7 @@ export default function Tasks() {
         task: null,
         initialNote: null,
         initialTitle: '',
+        initialDescription: '',
         initialStatus,
       });
     },
@@ -345,6 +380,8 @@ export default function Tasks() {
       due: next.due ?? '',
       categoryId: next.categoryId ?? '',
       tagId: next.tagId ?? '',
+      taskCategoryId: next.taskCategoryId ?? '',
+      taskTagId: next.taskTagId ?? '',
     }));
     setSelectedIds(new Set());
   }
@@ -395,6 +432,21 @@ export default function Tasks() {
       toast.error(getErrorMessage(err, 'Could not update the task status'));
     } finally {
       setBusy(id, false);
+    }
+  }
+
+  async function handleConvertToNote(task) {
+    if (!task || busyIds.has(task.id)) return;
+    setBusy(task.id, true);
+    try {
+      const data = await convertTaskToNote(task.id);
+      toast.success(data.linked ? 'Task converted into a linked note' : 'New note created from task');
+      setReloadToken((token) => token + 1);
+      navigate(`/notes/${data.note.id}`);
+    } catch (err) {
+      toast.error(getErrorMessage(err, 'Could not convert the task to a note'));
+    } finally {
+      setBusy(task.id, false);
     }
   }
 
@@ -636,6 +688,7 @@ export default function Tasks() {
             'Could not duplicate the task',
           )
         }
+        onConvertToNote={(selected) => handleConvertToNote(selected)}
         onArchive={(selected) =>
           runCardAction(selected, archiveTask, 'Task archived', 'Could not archive the task')
         }
@@ -832,6 +885,8 @@ export default function Tasks() {
             onViewChange={changeView}
             categories={categories}
             tags={tags}
+            taskCategories={taskMeta.categories}
+            taskTags={taskMeta.tags}
             selectMode={selectMode}
             onToggleSelectMode={toggleSelectMode}
             selectDisabled={section === 'trash'}
@@ -1022,6 +1077,7 @@ export default function Tasks() {
           task={dialogState.task}
           initialNote={dialogState.initialNote}
           initialTitle={dialogState.initialTitle}
+          initialDescription={dialogState.initialDescription}
           initialStatus={dialogState.initialStatus}
           onClose={() => setDialogState(null)}
           onOpenNote={(noteId) => {

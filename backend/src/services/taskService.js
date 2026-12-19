@@ -33,6 +33,62 @@ function normalizeSubtasks(subtasks) {
   }));
 }
 
+function normalizeTaskTagNames(tags) {
+  const seen = new Set();
+  const names = [];
+  for (const raw of tags ?? []) {
+    const name = String(raw ?? '').trim();
+    if (!name) continue;
+    const key = name.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    names.push(name);
+  }
+  return names;
+}
+
+function subtaskProgress(subtasks) {
+  if (!subtasks?.length) return null;
+  const done = subtasks.filter((item) => item.is_completed).length;
+  return Math.round((done / subtasks.length) * 100);
+}
+
+function escapeHtml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function taskToNoteHtml(task) {
+  const parts = [];
+  const description = String(task.description ?? '').trim();
+  if (description) {
+    const paragraphs = description
+      .split(/\n+/)
+      .map((line) => line.trim())
+      .filter(Boolean)
+      .map((line) => `<p>${escapeHtml(line)}</p>`)
+      .join('');
+    parts.push(paragraphs || `<p>${escapeHtml(description)}</p>`);
+  }
+  const subtasks = task.subtasks ?? [];
+  if (subtasks.length > 0) {
+    const items = subtasks
+      .map((item) => {
+        const checked = item.is_completed ? 'true' : 'false';
+        const checkedAttr = item.is_completed ? ' checked' : '';
+        return `<li data-type="taskItem" data-checked="${checked}"><label><input type="checkbox"${checkedAttr}><span></span></label><div><p>${escapeHtml(item.title)}</p></div></li>`;
+      })
+      .join('');
+    parts.push(`<ul data-type="taskList">${items}</ul>`);
+  }
+  if (parts.length === 0) parts.push('<p></p>');
+  return parts.join('');
+}
+
 function validateDateRange(startDate, dueDate) {
   if (startDate && dueDate && startDate > dueDate) {
     throw new AppError('Start date cannot be after the due date', 400, 'INVALID_DATE_RANGE');
@@ -49,6 +105,27 @@ function validatePriority(priority) {
   if (priority !== undefined && priority !== null && priority !== '' && !TASK_PRIORITIES.includes(priority)) {
     throw new AppError('Invalid task priority', 400, 'INVALID_PRIORITY');
   }
+}
+
+async function resolveTaskCategory(userId, payload, trx = null) {
+  if (payload.category_id !== undefined) {
+    if (payload.category_id === null) return null;
+    const category = await taskRepository.findCategoryByIdForUser(payload.category_id, userId);
+    if (!category) {
+      throw new AppError('Task category not found', 404, 'TASK_CATEGORY_NOT_FOUND');
+    }
+    return category.id;
+  }
+  if (payload.task_category !== undefined) {
+    const name = String(payload.task_category ?? '').trim().slice(0, 80);
+    if (!name) return null;
+    let category = await taskRepository.findCategoryByNameForUser(userId, name, trx ?? undefined);
+    if (!category) {
+      category = await taskRepository.createCategoryForUser(userId, name, trx ?? undefined);
+    }
+    return category.id;
+  }
+  return undefined;
 }
 
 async function resolveNote(userId, noteId) {
@@ -101,6 +178,14 @@ export const taskService = {
     return ensureTask(await loadTask(userId, taskId));
   },
 
+  async meta(userId) {
+    const [categories, tags] = await Promise.all([
+      taskRepository.listCategoriesForUser(userId),
+      taskRepository.listTaskTagsForUser(userId),
+    ]);
+    return { categories, tags };
+  },
+
   async create(userId, payload) {
     validateStatus(payload.status);
     validatePriority(payload.priority);
@@ -111,27 +196,37 @@ export const taskService = {
     const dueDate = cleanDate(payload.due_date) ?? null;
     validateDateRange(startDate, dueDate);
 
-    let noteId;
+    let noteId = null;
     let autoCreatedNote = null;
     if (payload.note_id) {
       const note = await resolveNote(userId, payload.note_id);
       noteId = note.id;
-    } else {
+    } else if (payload.create_note) {
       autoCreatedNote = await createLinkedNote(userId, title);
       noteId = autoCreatedNote.id;
     }
 
     const status = payload.status ?? 'pending';
     const subtasks = normalizeSubtasks(payload.subtasks);
+    const requestedProgress = Number.isInteger(payload.progress) ? payload.progress : 0;
+    const progress =
+      status === 'completed'
+        ? 100
+        : subtaskProgress(subtasks) ?? Math.min(100, Math.max(0, requestedProgress));
+    const tagNames = normalizeTaskTagNames(payload.task_tags);
+
     const taskId = await taskRepository.runInTransaction(async (trx) => {
+      const categoryId = await resolveTaskCategory(userId, payload, trx);
       const id = await taskRepository.create(
         {
           userId,
           noteId,
+          categoryId: categoryId ?? null,
           title,
           description: payload.description ?? '',
           status,
           priority: cleanPriority(payload.priority),
+          progress,
           startDate,
           dueDate,
           completedAt: status === 'completed' ? new Date() : null,
@@ -139,6 +234,7 @@ export const taskService = {
         trx,
       );
       await taskRepository.syncSubtasks(id, subtasks, trx);
+      await taskRepository.syncTaskTags(id, userId, tagNames, trx);
       return id;
     });
 
@@ -160,26 +256,56 @@ export const taskService = {
       patch.title = title;
     }
     if (payload.description !== undefined) patch.description = payload.description ?? '';
+    if (payload.priority !== undefined) patch.priority = cleanPriority(payload.priority);
+    if (payload.note_id !== undefined) {
+      if (payload.note_id === null) {
+        patch.note_id = null;
+      } else {
+        const note = await resolveNote(userId, payload.note_id);
+        patch.note_id = note.id;
+      }
+    }
+    if (payload.category_id !== undefined || payload.task_category !== undefined) {
+      patch.category_id = (await resolveTaskCategory(userId, payload)) ?? null;
+    }
+    if (payload.start_date !== undefined) patch.start_date = cleanDate(payload.start_date);
+    if (payload.due_date !== undefined) patch.due_date = cleanDate(payload.due_date);
+
+    const nextStatus = payload.status !== undefined ? payload.status : existing.status;
     if (payload.status !== undefined) {
       patch.status = payload.status;
       patch.completed_at =
         payload.status === 'completed' ? existing.completed_at ?? new Date() : null;
     }
-    if (payload.priority !== undefined) patch.priority = cleanPriority(payload.priority);
-    if (payload.note_id !== undefined) {
-      const note = await resolveNote(userId, payload.note_id);
-      patch.note_id = note.id;
+
+    const hasSubtaskChanges = payload.subtasks !== undefined;
+    const nextSubtasks = hasSubtaskChanges
+      ? normalizeSubtasks(payload.subtasks)
+      : existing.subtasks ?? [];
+    const hasTagChanges = payload.task_tags !== undefined;
+    const tagNames = hasTagChanges ? normalizeTaskTagNames(payload.task_tags) : [];
+
+    if (nextStatus === 'completed') {
+      patch.progress = 100;
+    } else if (payload.progress !== undefined) {
+      patch.progress = payload.progress;
+    } else if (hasSubtaskChanges) {
+      const derived = subtaskProgress(nextSubtasks);
+      if (derived !== null) patch.progress = derived;
+      else if (existing.status === 'completed') patch.progress = 0;
+    } else if (existing.status === 'completed' && payload.status !== undefined) {
+      const derived = subtaskProgress(nextSubtasks);
+      patch.progress = derived !== null ? derived : 0;
+    } else if (existing.status === 'completed' && existing.progress === 100) {
+      patch.progress = subtaskProgress(nextSubtasks) ?? 0;
     }
-    if (payload.start_date !== undefined) patch.start_date = cleanDate(payload.start_date);
-    if (payload.due_date !== undefined) patch.due_date = cleanDate(payload.due_date);
 
     const nextStart =
       patch.start_date !== undefined ? patch.start_date : existing.start_date ?? null;
     const nextDue = patch.due_date !== undefined ? patch.due_date : existing.due_date ?? null;
     validateDateRange(nextStart, nextDue);
 
-    const hasSubtaskChanges = payload.subtasks !== undefined;
-    if (Object.keys(patch).length === 0 && !hasSubtaskChanges) {
+    if (Object.keys(patch).length === 0 && !hasSubtaskChanges && !hasTagChanges) {
       throw new AppError('No fields to update', 400, 'NO_FIELDS');
     }
 
@@ -188,11 +314,10 @@ export const taskService = {
         await taskRepository.updateForUser(existing.id, userId, patch, trx);
       }
       if (hasSubtaskChanges) {
-        await taskRepository.syncSubtasks(
-          existing.id,
-          normalizeSubtasks(payload.subtasks),
-          trx,
-        );
+        await taskRepository.syncSubtasks(existing.id, nextSubtasks, trx);
+      }
+      if (hasTagChanges) {
+        await taskRepository.syncTaskTags(existing.id, userId, tagNames, trx);
       }
     });
 
@@ -246,6 +371,43 @@ export const taskService = {
     emitToUser(userId, 'task:deleted', { id: existing.id });
   },
 
+  async convertToNote(userId, taskId) {
+    const existing = ensureTask(await loadTask(userId, taskId));
+    const title = (sanitizeTitle(existing.title) || 'Untitled task').slice(0, 255);
+    const content = taskToNoteHtml(existing);
+    const hash = contentHash(title, content);
+
+    const { noteId, linked } = await taskRepository.runInTransaction(async (trx) => {
+      const [newNoteId] = await trx('notes').insert({
+        user_id: userId,
+        title,
+        content,
+        folder_id: null,
+        content_hash: hash,
+        is_pinned: 0,
+        is_favorite: 0,
+      });
+      let linkedNow = false;
+      if (!existing.note_id) {
+        await taskRepository.updateForUser(existing.id, userId, { note_id: newNoteId }, trx);
+        linkedNow = true;
+      }
+      return { noteId: newNoteId, linked: linkedNow };
+    });
+
+    const [note, task] = await Promise.all([
+      noteRepository.findByIdForUser(noteId, userId),
+      loadTask(userId, existing.id),
+    ]);
+    logger.info(
+      { event: 'task.converted_to_note', userId, taskId: existing.id, noteId },
+      'task converted to note',
+    );
+    emitToUser(userId, 'note:created', { note });
+    if (linked) emitToUser(userId, 'task:updated', { task });
+    return { task, note, linked };
+  },
+
   async duplicate(userId, taskId) {
     const existing = ensureTask(await loadTask(userId, taskId));
     const title = sanitizeTitle(`${existing.title} (copy)`).slice(0, 255);
@@ -254,11 +416,13 @@ export const taskService = {
       const id = await taskRepository.create(
         {
           userId,
-          noteId: existing.note_id,
+          noteId: existing.note_id ?? null,
+          categoryId: existing.category_id ?? null,
           title,
           description: existing.description ?? '',
           status: 'pending',
           priority: cleanPriority(existing.priority),
+          progress: 0,
           startDate: existing.start_date ?? null,
           dueDate: existing.due_date ?? null,
           completedAt: null,
@@ -272,6 +436,12 @@ export const taskService = {
           is_completed: false,
           position: item.position,
         })),
+        trx,
+      );
+      await taskRepository.syncTaskTags(
+        id,
+        userId,
+        (existing.task_tags ?? []).map((tag) => tag.name),
         trx,
       );
       return id;

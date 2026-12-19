@@ -13,6 +13,7 @@ import {
 import {
   PRIORITY_LABELS,
   STATUS_LABELS,
+  completionPercentage,
   describeDueDate,
 } from '../utils/tasks.js';
 
@@ -26,6 +27,7 @@ export default function TaskCard({
   onOpen,
   onStatusChange,
   onDuplicate,
+  onConvertToNote,
   onArchive,
   onUnarchive,
   onDelete,
@@ -45,6 +47,9 @@ export default function TaskCard({
   const priority = task.priority || 'none';
   const due = describeDueDate(task);
   const tags = Array.isArray(task.tags) ? task.tags : [];
+  const taskTags = Array.isArray(task.task_tags) ? task.task_tags : [];
+  const taskCategory = task.task_category ?? null;
+  const progress = completionPercentage(task);
   const isTrashed = Boolean(task.deleted_at);
   const isArchived = Boolean(task.archived_at);
   const subtaskCount = Number(task.subtask_count ?? task.subtasks?.length ?? 0);
@@ -68,6 +73,14 @@ export default function TaskCard({
     if (onDuplicate) {
       actions.push({ key: 'duplicate', label: 'Duplicate', icon: FileTextIcon, run: onDuplicate });
     }
+    if (onConvertToNote) {
+      actions.push({
+        key: 'convert',
+        label: 'Convert to note',
+        icon: FileTextIcon,
+        run: onConvertToNote,
+      });
+    }
     if (onUnarchive) {
       actions.push({ key: 'unarchive', label: 'Restore', icon: RestoreIcon, run: onUnarchive });
     }
@@ -84,6 +97,14 @@ export default function TaskCard({
     if (onOpen) actions.push({ key: 'open', label: 'Open / Edit', icon: EditIcon, run: onOpen });
     if (onDuplicate) {
       actions.push({ key: 'duplicate', label: 'Duplicate', icon: FileTextIcon, run: onDuplicate });
+    }
+    if (onConvertToNote) {
+      actions.push({
+        key: 'convert',
+        label: 'Convert to note',
+        icon: FileTextIcon,
+        run: onConvertToNote,
+      });
     }
     if (onArchive) {
       actions.push({ key: 'archive', label: 'Archive', icon: ArchiveIcon, run: onArchive });
@@ -183,6 +204,22 @@ export default function TaskCard({
                 <span>{PRIORITY_LABELS[priority]}</span>
               </span>
             )}
+            {taskCategory && (
+              <span className="task-chip task-chip--category">{taskCategory.name}</span>
+            )}
+            {taskTags.slice(0, 3).map((tag) => (
+              <span className="task-chip task-chip--tag" key={`task-tag-${tag.id ?? tag.name}`}>
+                #{tag.name}
+              </span>
+            ))}
+            {taskTags.length > 3 && (
+              <span
+                className="task-chip task-chip--more"
+                title={taskTags.map((tag) => tag.name).join(', ')}
+              >
+                +{taskTags.length - 3}
+              </span>
+            )}
             {isArchived && !isTrashed && <span className="task-chip">Archived</span>}
             {tags.slice(0, 2).map((tag) => (
               <span className="task-chip task-chip--tag" key={tag.id ?? tag.name}>
@@ -268,6 +305,22 @@ export default function TaskCard({
               <span>
                 {completedSubtasks}/{subtaskCount}
               </span>
+            </span>
+          )}
+          {(progress > 0 || subtaskCount > 0) && (
+            <span
+              className="task-progress"
+              role="progressbar"
+              aria-label={`Completion for ${title}`}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={progress}
+              title={`${progress}% complete`}
+            >
+              <span className="task-progress__bar" aria-hidden="true">
+                <span style={{ width: `${progress}%` }} />
+              </span>
+              <span>{progress}%</span>
             </span>
           )}
           {task.category && <span className="task-chip task-chip--category">{task.category}</span>}

@@ -197,9 +197,9 @@ export const noteService = {
       userId,
     );
 
-    // Tasks always keep a note link; a note referenced by any task (active,
-    // archived or trashed) cannot be permanently deleted until those tasks are
-    // removed or relinked. The notes trash UI explains this before calling.
+    // A note referenced by any linked task (active, archived or trashed) cannot
+    // be permanently deleted until those tasks are removed or relinked. The
+    // notes trash UI explains this before calling.
     const linkedTasks = await taskRepository.countForNote(existing.id);
     if (linkedTasks > 0) {
       const noun = linkedTasks === 1 ? 'task is' : 'tasks are';

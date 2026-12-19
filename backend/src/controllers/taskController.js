@@ -12,6 +12,11 @@ export const taskController = {
     res.json({ success: true, data });
   }),
 
+  meta: asyncHandler(async (req, res) => {
+    const data = await taskService.meta(req.user.id);
+    res.json({ success: true, data });
+  }),
+
   get: asyncHandler(async (req, res) => {
     const task = await taskService.get(req.user.id, req.taskId);
     res.json({ success: true, data: { task } });
@@ -55,6 +60,11 @@ export const taskController = {
   duplicate: asyncHandler(async (req, res) => {
     const task = await taskService.duplicate(req.user.id, req.taskId);
     res.status(201).json({ success: true, data: { task } });
+  }),
+
+  convertToNote: asyncHandler(async (req, res) => {
+    const data = await taskService.convertToNote(req.user.id, req.taskId);
+    res.status(201).json({ success: true, data });
   }),
 
   bulk: asyncHandler(async (req, res) => {

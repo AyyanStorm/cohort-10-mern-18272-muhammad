@@ -12,7 +12,9 @@ import {
 import { PRIORITIES, PRIORITY_LABELS, SORT_OPTIONS, STATUS_LABELS } from '../utils/tasks.js';
 
 function countActiveFilters(filters) {
-  return ['status', 'priority', 'due', 'categoryId', 'tagId'].filter((key) => filters[key]).length;
+  return ['status', 'priority', 'due', 'categoryId', 'tagId', 'taskCategoryId', 'taskTagId'].filter(
+    (key) => filters[key],
+  ).length;
 }
 
 export default function TasksToolbar({
@@ -29,6 +31,8 @@ export default function TasksToolbar({
   onViewChange,
   categories = [],
   tags = [],
+  taskCategories = [],
+  taskTags = [],
   selectMode,
   onToggleSelectMode,
   selectDisabled = false,
@@ -40,6 +44,8 @@ export default function TasksToolbar({
     due: filters.due ?? '',
     categoryId: filters.categoryId ?? '',
     tagId: filters.tagId ?? '',
+    taskCategoryId: filters.taskCategoryId ?? '',
+    taskTagId: filters.taskTagId ?? '',
   }));
   const popoverRef = useRef(null);
   const triggerRef = useRef(null);
@@ -53,6 +59,8 @@ export default function TasksToolbar({
       due: filters.due ?? '',
       categoryId: filters.categoryId ?? '',
       tagId: filters.tagId ?? '',
+      taskCategoryId: filters.taskCategoryId ?? '',
+      taskTagId: filters.taskTagId ?? '',
     };
   }
 
@@ -89,7 +97,15 @@ export default function TasksToolbar({
   }
 
   function clearFilters() {
-    setDraft({ status: '', priority: '', due: '', categoryId: '', tagId: '' });
+    setDraft({
+      status: '',
+      priority: '',
+      due: '',
+      categoryId: '',
+      tagId: '',
+      taskCategoryId: '',
+      taskTagId: '',
+    });
     onClearFilters();
     setFilterOpen(false);
   }
@@ -243,7 +259,7 @@ export default function TasksToolbar({
                   <option value="none">No due date</option>
                 </select>
 
-                <label htmlFor="task-filter-category">Category</label>
+                <label htmlFor="task-filter-category">Note category</label>
                 <select
                   id="task-filter-category"
                   value={draft.categoryId}
@@ -257,7 +273,7 @@ export default function TasksToolbar({
                   ))}
                 </select>
 
-                <label htmlFor="task-filter-tag">Tag</label>
+                <label htmlFor="task-filter-tag">Note tag</label>
                 <select
                   id="task-filter-tag"
                   value={draft.tagId}
@@ -265,6 +281,34 @@ export default function TasksToolbar({
                 >
                   <option value="">Any tag</option>
                   {tags.map((tag) => (
+                    <option key={tag.id} value={String(tag.id)}>
+                      {tag.name}
+                    </option>
+                  ))}
+                </select>
+
+                <label htmlFor="task-filter-task-category">Task category</label>
+                <select
+                  id="task-filter-task-category"
+                  value={draft.taskCategoryId}
+                  onChange={(event) => setDraftField('taskCategoryId', event.target.value)}
+                >
+                  <option value="">Any task category</option>
+                  {taskCategories.map((category) => (
+                    <option key={category.id} value={String(category.id)}>
+                      {category.name}
+                    </option>
+                  ))}
+                </select>
+
+                <label htmlFor="task-filter-task-tag">Task tag</label>
+                <select
+                  id="task-filter-task-tag"
+                  value={draft.taskTagId}
+                  onChange={(event) => setDraftField('taskTagId', event.target.value)}
+                >
+                  <option value="">Any task tag</option>
+                  {taskTags.map((tag) => (
                     <option key={tag.id} value={String(tag.id)}>
                       {tag.name}
                     </option>
