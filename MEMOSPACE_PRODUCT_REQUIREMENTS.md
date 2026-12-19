@@ -72,7 +72,7 @@ Priority codes refer to the 6-phase roadmap. Statuses in parentheses refer to th
 ### 5.4 Task and To-Do Management (Phase 1 core; advanced Phase 2)
 
 - **FR-TASK-01** Preserve existing task statuses (pending/in_progress/completed), dates, descriptions, checklists, Kanban/List, DnD, search/filter/sort, Today/upcoming/overdue, archive/trash/duplicate, bulk actions and required note link behavior.
-- **FR-TASK-02** Make tasks standalone-capable: new tasks may omit a note; existing task↔note links remain; creating from a note/editor still links; permanent note deletion blocked while linked tasks exist. [Decision pending Q1]
+- **FR-TASK-02** Decided (Q1): make tasks standalone-capable with an optional note link (`tasks.note_id` nullable via migration); new tasks may omit a note; existing task↔note links and create-from-note/auto-note flows keep working; permanent note deletion stays blocked while linked tasks exist.
 - **FR-TASK-03** Add Urgent priority, selected-text→task, checklist-item→task, task-only categories/tags/labels, nested subtasks, progress/completion %, comments, attachments, activity history, task→note conversion, this-week filter, calendar view, recurring tasks, dependencies, reminders and automatic overdue detection.
 - **FR-TASK-04** Reminder rules: reminder date/time + timezone, repeat rule, channels (in-app/browser/email/push as configured), snooze/history/preferences; no notification without explicit user preference.
 
@@ -161,7 +161,7 @@ Priority codes refer to the 6-phase roadmap. Statuses in parentheses refer to th
 ## 6. Business rules and data relationships
 
 - **Ownership:** every note/task/folder/tag/attachment/event/reminder/project/board/database belongs to a user and (where enabled) a workspace; service-layer authorization is mandatory even when UI hides controls.
-- **Task↔Note:** current `tasks.note_id` is required with RESTRICT; PRD proposes standalone tasks with optional note link, preserving existing note-deletion guard while linked tasks exist. Multiple tasks per note remain allowed; notes survive task deletion. [Q1]
+- **Task↔Note (Decided Q1):** tasks become standalone-capable with an optional note link via migration (`tasks.note_id` nullable or equivalent); existing note-required flows stay, task creation from a note/editor still links, multiple tasks per note remain allowed, notes survive task deletion, and permanent note deletion stays blocked while linked tasks exist.
 - **Priority:** existing none/low/medium/high plus new urgent; default none; sorting/filtering/badges consistent across Kanban/list/calendar.
 - **Status:** existing three task statuses remain for backward compatibility; project boards may define custom columns/statuses mapped to task status semantics or a separate board status field.
 - **Folders/tags:** flat folders/categories and flat tags remain; nesting adds `parent_id` with cycle/depth limits; deleting a folder/tag never deletes notes; tag/folder changes are user-scoped.
@@ -211,7 +211,7 @@ Priority codes refer to the 6-phase roadmap. Statuses in parentheses refer to th
 
 Each decision will be asked individually with a recommended default; this section shrinks to a decision log as answers arrive.
 
-1. **Task↔note model (Q1):** allow standalone tasks (nullable `note_id`) while preserving existing auto-note/create-from-note flows, or keep note-required tasks and emulate standalone via hidden notes? Recommendation: standalone tasks with optional note link; existing note-deletion RESTRICT guard remains for linked tasks.
+1. **Task↔note model (Q1) — DECIDED:** Standalone tasks with optional note link (user chose option 1). Existing task↔note links and create-from-note/auto-note flows are preserved; permanent note deletion remains blocked while linked tasks exist.
 2. **Multiple workspaces:** backfill all existing data into one default personal workspace and make workspace scoping additive, or defer multiple workspaces to Phase 6? Recommendation: define schema/ownership in Phase 2 foundation, ship UI with personal/professional switcher in Phase 2.
 3. **Storage for new attachments/audio/PDF/backups:** local Docker volume first with storage interface, or S3-compatible object storage from start (requires credentials)? Recommendation: local volume behind adapter in Phase 1/3; optional S3 adapter when credentials exist.
 4. **Collaboration engine:** adopt Yjs (CRDT) + websocket provider vs custom OT; recommendation Yjs/CRDT with ownership ACL and server persistence; only in Phase 5.
@@ -228,7 +228,7 @@ Each decision will be asked individually with a recommended default; this sectio
 
 | ID | Decision | Status | Date |
 |---|---|---|---|
-| Q1 | Standalone tasks vs required linked note | OPEN — first interview question | — |
+| Q1 | Standalone tasks with optional note link; preserve existing linked-task flows and note deletion guard while linked tasks exist | DECIDED — user selected option 1 | 2026-12-19 |
 | Q2 | Workspace backfill/timing | OPEN | — |
 | Q3 | Attachment storage adapter default | OPEN | — |
 | Q4 | Collaboration engine | OPEN | — |
