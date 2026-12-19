@@ -52,10 +52,10 @@ Phase 6 Advanced Platform
 
 ### Slices (each one PR unless noted)
 
-1. **P1.1 Task model evolution (needs Q1)** — standalone tasks with optional note link; Urgent priority; selected note-text→task and checklist-item→task; task-only categories/tags/labels; completion percentage; task→note conversion; preserve existing required-link flows, note deletion guard and all current task tests.
+1. **P1.1 Task model evolution (Decided Q1: standalone tasks with optional note link)** — standalone tasks with optional note link; Urgent priority; selected note-text→task and checklist-item→task; task-only categories/tags/labels; completion percentage; task→note conversion; preserve existing linked flows, note deletion guard and all current task tests.
    - DB: alter `tasks.note_id` nullable or equivalent, migrate/verify, update guards; tests for standalone + linked.
    - Exit: existing 209 backend / 173 frontend tests stay green + new tests; live task flow; DB cleanup.
-2. **P1.2 Reminders & notification foundation** — reminders table + worker, in-app notification center, read/unread/history/snooze, notification preferences, browser notification opt-in (Web Notifications), overdue/upcoming scheduling; email channel wired behind verified-domain blocker.
+2. **P1.2 Reminders & notification foundation (Decided Q9: in-app/browser first)** — reminders table + worker, in-app notification center, read/unread/history/snooze, notification preferences/quiet hours, browser notification opt-in (Web Notifications), overdue/upcoming scheduling; email channel wired behind verified-domain blocker and activates automatically once verified; push optional/blocked until credentials.
    - Depends on P1.1/tasks; `jobQueue`, `mailer` reuse.
 3. **P1.3 Calendar foundation (Decided Q8: built-in first)** — MemoSpace-native events table/service/CRUD, all-day events, timezone storage, basic day/month agenda views, task/note links, upcoming-events widget; recurring/drag/week/year enhancements in Phase 2. Google/Outlook OAuth adapters stay blocked until real credentials exist and are live-tested.
 4. **P1.4 Editor reliability & advanced blocks (split PRs if large)** — persisted local crash-recovery drafts (Decided Q6), Markdown mode/shortcuts, complete headings/strikethrough/highlight/font colors, tables, code blocks + syntax highlighting, equations, block handles/reorder, collapsible/callout/quote blocks; TipTap extensions and sanitizer; tests for HTML/Markdown round-trip.
