@@ -89,8 +89,8 @@ Priority codes refer to the 6-phase roadmap. Statuses in parentheses refer to th
 
 ### 5.7 Reminders and Notifications (Phase 1; email blocked)
 
-- **FR-NOTIF-01** Reminder scheduler/worker; date/time/recurring reminders; in-app notification center with read/unread, history and snooze; notification preferences (channels, quiet hours, summaries).
-- **FR-NOTIF-02** Browser notifications via Web Notifications/service worker opt-in; push where supported; email notifications once a verified sender domain exists (currently blocked).
+- **FR-NOTIF-01** Decided (Q9): Phase 1 ships in-app notification center (read/unread, history, snooze, preferences/quiet hours) plus browser Web Notifications opt-in via service worker; reminder scheduler/worker in Phase 1.
+- **FR-NOTIF-02** Decided (Q9): browser notifications ship in Phase 1 via Web Notifications opt-in; push (FCM/APNs) stays optional/blocked until credentials exist; email reminder jobs/templates are built and queued behind a verified-domain flag, activating automatically once a sender domain is verified (currently blocked).
 - **FR-NOTIF-03** Daily/weekly summaries respect preferences, timezone and user ownership; no leaking private note content in notification bodies.
 
 ### 5.8 AI-Powered Features (Phase 4)
@@ -219,7 +219,7 @@ Each decision will be asked individually with a recommended default; this sectio
 6. **Offline/conflict scope (Q6) — DECIDED:** Implement persisted local crash-recovery drafts in Phase 1 (user chose option 1), then full offline-first PWA in Phase 6: service worker/cache, offline read/write queue, automatic resync, revision change log and conflict resolution/recovery copy UI; never silently overwrite user content.
 7. **Sharing/public links (Q7) — DECIDED:** Full sharing scope in Phase 5 (user chose option 1): notes/folders/notebooks/workspaces, public + private links, password-protected/expiring hashed tokens, view/edit/admin roles, email invitations, revocation, activity audit and shared export; server-side ACL on every operation.
 8. **Calendar scope (Q8) — DECIDED:** Build the MemoSpace-native calendar first (Phase 1 foundation, Phase 2 enhancements) including events, views, recurrence, reminders, drag scheduling, note/task links and timezone/agenda support (user chose option 1). Google/Outlook Calendar OAuth sync is implemented behind an adapter but remains blocked until real credentials are configured and live-tested.
-9. **Email/notifications:** email reminders depend on verified domain; in-app/browser reminders first; recommendation in-app+browser in Phase 1, email enabled once domain verified.
+9. **Email/notifications (Q9) — DECIDED:** Phase 1 ships in-app notifications + opt-in browser Web Notifications with preferences/quiet hours/history/snooze (user chose option 1). Email reminder jobs/templates are built behind the verified-sender-domain flag and activate automatically once verified; push (FCM/APNs) remains optional/blocked until credentials exist.
 10. **Advanced DB engine:** build a generic JSON-record/property engine vs dedicated tables per template; recommendation generic property definitions + JSON values with relational relations/rollups and formula sandboxing in Phase 6.
 11. **Desktop app:** defer Electron/Tauri packaging until web/PWA phases pass; recommendation defer (recorded).
 12. **Browser extension:** separate extension package inside repo (e.g. `extension/`) with Manifest V3 first; recommendation yes, design capture API in Phase 3.
@@ -236,7 +236,7 @@ Each decision will be asked individually with a recommended default; this sectio
 | Q6 | Local crash-recovery drafts in Phase 1; full offline-first PWA with sync queue, revision log and conflict recovery copy in Phase 6 | DECIDED — user selected option 1 | 2026-12-19 |
 | Q7 | Full Phase 5 sharing: notes/folders/notebooks/workspaces, public+private links, password/expiry, view/edit/admin roles, invites, revocation, audit, export | DECIDED — user selected option 1 | 2026-12-19 |
 | Q8 | Built-in MemoSpace calendar first (Phase 1 foundation + Phase 2 enhancements); Google/Outlook OAuth sync blocked until credentials exist and live-tested | DECIDED — user selected option 1 | 2026-12-19 |
-| Q9 | Email notification unblock path | OPEN | — |
+| Q9 | In-app + browser notifications in Phase 1; email jobs/templates behind verified-domain flag activating automatically once verified; push optional/blocked until credentials | DECIDED — user selected option 1 | 2026-12-19 |
 | Q10 | Advanced DB engine | OPEN | — |
 | Q11 | Desktop app deferral | OPEN | — |
 | Q12 | Browser extension packaging | OPEN | — |
