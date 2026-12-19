@@ -5,8 +5,10 @@ import { closeDatabase, pingDatabase } from './config/db.js';
 import env from './config/env.js';
 import { logger } from './config/logger.js';
 import { PURGE_INTERVAL_MS, purgeExpiredTokens } from './jobs/purgeExpiredTokens.js';
+import { registerNotificationHandlers } from './jobs/notificationEmailJob.js';
 import { registerAiHandler } from './services/aiSuggestions.js';
 import { startWorker, stopWorker } from './services/jobQueue.js';
+import { startReminderWorker, stopReminderWorker } from './services/reminderScheduler.js';
 import { initSockets } from './sockets/index.js';
 
 const server = http.createServer(app);
@@ -41,6 +43,9 @@ async function shutdown(signal, exitCode = 0) {
   }
 
   // Stop claiming jobs first so no new work starts while the pool is closing.
+  await stopReminderWorker().catch((error) =>
+    logger.error({ err: error }, 'reminder worker stop failed'),
+  );
   await stopWorker().catch((error) => logger.error({ err: error }, 'job worker stop failed'));
 
   io.close();
@@ -64,7 +69,9 @@ async function start() {
   server.listen(env.port, '0.0.0.0', () => {
     logger.info({ port: env.port, env: env.nodeEnv }, 'server listening');
     registerAiHandler();
+    registerNotificationHandlers();
     startWorker();
+    startReminderWorker();
     startTokenPurge();
   });
 }

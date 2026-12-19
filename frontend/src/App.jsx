@@ -4,11 +4,13 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import ErrorBoundary from './components/ErrorBoundary.jsx';
 import ProtectedRoute from './components/ProtectedRoute.jsx';
 import { AuthProvider } from './context/AuthContext.jsx';
+import { NotificationProvider } from './context/NotificationContext.jsx';
 import { SocketProvider } from './context/SocketContext.jsx';
 import Dashboard from './pages/Dashboard.jsx';
 import ForgotPassword from './pages/ForgotPassword.jsx';
 import Login from './pages/Login.jsx';
 import NoteEditor from './pages/NoteEditor.jsx';
+import Notifications from './pages/Notifications.jsx';
 import Profile from './pages/Profile.jsx';
 import ResetPassword from './pages/ResetPassword.jsx';
 import Signup from './pages/Signup.jsx';
@@ -24,7 +26,8 @@ export default function App() {
       <BrowserRouter>
         <AuthProvider>
           <SocketProvider>
-            <Routes>
+            <NotificationProvider>
+              <Routes>
               <Route path="/login" element={<Login />} />
               <Route path="/signup" element={<Signup />} />
               <Route path="/forgot" element={<ForgotPassword />} />
@@ -69,8 +72,17 @@ export default function App() {
                   </Protected>
                 }
               />
+              <Route
+                path="/notifications"
+                element={
+                  <Protected>
+                    <Notifications />
+                  </Protected>
+                }
+              />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
+            </NotificationProvider>
             <Toaster
               position="top-right"
               toastOptions={{

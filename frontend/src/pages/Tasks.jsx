@@ -23,6 +23,7 @@ import { listTags } from '../api/tags.js';
 import ConfirmDialog from '../components/ConfirmDialog.jsx';
 import EmptyState from '../components/EmptyState.jsx';
 import Logo from '../components/Logo.jsx';
+import NotificationBell from '../components/NotificationBell.jsx';
 import TaskCard from '../components/TaskCard.jsx';
 import TaskDialog from '../components/TaskDialog.jsx';
 import TaskSidebar from '../components/TaskSidebar.jsx';
@@ -40,6 +41,7 @@ import {
   UserIcon,
 } from '../components/Icons.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
+import { useNotifications } from '../context/NotificationContext.jsx';
 import { useDebounce } from '../hooks/useDebounce.js';
 import { getErrorMessage } from '../utils/errors.js';
 import { isTypingTarget } from '../utils/keyboard.js';
@@ -84,6 +86,7 @@ function hasActiveFilters(filters) {
 
 export default function Tasks() {
   const { user } = useAuth();
+  const { unreadCount } = useNotifications();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -747,6 +750,7 @@ export default function Tasks() {
               <PlusIcon size={18} />
               <span>New task</span>
             </button>
+            <NotificationBell />
             <button
               type="button"
               className="menu-button profile-menu__trigger"
@@ -785,6 +789,8 @@ export default function Tasks() {
           onSelectSection={selectSection}
           onSelectStatus={selectStatus}
           onNavigateNotes={() => navigate('/')}
+          onNavigateNotifications={() => navigate('/notifications')}
+          unreadCount={unreadCount}
           onOpenShortcuts={() => setShortcutsOpen(true)}
         />
 
