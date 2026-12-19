@@ -52,7 +52,7 @@ Priority codes refer to the 6-phase roadmap. Statuses in parentheses refer to th
 
 - **FR-NOTE-01 Editor core:** preserve existing rich-text features (1.01–1.08, 1.10–1.14, 1.22 etc.) and complete missing editor capabilities: H1/H2/H3 toolbar completeness, strikethrough/highlight/font colors, tables, video/audio/file attachments, bookmarks/internal links, code blocks with syntax highlighting, equations, block handles/drag reorder, collapsible/callout/quote blocks, Markdown mode/shortcuts, templates, distraction-free mode, reading time, crash-recovery of unsaved content, version history/restore, note lock, duplicate, print and export to PDF/Markdown/HTML/TXT/DOCX.
 - **FR-NOTE-02 Autosave/history:** existing 2s debounced autosave stays; add persisted drafts/recovery and immutable version snapshots; restore creates a new revision; never lose user content.
-- **FR-NOTE-03 Attachments:** general file uploads beyond images with MIME/magic/size validation; attach PDF/DOCX/XLSX/audio/video; previews/downloads; image insertion remains inline in editor.
+- **FR-NOTE-03** Decided (Q3): general file uploads go through a `StorageProvider` abstraction with local disk/Docker volume as the default; existing image attachments/URLs stay compatible; PDF/DOCX/XLSX/audio/video allowlists, MIME/magic/size validation, previews/downloads; optional S3-compatible adapter later when credentials exist.
 - **FR-NOTE-04 Export/print:** JSON export/import remains backward compatible; add note-level standard formats and print; full workspace export belongs to Phase 1 backup slice.
 
 ### 5.2 Organization and Workspace (Phase 1 core; advanced customization Phase 6)
@@ -194,7 +194,7 @@ Priority codes refer to the 6-phase roadmap. Statuses in parentheses refer to th
 - Extend existing Express layers and Knex migrations; keep route prefixes backward compatible. New domains get own tables/services/routes.
 - Migration sequence must reconcile open PR #69 (migration 12) before adding migration 14+; local dev DB currently has PR #69 columns/tables while code does not.
 - Reuse `jobs` table/worker for AI/recurrence/reminders/imports/OCR initially; add dedicated queues if throughput demands.
-- Attachments: move from image-only `note_attachments` to generalized file model while preserving existing image URLs/rows; choose local disk vs S3-compatible storage in interview.
+- Attachments (Decided Q3): move from image-only `note_attachments` to a generalized file model while preserving existing image URLs/rows; use a `StorageProvider` abstraction with local Docker volume/disk default and optional S3-compatible adapter when credentials exist.
 - Workspaces: backfill existing data into a personal workspace; maintain `user_id` ownership paths until all queries migrate safely.
 - Collaboration: choose a real CRDT/OT engine (e.g. Yjs) and server persistence; do not claim real-time editing with ordinary polling.
 - AI: provider-agnostic adapter with chat + embeddings + transcription capabilities; embeddings store choice depends on MySQL/pgvector/external vector store decision.
@@ -213,7 +213,7 @@ Each decision will be asked individually with a recommended default; this sectio
 
 1. **Task↔note model (Q1) — DECIDED:** Standalone tasks with optional note link (user chose option 1). Existing task↔note links and create-from-note/auto-note flows are preserved; permanent note deletion remains blocked while linked tasks exist.
 2. **Multiple workspaces (Q2) — DECIDED:** Introduce workspaces in the Phase 2 foundation (user chose option 1): create `workspaces` + membership, backfill existing notes/folders/tags/tasks into one default personal workspace, ship a personal/professional switcher, and scope new domain queries by `workspace_id`. Team/shared workspaces reuse this model in Phase 5.
-3. **Storage for new attachments/audio/PDF/backups:** local Docker volume first with storage interface, or S3-compatible object storage from start (requires credentials)? Recommendation: local volume behind adapter in Phase 1/3; optional S3 adapter when credentials exist.
+3. **Storage for attachments/audio/PDF/backups (Q3) — DECIDED:** Use a `StorageProvider` abstraction with local Docker volume/disk as the default (user chose option 1). Existing image attachments and URLs remain compatible; an optional S3-compatible adapter can be added later when bucket credentials exist. Cloud backups stay blocked until credentials are configured.
 4. **Collaboration engine:** adopt Yjs (CRDT) + websocket provider vs custom OT; recommendation Yjs/CRDT with ownership ACL and server persistence; only in Phase 5.
 5. **AI provider strategy:** extend current OpenAI-compatible provider to chat/embeddings/transcription via adapter, plus local fallbacks where free (Tesseract/Whisper/embeddings)? Recommendation: adapter + current provider for chat, local/free OCR; document keys/model requirements; strict opt-in/cost cap.
 6. **Offline/conflict scope:** full offline-first PWA in Phase 6 (notes/tasks read/write queue + conflict copy) vs only note drafts offline earlier? Recommendation: crash-recovery drafts in Phase 1; full PWA/offline sync/conflict resolution in Phase 6.
@@ -230,7 +230,7 @@ Each decision will be asked individually with a recommended default; this sectio
 |---|---|---|---|
 | Q1 | Standalone tasks with optional note link; preserve existing linked-task flows and note deletion guard while linked tasks exist | DECIDED — user selected option 1 | 2026-12-19 |
 | Q2 | Workspaces in Phase 2 foundation: `workspaces` + membership, backfill existing data into default personal workspace, personal/professional switcher, workspace-scoped queries | DECIDED — user selected option 1 | 2026-12-19 |
-| Q3 | Attachment storage adapter default | OPEN | — |
+| Q3 | `StorageProvider` abstraction with local Docker volume/disk default; existing image URLs preserved; optional S3 adapter later | DECIDED — user selected option 1 | 2026-12-19 |
 | Q4 | Collaboration engine | OPEN | — |
 | Q5 | AI provider strategy | OPEN | — |
 | Q6 | Offline/conflict scope | OPEN | — |
