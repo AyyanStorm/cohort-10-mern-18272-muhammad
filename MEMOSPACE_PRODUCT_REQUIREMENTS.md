@@ -1,12 +1,12 @@
 # MemoSpace — Product Requirements Document (PRD)
 
-**Version:** 0.1 — draft baseline for `grill-me` interview
+**Version:** 1.0 — all 12 `grill-me` decisions recorded; ready for approval
 **Date:** 2026-12-19 (UTC)
 **Baseline:** `develop` @ `2bccc51` (PR #70 merged; PR #69 open, not merged)
 **Companion documents:** `MEMOSPACE_FEATURE_GAP_ANALYSIS.md` (523-feature gap matrix), `MEMOSPACE_IMPLEMENTATION_ROADMAP.md`
 **Source inventory:** `MemoSpace_Feature_Inventory.txt` (SHA-256 `8001f2ba7dc0f73ffd3bf1e79d93329f60ae56ca83fa26b4beba72df9470237a`)
 
-> Status note: this PRD is deliberately marked draft until the `grill-me` interview closes the open decisions in §11. Requirements already fixed by the user's inventory, existing codebase contracts and prior approvals are recorded here; nothing in the gap matrix is claimed as implemented.
+> Status note: the `grill-me` interview is complete — all 12 decisions in §11 are recorded with the user's selected option. This PRD is ready for user approval and merge of PR #71; nothing in the gap matrix is claimed as implemented.
 
 ## 1. Product vision
 
@@ -121,7 +121,7 @@ Priority codes refer to the 6-phase roadmap. Statuses in parentheses refer to th
 
 ### 5.13 Web Clipping and Content Capture (Phase 3)
 
-- **FR-CLIP-01** Separate integrated browser extension: capture full page/simplified article/selection/screenshot/images/URLs/YouTube links; auto title/description; bookmarks; organize/highlight/annotate/search clips; send content to MemoSpace with scoped revocable tokens.
+- **FR-CLIP-01** Decided (Q12): separate `extension/` package inside the repo, Manifest V3 first, sharing a scoped capture API with MemoSpace; supports full page/simplified article/selection/screenshot/images/URLs/YouTube capture, auto title/description, bookmarks, organize/highlight/annotate/search clips; load-unpacked testing locally; publishing to Chrome Web Store/Firefox Add-ons blocked until store developer accounts exist.
 
 ### 5.14 Productivity and Personal Planning (Phase 2)
 
@@ -207,9 +207,9 @@ Priority codes refer to the 6-phase roadmap. Statuses in parentheses refer to th
 - Definition of Done for a feature: documented requirements; UI/persistence/API/auth verified; loading/empty/error states; mobile layout; acceptance tests pass; no critical regression.
 - Existing 62 implemented features are regression-protected; no test disabled to make a build pass.
 
-## 11. Open decisions for the `grill-me` interview (one at a time)
+## 11. Decisions from the `grill-me` interview (all 12 answered)
 
-Each decision will be asked individually with a recommended default; this section shrinks to a decision log as answers arrive.
+All decisions were asked individually with a recommended default and answered by the user on 2026-12-19.
 
 1. **Task↔note model (Q1) — DECIDED:** Standalone tasks with optional note link (user chose option 1). Existing task↔note links and create-from-note/auto-note flows are preserved; permanent note deletion remains blocked while linked tasks exist.
 2. **Multiple workspaces (Q2) — DECIDED:** Introduce workspaces in the Phase 2 foundation (user chose option 1): create `workspaces` + membership, backfill existing notes/folders/tags/tasks into one default personal workspace, ship a personal/professional switcher, and scope new domain queries by `workspace_id`. Team/shared workspaces reuse this model in Phase 5.
@@ -222,7 +222,7 @@ Each decision will be asked individually with a recommended default; this sectio
 9. **Email/notifications (Q9) — DECIDED:** Phase 1 ships in-app notifications + opt-in browser Web Notifications with preferences/quiet hours/history/snooze (user chose option 1). Email reminder jobs/templates are built behind the verified-sender-domain flag and activate automatically once verified; push (FCM/APNs) remains optional/blocked until credentials exist.
 10. **Advanced DB engine (Q10) — DECIDED:** Use a generic property engine (user chose option 1): `databases` + `database_properties` + `database_rows` with validated JSON values and typed definitions; relation/rollup support; sandboxed formula evaluator with no arbitrary code execution; table/board/calendar/gallery views, filters/sorts/groups, templates, CSV import/export. Dedicated tables per template are not used.
 11. **Desktop app (Q11) — DECIDED:** Defer Electron/Tauri packaging until after the web/PWA phases (user chose option 1). PWA/offline web experience is delivered first; desktop packaging remains explicitly deferred with packaging/signing/release scope documented.
-12. **Browser extension:** separate extension package inside repo (e.g. `extension/`) with Manifest V3 first; recommendation yes, design capture API in Phase 3.
+12. **Browser extension (Q12) — DECIDED:** Add a separate extension package inside the repo (`extension/`), Manifest V3 first (user chose option 1), sharing a scoped capture API with MemoSpace; build/test locally and load unpacked. Publishing to Chrome Web Store/Firefox Add-ons remains blocked until store developer accounts exist.
 
 ## 12. Decision log
 
@@ -239,4 +239,4 @@ Each decision will be asked individually with a recommended default; this sectio
 | Q9 | In-app + browser notifications in Phase 1; email jobs/templates behind verified-domain flag activating automatically once verified; push optional/blocked until credentials | DECIDED — user selected option 1 | 2026-12-19 |
 | Q10 | Generic custom-database property engine (databases/database_properties/database_rows + validated JSON), relations/rollups, sandboxed formulas, multi-view + CSV | DECIDED — user selected option 1 | 2026-12-19 |
 | Q11 | Defer Electron/Tauri desktop packaging until after web/PWA phases; desktop remains documented as deferred | DECIDED — user selected option 1 | 2026-12-19 |
-| Q12 | Browser extension packaging | OPEN | — |
+| Q12 | Separate `extension/` package in repo with Manifest V3 first, shared scoped capture API, load-unpacked testing; store publishing blocked until developer accounts exist | DECIDED — user selected option 1 | 2026-12-19 |
