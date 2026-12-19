@@ -58,7 +58,7 @@ Phase 6 Advanced Platform
 2. **P1.2 Reminders & notification foundation** — reminders table + worker, in-app notification center, read/unread/history/snooze, notification preferences, browser notification opt-in (Web Notifications), overdue/upcoming scheduling; email channel wired behind verified-domain blocker.
    - Depends on P1.1/tasks; `jobQueue`, `mailer` reuse.
 3. **P1.3 Calendar foundation** — events table/service/CRUD, all-day events, timezone storage, basic day/month agenda views, task/note links, upcoming-events widget; recurring/drag/week/year enhancements in Phase 2; Google/Outlook blocked.
-4. **P1.4 Editor reliability & advanced blocks (split PRs if large)** — Markdown mode/shortcuts, complete headings/strikethrough/highlight/font colors, tables, code blocks + syntax highlighting, equations, block handles/reorder, collapsible/callout/quote blocks; TipTap extensions and sanitizer; tests for HTML/Markdown round-trip.
+4. **P1.4 Editor reliability & advanced blocks (split PRs if large)** — persisted local crash-recovery drafts (Decided Q6), Markdown mode/shortcuts, complete headings/strikethrough/highlight/font colors, tables, code blocks + syntax highlighting, equations, block handles/reorder, collapsible/callout/quote blocks; TipTap extensions and sanitizer; tests for HTML/Markdown round-trip.
 5. **P1.5 Note history/templates/lock/export** — `note_versions` + restore, templates, note lock/password gate (not E2E claim), duplicate, print, export PDF/Markdown/HTML/TXT/DOCX; keep JSON export/import.
 6. **P1.6 Attachments foundation** — Decided Q3: `StorageProvider` abstraction with local Docker volume/disk default (existing image flow/URLs preserved; optional S3 adapter later); generalized file attachments (PDF/DOCX/XLSX/audio/video/other allowlisted), drag-drop/upload/download/preview metadata, ownership validation; viewers/annotations/OCR in Phase 3.
 7. **P1.7 Organization & bulk notes** — nested folders/notebooks tree, custom icons/covers/colors, tag colors, pinned/favorite folders, recently viewed, note multi-select + bulk manage/move, sort by size/custom sort, breadcrumbs, quick-access links; preserve flat folders migration.
@@ -98,7 +98,7 @@ Phase 6 Advanced Platform
 
 ## 5. Phase 4 — AI Intelligence
 
-1. **P4.1 AI platform** — extend `llmClient` to provider-agnostic capabilities (chat/embeddings/transcription), streaming, prompt templates, usage/cost ledger, quotas, user opt-in, caching, server-only keys; semantic index/embeddings migration.
+1. **P4.1 AI platform (Decided Q5: adapter + free/local fallbacks)** — extend `llmClient` into provider-agnostic chat/embeddings/transcription adapter; streaming, prompt templates, usage/cost ledger, quotas, user opt-in, caching, server-only keys; local/open-source fallbacks where feasible (Tesseract OCR, optional local Whisper/embeddings); semantic index/embeddings migration.
 2. **P4.2 Writing & editor assistant** — editor AI commands/selection toolbar, prompt-to-note, summarize, rewrite, grammar/spelling, sentence structure, tone, translate, expand/shorten; diff/preview/apply; never auto-overwrite.
 3. **P4.3 Knowledge retrieval** — ask questions about own notes with citations, semantic/hybrid search, related-note recommendations, duplicate detection, organization suggestions (existing title/tag/folder suggestions preserved).
 4. **P4.4 Extraction & meetings** — task/action-item extraction from notes/transcripts, meeting summaries, rough-notes organizer, audio summaries; integrated with inbox/tasks/projects.
@@ -123,7 +123,7 @@ Phase 6 Advanced Platform
 ## 7. Phase 6 — Advanced Platform Capabilities
 
 1. **P6.1 Advanced databases engine (needs Q10)** — custom databases/properties (text, number, date, checkbox, select, multi-select, URL, email, status, relation, rollup, formula), filters/sort/group/templates/linked views, table/board/calendar/gallery views, search, CSV import/export, database export; formula sandbox/validation.
-2. **P6.2 Offline/PWA & sync (needs Q6)** — service worker/local cache, offline note/task access/editing queue, auto-resync, revision change log, explicit conflict resolution/recovery copy; never overwrite unsaved content.
+2. **P6.2 Offline/PWA & sync (Decided Q6: option 1)** — service worker/local cache, offline note/task access/editing queue, auto-resync, revision change log, explicit conflict resolution/recovery copy; never overwrite unsaved content.
 3. **P6.3 Backup/recovery & workspace export** — in-app manual backup/restore, scheduled backup controls, full workspace export/import manifest; cloud backups only with configured storage (blocked otherwise).
 4. **P6.4 Advanced security** — 2FA (TOTP/WebAuthn if scoped), session/device management, logout all devices, login history, account deletion, private/password-protected notes (complete), encryption at rest/key management, RBAC, privacy/retention controls; E2E only if full key lifecycle designed; no false claims.
 5. **P6.5 Advanced customization (needs Q11)** — accent colors/multiple themes/custom fonts/font size/editor width/density, dashboard widgets, sidebar arrangement, custom keybindings, notification settings; desktop app deferred unless re-approved; web publishing/custom domains only if infra exists (custom domains blocked on DNS/TLS).
