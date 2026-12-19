@@ -4,6 +4,7 @@ import attachmentRepository from '../repositories/attachmentRepository.js';
 import attachmentService from './attachmentService.js';
 import noteRepository from '../repositories/noteRepository.js';
 import tagRepository from '../repositories/tagRepository.js';
+import taskRepository from '../repositories/taskRepository.js';
 import { enqueueForNote } from './aiSuggestions.js';
 import { emitToUser } from '../sockets/emitter.js';
 import { AppError } from '../utils/AppError.js';
@@ -195,6 +196,19 @@ export const noteService = {
       await noteRepository.findById(noteId, { includeDeleted: true }),
       userId,
     );
+
+    // Tasks always keep a note link; a note referenced by any task (active,
+    // archived or trashed) cannot be permanently deleted until those tasks are
+    // removed or relinked. The notes trash UI explains this before calling.
+    const linkedTasks = await taskRepository.countForNote(existing.id);
+    if (linkedTasks > 0) {
+      const noun = linkedTasks === 1 ? 'task is' : 'tasks are';
+      throw new AppError(
+        `${linkedTasks} ${noun} linked to this note. Remove or relink them before permanently deleting the note.`,
+        409,
+        'NOTE_HAS_TASKS',
+      );
+    }
 
     const attachmentFiles = await attachmentRepository.listFilesForNote(existing.id);
     await noteRepository.deleteForUser(existing.id, userId);

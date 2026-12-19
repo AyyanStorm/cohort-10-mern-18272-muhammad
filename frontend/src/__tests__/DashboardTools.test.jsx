@@ -40,6 +40,24 @@ jest.mock('../api/tags.js', () => ({
   renameTag: jest.fn(),
   deleteTag: jest.fn(),
 }));
+jest.mock('../api/tasks.js', () => ({
+  getTaskSummary: jest.fn().mockResolvedValue({
+    counts: {
+      active: 0,
+      pending: 0,
+      in_progress: 0,
+      completed: 0,
+      overdue: 0,
+      due_today: 0,
+      upcoming: 0,
+      today: 0,
+      archive: 0,
+      trash: 0,
+    },
+    completionRate: 0,
+    upcomingTasks: [],
+  }),
+}));
 
 const NOTE = { id: 1, title: 'Alpha', content: '<p>hello</p>', updated_at: '2026-01-01T00:00:00Z' };
 

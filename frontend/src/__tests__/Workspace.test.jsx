@@ -41,6 +41,24 @@ jest.mock('../api/tags.js', () => ({
   renameTag: jest.fn(),
   deleteTag: jest.fn(),
 }));
+jest.mock('../api/tasks.js', () => ({
+  getTaskSummary: jest.fn().mockResolvedValue({
+    counts: {
+      active: 0,
+      pending: 0,
+      in_progress: 0,
+      completed: 0,
+      overdue: 0,
+      due_today: 0,
+      upcoming: 0,
+      today: 0,
+      archive: 0,
+      trash: 0,
+    },
+    completionRate: 0,
+    upcomingTasks: [],
+  }),
+}));
 
 const COUNTS = { all: 2, recent: 2, pinned: 1, favorites: 1, archive: 1, trash: 1 };
 const NOTE = {

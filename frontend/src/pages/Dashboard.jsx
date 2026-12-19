@@ -10,6 +10,7 @@ import {
   updateNote,
 } from '../api/notes.js';
 import { listCategories } from '../api/categories.js';
+import { getTaskSummary } from '../api/tasks.js';
 import { listTags } from '../api/tags.js';
 import ConfirmDialog from '../components/ConfirmDialog.jsx';
 import EmptyState from '../components/EmptyState.jsx';
@@ -20,6 +21,7 @@ import NotePreview from '../components/NotePreview.jsx';
 import NotesToolbar from '../components/NotesToolbar.jsx';
 import ShortcutsDialog from '../components/ShortcutsDialog.jsx';
 import Sidebar from '../components/Sidebar.jsx';
+import TasksOverview from '../components/TasksOverview.jsx';
 import {
   ArchiveIcon,
   ClockIcon,
@@ -106,6 +108,9 @@ export default function Dashboard() {
   const [categories, setCategories] = useState([]);
   const [tags, setTags] = useState([]);
   const [counts, setCounts] = useState(EMPTY_COUNTS);
+  const [taskSummary, setTaskSummary] = useState(null);
+  const [taskSummaryLoading, setTaskSummaryLoading] = useState(true);
+  const [taskSummaryError, setTaskSummaryError] = useState('');
   const [pendingPermanent, setPendingPermanent] = useState(null);
   const [deletingPermanent, setDeletingPermanent] = useState(false);
   const [busyNoteIds, setBusyNoteIds] = useState(() => new Set());
@@ -168,10 +173,11 @@ export default function Dashboard() {
   );
 
   const refreshMeta = useCallback(async () => {
-    const [countResult, categoryResult, tagResult] = await Promise.allSettled([
+    const [countResult, categoryResult, tagResult, taskResult] = await Promise.allSettled([
       Promise.resolve().then(() => getNoteCounts()),
       Promise.resolve().then(() => listCategories()),
       Promise.resolve().then(() => listTags()),
+      Promise.resolve().then(() => getTaskSummary()),
     ]);
 
     if (countResult.status === 'fulfilled' && countResult.value) {
@@ -184,6 +190,13 @@ export default function Dashboard() {
     if (tagResult.status === 'fulfilled') {
       setTags(tagResult.value?.tags ?? []);
     }
+    if (taskResult.status === 'fulfilled' && taskResult.value) {
+      setTaskSummary(taskResult.value);
+      setTaskSummaryError('');
+    } else if (taskResult.status === 'rejected') {
+      setTaskSummaryError('Tasks are unavailable right now.');
+    }
+    setTaskSummaryLoading(false);
   }, []);
 
   useEffect(() => {
@@ -969,6 +982,13 @@ export default function Dashboard() {
         <p className="muted">Private to {user?.email}</p>
       </div>
 
+      <TasksOverview
+        summary={taskSummary}
+        loading={taskSummaryLoading}
+        error={taskSummaryError}
+        onRetry={refreshMeta}
+      />
+
       {menuOpen && (
         <div
           className="menu-backdrop"
@@ -999,6 +1019,8 @@ export default function Dashboard() {
             setManageKind('tag');
           }}
           onOpenShortcuts={() => setShortcutsOpen(true)}
+          onOpenTasks={() => navigate('/tasks')}
+          tasksCount={taskSummary?.counts?.active ?? 0}
         />
 
         <section className="list-panel" aria-label="Notes">
@@ -1064,6 +1086,7 @@ export default function Dashboard() {
                   onDelete={handleTrash}
                   onRestore={handleRestoreFromTrash}
                   onPermanentDelete={handleRequestPermanentDelete}
+                  onCreateTask={(selected) => navigate(`/tasks?new=1&noteId=${selected.id}`)}
                   searchTerm={debouncedSearch}
                   busy={busyNoteIds.has(note.id)}
                 />

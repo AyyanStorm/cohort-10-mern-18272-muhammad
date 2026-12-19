@@ -5,6 +5,7 @@ import authRoutes from './authRoutes.js';
 import categoryRoutes from './categoryRoutes.js';
 import noteRoutes from './noteRoutes.js';
 import tagRoutes from './tagRoutes.js';
+import taskRoutes from './taskRoutes.js';
 import userRoutes from './userRoutes.js';
 
 const router = Router();
@@ -15,5 +16,6 @@ router.use('/notes', noteRoutes);
 router.use('/attachments', attachmentRoutes);
 router.use('/tags', tagRoutes);
 router.use('/categories', categoryRoutes);
+router.use('/tasks', taskRoutes);
 
 export default router;

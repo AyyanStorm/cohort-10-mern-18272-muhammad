@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import Highlight from './Highlight.jsx';
 import {
   ArchiveIcon,
+  CheckSquareIcon,
   ClockIcon,
   EditIcon,
   FolderIcon,
@@ -29,6 +30,7 @@ export default function NoteCard({
   onDelete,
   onRestore,
   onPermanentDelete,
+  onCreateTask,
   searchTerm = '',
   busy = false,
 }) {
@@ -83,6 +85,14 @@ export default function NoteCard({
         label: 'Open / Edit',
         icon: EditIcon,
         run: (target) => onOpen(target.id),
+      });
+    }
+    if (onCreateTask) {
+      actions.push({
+        key: 'task',
+        label: 'Create task',
+        icon: CheckSquareIcon,
+        run: onCreateTask,
       });
     }
     if (onTogglePin) {
