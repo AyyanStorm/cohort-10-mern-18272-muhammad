@@ -152,7 +152,7 @@ Priority codes refer to the 6-phase roadmap. Statuses in parentheses refer to th
 
 ### 5.19 Advanced Database Features (Phase 6)
 
-- **FR-DB-01** Custom databases/properties (text, number, date, checkbox, select, multi-select, URL, email, status, relation, rollup, formula), filters/sort/group/templates, linked views, table/board/calendar/gallery, search, CSV import/export, database export; user/workspace scoped records.
+- **FR-DB-01** Decided (Q10): generic custom-database engine using `databases`, `database_properties` and `database_rows` with validated JSON property values and typed property definitions (text, number, date, checkbox, select, multi-select, URL, email, status, relation, rollup, formula); sandboxed formula evaluator with no arbitrary code execution; filters/sort/group/templates, linked views, table/board/calendar/gallery, search, CSV import/export and database export; user/workspace scoped records.
 
 ### 5.20 Differentiators
 
@@ -220,7 +220,7 @@ Each decision will be asked individually with a recommended default; this sectio
 7. **Sharing/public links (Q7) — DECIDED:** Full sharing scope in Phase 5 (user chose option 1): notes/folders/notebooks/workspaces, public + private links, password-protected/expiring hashed tokens, view/edit/admin roles, email invitations, revocation, activity audit and shared export; server-side ACL on every operation.
 8. **Calendar scope (Q8) — DECIDED:** Build the MemoSpace-native calendar first (Phase 1 foundation, Phase 2 enhancements) including events, views, recurrence, reminders, drag scheduling, note/task links and timezone/agenda support (user chose option 1). Google/Outlook Calendar OAuth sync is implemented behind an adapter but remains blocked until real credentials are configured and live-tested.
 9. **Email/notifications (Q9) — DECIDED:** Phase 1 ships in-app notifications + opt-in browser Web Notifications with preferences/quiet hours/history/snooze (user chose option 1). Email reminder jobs/templates are built behind the verified-sender-domain flag and activate automatically once verified; push (FCM/APNs) remains optional/blocked until credentials exist.
-10. **Advanced DB engine:** build a generic JSON-record/property engine vs dedicated tables per template; recommendation generic property definitions + JSON values with relational relations/rollups and formula sandboxing in Phase 6.
+10. **Advanced DB engine (Q10) — DECIDED:** Use a generic property engine (user chose option 1): `databases` + `database_properties` + `database_rows` with validated JSON values and typed definitions; relation/rollup support; sandboxed formula evaluator with no arbitrary code execution; table/board/calendar/gallery views, filters/sorts/groups, templates, CSV import/export. Dedicated tables per template are not used.
 11. **Desktop app:** defer Electron/Tauri packaging until web/PWA phases pass; recommendation defer (recorded).
 12. **Browser extension:** separate extension package inside repo (e.g. `extension/`) with Manifest V3 first; recommendation yes, design capture API in Phase 3.
 
@@ -237,6 +237,6 @@ Each decision will be asked individually with a recommended default; this sectio
 | Q7 | Full Phase 5 sharing: notes/folders/notebooks/workspaces, public+private links, password/expiry, view/edit/admin roles, invites, revocation, audit, export | DECIDED — user selected option 1 | 2026-12-19 |
 | Q8 | Built-in MemoSpace calendar first (Phase 1 foundation + Phase 2 enhancements); Google/Outlook OAuth sync blocked until credentials exist and live-tested | DECIDED — user selected option 1 | 2026-12-19 |
 | Q9 | In-app + browser notifications in Phase 1; email jobs/templates behind verified-domain flag activating automatically once verified; push optional/blocked until credentials | DECIDED — user selected option 1 | 2026-12-19 |
-| Q10 | Advanced DB engine | OPEN | — |
+| Q10 | Generic custom-database property engine (databases/database_properties/database_rows + validated JSON), relations/rollups, sandboxed formulas, multi-view + CSV | DECIDED — user selected option 1 | 2026-12-19 |
 | Q11 | Desktop app deferral | OPEN | — |
 | Q12 | Browser extension packaging | OPEN | — |
