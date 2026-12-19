@@ -1,5 +1,6 @@
 import {
   ArchiveIcon,
+  CheckSquareIcon,
   CloseIcon,
   ClockIcon,
   FileTextIcon,
@@ -31,6 +32,8 @@ export default function Sidebar({
   onManageCategories,
   onManageTags,
   onOpenShortcuts,
+  onOpenTasks,
+  tasksCount,
 }) {
   function choose(action) {
     action();
@@ -61,6 +64,19 @@ export default function Sidebar({
       <nav className="sidebar-nav" aria-label="Main">
         <p className="sidebar-nav__heading">Main</p>
         <ul className="sidebar-nav__list">
+          {onOpenTasks && (
+            <li>
+              <button
+                type="button"
+                className="nav-item"
+                onClick={() => choose(onOpenTasks)}
+              >
+                <CheckSquareIcon size={18} />
+                <span className="nav-item__label">Tasks</span>
+                <Count value={tasksCount} />
+              </button>
+            </li>
+          )}
           <li>
             <button
               type="button"

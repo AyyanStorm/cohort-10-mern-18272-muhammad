@@ -16,7 +16,7 @@ import ConfirmDialog from '../components/ConfirmDialog.jsx';
 import FullPageLoader from '../components/FullPageLoader.jsx';
 import RichTextEditor from '../components/RichTextEditor.jsx';
 import ShortcutsDialog from '../components/ShortcutsDialog.jsx';
-import { KeyboardIcon, PinIcon, StarIcon } from '../components/Icons.jsx';
+import { CheckSquareIcon, KeyboardIcon, PinIcon, StarIcon } from '../components/Icons.jsx';
 import { getErrorMessage } from '../utils/errors.js';
 import { formatDate, htmlToText } from '../utils/format.js';
 import { isTypingTarget } from '../utils/keyboard.js';
@@ -536,6 +536,17 @@ export default function NoteEditor() {
           </h1>
         </div>
         <div className="editor-header__actions">
+          {isEditing && (
+            <button
+              type="button"
+              className="ghost"
+              title="Create a task linked to this note"
+              onClick={() => navigate(`/tasks?new=1&noteId=${noteId}`)}
+            >
+              <CheckSquareIcon size={18} />
+              <span>Create task</span>
+            </button>
+          )}
           <button
             type="button"
             className="menu-button"

@@ -1,0 +1,186 @@
+import {
+  ArchiveIcon,
+  CheckCircleIcon,
+  CheckSquareIcon,
+  CircleIcon,
+  ClockIcon,
+  CloseIcon,
+  FileTextIcon,
+  KeyboardIcon,
+  TrashIcon,
+} from './Icons.jsx';
+
+function Count({ value }) {
+  return <span className="nav-item__count">{value ?? 0}</span>;
+}
+
+export default function TaskSidebar({
+  open,
+  onClose,
+  section,
+  statusFilter,
+  counts = {},
+  onSelectSection,
+  onSelectStatus,
+  onNavigateNotes,
+  onOpenShortcuts,
+}) {
+  function choose(action) {
+    action();
+    onClose();
+  }
+
+  const allActive = section === 'active' && !statusFilter;
+
+  return (
+    <aside
+      id="tasks-navigation"
+      className={`sidebar sidebar--nav${open ? ' sidebar--open' : ''}`}
+      aria-label="Tasks navigation"
+    >
+      <div className="sidebar__head">
+        <h2 className="sidebar__heading">Navigation</h2>
+        <button
+          type="button"
+          className="sidebar__close"
+          aria-label="Close navigation"
+          onClick={onClose}
+        >
+          <CloseIcon size={18} />
+        </button>
+      </div>
+
+      <nav className="sidebar-nav" aria-label="Workspace">
+        <p className="sidebar-nav__heading">Workspace</p>
+        <ul className="sidebar-nav__list">
+          <li>
+            <button
+              type="button"
+              className="nav-item"
+              onClick={() => choose(onNavigateNotes)}
+            >
+              <FileTextIcon size={18} />
+              <span className="nav-item__label">Notes</span>
+            </button>
+          </li>
+          <li>
+            <button
+              type="button"
+              className={`nav-item${allActive ? ' nav-item--active' : ''}`}
+              aria-current={allActive ? 'page' : undefined}
+              onClick={() => choose(() => onSelectSection('active'))}
+            >
+              <CheckSquareIcon size={18} />
+              <span className="nav-item__label">All Tasks</span>
+              <Count value={counts.active} />
+            </button>
+          </li>
+          <li>
+            <button
+              type="button"
+              className={`nav-item${section === 'today' ? ' nav-item--active' : ''}`}
+              aria-current={section === 'today' ? 'page' : undefined}
+              onClick={() => choose(() => onSelectSection('today'))}
+            >
+              <ClockIcon size={18} />
+              <span className="nav-item__label">Today</span>
+              <Count value={counts.today} />
+            </button>
+          </li>
+        </ul>
+      </nav>
+
+      <nav className="sidebar-nav" aria-label="Status">
+        <p className="sidebar-nav__heading">Status</p>
+        <ul className="sidebar-nav__list">
+          <li>
+            <button
+              type="button"
+              className={`nav-item${section === 'active' && statusFilter === 'pending' ? ' nav-item--active' : ''}`}
+              aria-current={
+                section === 'active' && statusFilter === 'pending' ? 'page' : undefined
+              }
+              onClick={() => choose(() => onSelectStatus('pending'))}
+            >
+              <CircleIcon size={18} />
+              <span className="nav-item__label">Pending</span>
+              <Count value={counts.pending} />
+            </button>
+          </li>
+          <li>
+            <button
+              type="button"
+              className={`nav-item${section === 'active' && statusFilter === 'in_progress' ? ' nav-item--active' : ''}`}
+              aria-current={
+                section === 'active' && statusFilter === 'in_progress' ? 'page' : undefined
+              }
+              onClick={() => choose(() => onSelectStatus('in_progress'))}
+            >
+              <ClockIcon size={18} />
+              <span className="nav-item__label">In Progress</span>
+              <Count value={counts.in_progress} />
+            </button>
+          </li>
+          <li>
+            <button
+              type="button"
+              className={`nav-item${section === 'active' && statusFilter === 'completed' ? ' nav-item--active' : ''}`}
+              aria-current={
+                section === 'active' && statusFilter === 'completed' ? 'page' : undefined
+              }
+              onClick={() => choose(() => onSelectStatus('completed'))}
+            >
+              <CheckCircleIcon size={18} />
+              <span className="nav-item__label">Completed</span>
+              <Count value={counts.completed} />
+            </button>
+          </li>
+        </ul>
+      </nav>
+
+      <nav className="sidebar-nav" aria-label="Storage">
+        <p className="sidebar-nav__heading">Storage</p>
+        <ul className="sidebar-nav__list">
+          <li>
+            <button
+              type="button"
+              className={`nav-item${section === 'archive' ? ' nav-item--active' : ''}`}
+              aria-current={section === 'archive' ? 'page' : undefined}
+              onClick={() => choose(() => onSelectSection('archive'))}
+            >
+              <ArchiveIcon size={18} />
+              <span className="nav-item__label">Archive</span>
+              <Count value={counts.archive} />
+            </button>
+          </li>
+          <li>
+            <button
+              type="button"
+              className={`nav-item${section === 'trash' ? ' nav-item--active' : ''}`}
+              aria-current={section === 'trash' ? 'page' : undefined}
+              onClick={() => choose(() => onSelectSection('trash'))}
+            >
+              <TrashIcon size={18} />
+              <span className="nav-item__label">Trash</span>
+              <Count value={counts.trash} />
+            </button>
+          </li>
+        </ul>
+      </nav>
+
+      <div className="sidebar__footer">
+        <button
+          type="button"
+          className="nav-item nav-item--footer"
+          onClick={() => {
+            onClose();
+            onOpenShortcuts();
+          }}
+        >
+          <KeyboardIcon size={18} />
+          <span className="nav-item__label">Keyboard shortcuts</span>
+        </button>
+      </div>
+    </aside>
+  );
+}

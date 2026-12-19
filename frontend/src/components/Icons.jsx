@@ -212,3 +212,37 @@ export const EditIcon = (props) => (
     <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4L16.5 3.5Z" />
   </Svg>
 );
+
+export const CheckSquareIcon = (props) => (
+  <Svg {...props}>
+    <rect x="4" y="4" width="16" height="16" rx="3" />
+    <path d="m8.5 12 2.5 2.5 4.5-5" />
+  </Svg>
+);
+
+export const CalendarIcon = (props) => (
+  <Svg {...props}>
+    <rect x="3" y="5" width="18" height="16" rx="2.5" />
+    <path d="M8 3v4M16 3v4M3 10h18" />
+  </Svg>
+);
+
+export const FlagIcon = (props) => (
+  <Svg {...props}>
+    <path d="M5 21V4" />
+    <path d="M5 4.5c4-2 6 2 10 0v9c-4 2-6-2-10 0" />
+  </Svg>
+);
+
+export const CircleIcon = (props) => (
+  <Svg {...props}>
+    <circle cx="12" cy="12" r="9" />
+  </Svg>
+);
+
+export const CheckCircleIcon = (props) => (
+  <Svg {...props}>
+    <circle cx="12" cy="12" r="9" />
+    <path d="m8 12 2.5 2.5L16 9" />
+  </Svg>
+);

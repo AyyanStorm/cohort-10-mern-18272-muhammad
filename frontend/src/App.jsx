@@ -12,6 +12,7 @@ import NoteEditor from './pages/NoteEditor.jsx';
 import Profile from './pages/Profile.jsx';
 import ResetPassword from './pages/ResetPassword.jsx';
 import Signup from './pages/Signup.jsx';
+import Tasks from './pages/Tasks.jsx';
 
 function Protected({ children }) {
   return <ProtectedRoute>{children}</ProtectedRoute>;
@@ -49,6 +50,14 @@ export default function App() {
                 element={
                   <Protected>
                     <NoteEditor />
+                  </Protected>
+                }
+              />
+              <Route
+                path="/tasks"
+                element={
+                  <Protected>
+                    <Tasks />
                   </Protected>
                 }
               />

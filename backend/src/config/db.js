@@ -12,6 +12,9 @@ export const db = knex({
     password: env.db.password,
     charset: 'utf8mb4',
     allowPublicKeyRetrieval: env.db.allowPublicKeyRetrieval,
+    // Task dates are calendar dates; keep them as YYYY-MM-DD strings instead
+    // of letting mysql2 turn them into local-midnight Date objects.
+    dateStrings: ['DATE'],
   },
   pool: {
     min: env.db.pool.min,

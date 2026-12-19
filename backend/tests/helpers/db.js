@@ -22,6 +22,8 @@ export async function truncateAll() {
   assertTestDatabase();
   const tables = [
     'jobs',
+    'task_checklist_items',
+    'tasks',
     'note_attachments',
     'note_tags',
     'notes',
