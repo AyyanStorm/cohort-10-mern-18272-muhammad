@@ -1,0 +1,242 @@
+# MemoSpace — Product Requirements Document (PRD)
+
+**Version:** 0.1 — draft baseline for `grill-me` interview
+**Date:** 2026-12-19 (UTC)
+**Baseline:** `develop` @ `2bccc51` (PR #70 merged; PR #69 open, not merged)
+**Companion documents:** `MEMOSPACE_FEATURE_GAP_ANALYSIS.md` (523-feature gap matrix), `MEMOSPACE_IMPLEMENTATION_ROADMAP.md`
+**Source inventory:** `MemoSpace_Feature_Inventory.txt` (SHA-256 `8001f2ba7dc0f73ffd3bf1e79d93329f60ae56ca83fa26b4beba72df9470237a`)
+
+> Status note: this PRD is deliberately marked draft until the `grill-me` interview closes the open decisions in §11. Requirements already fixed by the user's inventory, existing codebase contracts and prior approvals are recorded here; nothing in the gap matrix is claimed as implemented.
+
+## 1. Product vision
+
+MemoSpace is an all-in-one, private productivity workspace: advanced notes, tasks and projects, calendar/planning, knowledge management, document/audio capture, AI-assisted work, collaboration, automation and custom databases. It keeps the existing warm charcoal + orange MemoSpace identity and remains simple to use despite advanced depth. Valuable capabilities are available to free users wherever technically and financially sustainable; expensive external providers stay optional, cost-controlled and honest about configuration state.
+
+## 2. Goals and success outcomes
+
+- Close feasible gaps in the 523-item inventory without rebuilding any of the 62 existing complete features.
+- Make every new function durable, authorized, validated, responsive (1920/1440/1024/768/390 px), animated with purpose, and covered by tests.
+- Preserve existing notes/tasks data, API contracts, authentication and design system.
+- Replace placeholder impressions with real persisted data and explicit blocked/configuration states.
+- Deliver in reviewable, independently green PR slices, never merging without the user's explicit instruction.
+
+### Non-goals / guardrails for the first release slices
+
+- No destructive rewrite of the React/Express/MySQL architecture, no unrelated visual identity, no fake real-time collaboration via polling, no fake OAuth or fake AI providers.
+- No end-to-end encryption claim unless full client key lifecycle/storage/recovery is implemented.
+- No unlimited paid external services without quotas/provider abstraction; no paid account creation or secret leakage.
+- Desktop application shell (15.21) is deferred until web/PWA stability; external integrations remain blocked until credentials exist.
+
+## 3. Users and primary jobs
+
+1. **Individual knowledge worker/student:** capture notes, organize notebooks/tags, write long-form documents, extract tasks, plan days/weeks, study with AI/flashcards, search everything.
+2. **Project-oriented user:** manage tasks/projects/boards, deadlines/milestones, calendar views, recurring work and dependencies.
+3. **Second-brain user:** link notes, daily notes, backlinks, graph, templates, imports and related recommendations.
+4. **Collaborator/team member:** share notes/folders/workspaces, comment/mention, edit together in real time under ACLs, assign tasks.
+5. **Automation/power user:** API keys, webhooks, integrations, custom databases/views and productivity analytics.
+
+## 4. Product principles and UX requirements
+
+- **Identity:** preserve palette: `#111315`, `#171A1D`, `#1B1F22`, `#252A2E`, `#353C42`, text `#F3F0EA`/`#B8B1A8`/`#91999F`, orange `#E16A3A`/`#F07A4A`/`#38231B`, danger `#E17A78`, success `#75B798`, warning `#DDAE61`; Inter + Fraunces italic; shared tokens/spacing/iconography; extend existing `Modal` blur backdrop and shell widths. Introduce new colours only for accessible status distinctions or properly designed themes.
+- **Motion:** meaningful transitions ~150–300 ms for navigation/sidebar/drawer, staggered card entry (subtle), hover elevation, modal/dropdown/toast, tabs/segmented controls, filter/sort/search result transitions, editor toolbar/focus/save status/collapsible blocks, skeleton shimmer and progress; GPU-friendly transforms/opacity; no excessive bounce/parallax; respect `prefers-reduced-motion`. Reuse existing CSS animations; new animation dependency must be justified.
+- **Responsive:** all views tested at 1920, 1440, 1024, 768, 390 px; no document horizontal overflow; mobile drawers and touch targets ≥44 px.
+- **Accessibility:** semantic labels/roles, keyboard paths, visible focus, contrast ≥4.5:1 for text, reduced-motion, screen-reader announcements/audits.
+- **States:** every list/view has loading skeleton, empty, error/retry and success feedback; no placeholder buttons; unavailable external features show explicit configuration state.
+- **Editor:** extend TipTap rich-text foundation; preserve sanitized HTML; any Markdown support should round-trip safely with existing HTML.
+
+## 5. Functional requirements by domain
+
+Priority codes refer to the 6-phase roadmap. Statuses in parentheses refer to the gap analysis. Each requirement inherits the full item-level acceptance criteria from its `MEMOSPACE_FEATURE_GAP_ANALYSIS.md` row(s).
+
+### 5.1 Advanced Note Management (Phase 1; PDF/AI subfeatures later)
+
+- **FR-NOTE-01 Editor core:** preserve existing rich-text features (1.01–1.08, 1.10–1.14, 1.22 etc.) and complete missing editor capabilities: H1/H2/H3 toolbar completeness, strikethrough/highlight/font colors, tables, video/audio/file attachments, bookmarks/internal links, code blocks with syntax highlighting, equations, block handles/drag reorder, collapsible/callout/quote blocks, Markdown mode/shortcuts, templates, distraction-free mode, reading time, crash-recovery of unsaved content, version history/restore, note lock, duplicate, print and export to PDF/Markdown/HTML/TXT/DOCX.
+- **FR-NOTE-02 Autosave/history:** existing 2s debounced autosave stays; add persisted drafts/recovery and immutable version snapshots; restore creates a new revision; never lose user content.
+- **FR-NOTE-03 Attachments:** general file uploads beyond images with MIME/magic/size validation; attach PDF/DOCX/XLSX/audio/video; previews/downloads; image insertion remains inline in editor.
+- **FR-NOTE-04 Export/print:** JSON export/import remains backward compatible; add note-level standard formats and print; full workspace export belongs to Phase 1 backup slice.
+
+### 5.2 Organization and Workspace (Phase 1 core; advanced customization Phase 6)
+
+- **FR-ORG-01** Preserve flat categories/folders, unlimited tags, multi-tag notes, archive/trash/restore, grid/list, recently updated.
+- **FR-ORG-02** Add notebooks/subfolders (nested trees, max depth/cycle checks), notebook covers/icons, tag/note colors, pinned/favorite folders, recently viewed/edited, bulk note selection/management/move, sort by size/custom sort, breadcrumbs, quick-access shortcuts.
+- **FR-ORG-03** Add multiple workspaces (personal/professional) with a default personal workspace backfilled for existing rows; all domain data scoped by workspace membership. UI sidebar arrangement/widgets/custom dashboard are Phase 6.
+- **FR-ORG-04** Unlimited counts: no artificial caps for notes/tasks/tags/folders/boards; cost-sensitive storage/AI governed by transparent quotas/abuse limits.
+
+### 5.3 Advanced Search (Phase 1; OCR Phase 3; semantic Phase 4)
+
+- **FR-SRCH-01** Preserve global title/content/tag/folder search, partial ngram matching, filters and sort.
+- **FR-SRCH-02** Add updated-date filter, advanced filter composition, search operators/syntax, history, saved searches, suggestions/typeahead, match highlighting, fuzzy typo tolerance, note-type filter.
+- **FR-SRCH-03** Add attachment/document text search and OCR search after Phase 3 upload/extraction; semantic/hybrid search in Phase 4 via embeddings with citations and ownership filters.
+- **FR-SRCH-04** Universal search unifies notes, tasks, attachments/documents, clips with per-type result groups and scope filters; no cross-user leakage.
+
+### 5.4 Task and To-Do Management (Phase 1 core; advanced Phase 2)
+
+- **FR-TASK-01** Preserve existing task statuses (pending/in_progress/completed), dates, descriptions, checklists, Kanban/List, DnD, search/filter/sort, Today/upcoming/overdue, archive/trash/duplicate, bulk actions and required note link behavior.
+- **FR-TASK-02** Make tasks standalone-capable: new tasks may omit a note; existing task↔note links remain; creating from a note/editor still links; permanent note deletion blocked while linked tasks exist. [Decision pending Q1]
+- **FR-TASK-03** Add Urgent priority, selected-text→task, checklist-item→task, task-only categories/tags/labels, nested subtasks, progress/completion %, comments, attachments, activity history, task→note conversion, this-week filter, calendar view, recurring tasks, dependencies, reminders and automatic overdue detection.
+- **FR-TASK-04** Reminder rules: reminder date/time + timezone, repeat rule, channels (in-app/browser/email/push as configured), snooze/history/preferences; no notification without explicit user preference.
+
+### 5.5 Kanban and Project Management (Phase 2)
+
+- **FR-PROJ-01** Unlimited projects; multiple boards; custom columns/statuses (default To Do/In Progress/Review/Completed plus existing task-status compatibility); drag-and-drop cards; card colors/labels/descriptions/checklists/subtasks/due dates/priority/comments/attachments.
+- **FR-PROJ-02** Project deadlines/milestones/progress/dependencies/templates/board templates/duplicate/archive/activity/overview; search/filter across projects.
+- **FR-PROJ-03** Views: List, Calendar, Timeline, Table, Gantt, plus project overview dashboard; reuse Tasks engine where domain semantics match; every view persists state.
+
+### 5.6 Calendar and Scheduling (Phase 1 foundation, Phase 2 enhancements)
+
+- **FR-CAL-01** Built-in calendar entity with day/week/month/year views, create/edit/delete events, all-day events, timezone support, recurring events, reminders, drag-and-drop rescheduling, daily agenda, task/note links and upcoming-events widget.
+- **FR-CAL-02** Google Calendar and Outlook Calendar integration only after OAuth credentials exist; server-side encrypted tokens; clear blocked state until configured.
+
+### 5.7 Reminders and Notifications (Phase 1; email blocked)
+
+- **FR-NOTIF-01** Reminder scheduler/worker; date/time/recurring reminders; in-app notification center with read/unread, history and snooze; notification preferences (channels, quiet hours, summaries).
+- **FR-NOTIF-02** Browser notifications via Web Notifications/service worker opt-in; push where supported; email notifications once a verified sender domain exists (currently blocked).
+- **FR-NOTIF-03** Daily/weekly summaries respect preferences, timezone and user ownership; no leaking private note content in notification bodies.
+
+### 5.8 AI-Powered Features (Phase 4)
+
+- **FR-AI-01** Keep provider-agnostic `llmClient` abstraction; add writing assistant/editor commands, prompt-to-note, summarize/rewrite/grammar/tone/translate/expand/shorten, title/tag suggestions (existing suggestion behavior preserved), task extraction/meeting summaries, organized-document generation, Q&A over notes, semantic search, related/duplicate detection, flashcards/quizzes/study guides/mind maps, transcription/PDF/document chat, daily planning/prioritization/project summaries/organization/custom prompts.
+- **FR-AI-02** AI is explicitly opt-in; per-note/user authorization checked before retrieval; prompts/citations/sources shown; no automatic write to user title/tags/folder; cost ledger, quotas, caching; keys/secrets remain server-side; provider failures degrade clearly.
+- **FR-AI-03** Audio/transcription features comply with recording consent; transcripts are searchable and user-scoped.
+
+### 5.9 Collaboration and Sharing (Phase 5)
+
+- **FR-SHARE-01** Share notes/folders/notebooks/workspaces via private/public links or explicit user grants; roles view/edit/admin; password-protected links (hashed), expiration, revocation, export.
+- **FR-SHARE-02** Real-time collaborative editing with true CRDT/OT session engine, live cursors/presence, comments/replies/@mentions, assignment, activity history, collaborative version restore, email invitations; no polling claims.
+- **FR-SHARE-03** Server-side ACL on every resource; share links use hashed tokens, rate limits, audit logs, and secure password verification.
+
+### 5.10 Knowledge Management and Second Brain (Phase 2)
+
+- **FR-KB-01** Internal links/backlinks/bidirectional references/note IDs, automatic link detection, related notes/recommendations, embedded note references.
+- **FR-KB-02** Daily/weekly/monthly notes, wiki-style pages, knowledge categories, custom properties, database-style collections, library view, Zettelkasten workflows/types (literature/fleeting/atomic).
+- **FR-KB-03** Interactive knowledge graph with filters; visual canvas/infinite brainstorming/mind maps; link notes to projects/tasks.
+
+### 5.11 Audio, Voice and Recording (Phase 3; AI summaries Phase 4)
+
+- **FR-AUDIO-01** In-note recording, audio uploads/playback with speed, attachments; transcript storage, timestamps, speakers, highlights, searchable transcripts, multi-language support, voice-to-text, recording-to-note; AI summaries/action items in Phase 4.
+
+### 5.12 Document Scanning and File Management (Phase 3)
+
+- **FR-FILE-01** Generic file uploads/previews/downloads/bulk download; PDF upload/viewer; annotations/highlights/comments/drawing; merge/split/rotate/rearrange; text extraction and OCR for PDFs/images; image annotations/crop; file versioning, file search, document categorization, drag-drop uploads.
+
+### 5.13 Web Clipping and Content Capture (Phase 3)
+
+- **FR-CLIP-01** Separate integrated browser extension: capture full page/simplified article/selection/screenshot/images/URLs/YouTube links; auto title/description; bookmarks; organize/highlight/annotate/search clips; send content to MemoSpace with scoped revocable tokens.
+
+### 5.14 Productivity and Personal Planning (Phase 2)
+
+- **FR-PLAN-01** Personal dashboard/widgets; daily/weekly/monthly planners; morning/evening checklists; goals/progress; habits/streaks; journals (daily/mood/gratitude); expense notes; reading/watch/shopping/travel/meeting/study/exam lists/planners; Pomodoro/focus/time tracking; productivity stats/score/weekly report/completed stats/heatmap/streaks; private by default.
+
+### 5.15 Customization and UX (Phase 1 core; advanced Phase 6)
+
+- **FR-UX-01** Keep light/dark/system themes, keyboard shortcuts, quick note creation, responsive mobile/tablet, smooth animations; add command palette, global quick-add, full-screen/distraction-free editor, accessibility/screen-reader support.
+- **FR-UX-02** Phase 6: custom accent colors/themes/fonts/font size/editor width/density, dashboard widgets, sidebar arrangement, custom keybindings, notification settings; desktop packaging deferred.
+
+### 5.16 Synchronization, Backup and Offline Access (Phase 1 export; Phase 3 imports; Phase 6 offline)
+
+- **FR-SYNC-01** Preserve server persistence and Socket.IO cross-device sync; add offline note access/editing, auto-resync, explicit conflict resolution (no silent overwrite), PWA/service worker where appropriate.
+- **FR-SYNC-02** Preserve manual/scheduled local MySQL backups + restore docs; add in-app manual backup/restore and cloud backups only with configured storage credentials; export/import entire workspace; import Notion/Evernote/Markdown/HTML/TXT/DOCX/PDF/Obsidian/OneNote.
+- **FR-SYNC-03** Importers must preview/deduplicate/validate and preserve existing rows; failures reported per item.
+
+### 5.17 Security and Privacy (Phase 1/6; social auth blocked)
+
+- **FR-SEC-01** Preserve email/password auth, password reset, secure uploads, ownership scoping and rate limits; social auth/email verification remain on PR #69 until merged and configured with real credentials.
+- **FR-SEC-02** Add 2FA, session/device management, logout all devices, login history, account deletion, privacy/retention controls, RBAC, private/password-protected notes, encrypted-at-rest storage where designed; end-to-end encryption only with full key lifecycle, never claimed until implemented.
+- **FR-SEC-03** No secret in commits/PRs/logs/frontend; server-side validation/authorization on every new endpoint; audit security-sensitive actions.
+
+### 5.18 Integrations and Automation (Phase 5; blocked providers)
+
+- **FR-INT-01** OAuth connection framework with encrypted tokens/adapter pattern; provider integrations for Google Drive/Calendar/Gmail, Outlook/OneDrive, Dropbox, Slack, Discord, Teams, Zoom, GitHub, Zapier, Make.com, n8n as credentials become available.
+- **FR-INT-02** Webhooks with signing/retries/delivery logs; scoped hashed API keys/public API; trigger/scheduled/if-then automation builder; email-to-note; share-to-MemoSpace.
+- **FR-INT-03** No integration is advertised as working until credentials are configured and live-tested; use mock-provider tests for CI only.
+
+### 5.19 Advanced Database Features (Phase 6)
+
+- **FR-DB-01** Custom databases/properties (text, number, date, checkbox, select, multi-select, URL, email, status, relation, rollup, formula), filters/sort/group/templates, linked views, table/board/calendar/gallery, search, CSV import/export, database export; user/workspace scoped records.
+
+### 5.20 Differentiators
+
+- **FR-DIFF-01** Universal Inbox, Smart Daily Dashboard, AI Second Brain, Automatic Task Extraction, Connected Notes/Tasks/Projects/Calendar, Smart Knowledge Graph, Meeting Intelligence, Universal Search, Visual Workspace, One-Click Import — delivered as integrations over the domain features above, not duplicate subsystems.
+
+## 6. Business rules and data relationships
+
+- **Ownership:** every note/task/folder/tag/attachment/event/reminder/project/board/database belongs to a user and (where enabled) a workspace; service-layer authorization is mandatory even when UI hides controls.
+- **Task↔Note:** current `tasks.note_id` is required with RESTRICT; PRD proposes standalone tasks with optional note link, preserving existing note-deletion guard while linked tasks exist. Multiple tasks per note remain allowed; notes survive task deletion. [Q1]
+- **Priority:** existing none/low/medium/high plus new urgent; default none; sorting/filtering/badges consistent across Kanban/list/calendar.
+- **Status:** existing three task statuses remain for backward compatibility; project boards may define custom columns/statuses mapped to task status semantics or a separate board status field.
+- **Folders/tags:** flat folders/categories and flat tags remain; nesting adds `parent_id` with cycle/depth limits; deleting a folder/tag never deletes notes; tag/folder changes are user-scoped.
+- **Deletion:** notes/tasks are soft-deleted to Trash first; permanent delete requires confirmation and cascade rules for comments/attachments/versions; linked task blocks permanent note deletion.
+- **Sharing:** owner can grant/revoke; public links are unguessable, hashed, expiring and optional password-protected; shared reads/writes resolve permission server-side; deletion/revocation takes effect immediately.
+- **AI privacy:** AI requests require user opt-in and only retrieve notes the user owns/can access; no private content sent to third parties without consent; AI never silently rewrites user content.
+- **Calendar/time:** store UTC instants + IANA timezone for events/reminders; task dates remain `YYYY-MM-DD` calendar dates; recurrence expansion respects DST and limits.
+- **Offline conflicts:** server keeps revisions/change log; conflicts create a recoverable copy or show a merge/choose-copy UI; never silently overwrite.
+- **Notifications:** preferences, quiet hours, timezone, read state; no duplicate or burst sends; email requires verified sender.
+- **Imports/exports:** import validation, limits, dedupe summary; export includes a manifest/version; preserve existing data on failure.
+
+## 7. Permissions and security model
+
+- Roles: existing single owner; workspace roles `owner`/`admin`/`editor`/`viewer`; share link roles `view`/`edit`; admin-only operations (members, billing-like quotas, workspace deletion) require owner/admin.
+- Auth: cookie JWT remains primary; new API keys are scoped/hashed with prefix lookup; secrets only server-side env; OAuth tokens encrypted at rest; 2FA secrets encrypted; rate limit auth, writes, share/public endpoints, AI and webhooks.
+- Validation: Joi schemas server-side for all writes/queries; parameterized DB queries; sanitize HTML/Markdown; file type validation by magic bytes + allowlist + size; SSRF-safe fetch for clipping/integrations; path traversal protection.
+- Privacy: user-scoped defaults; opt-in AI/sharing; account deletion cascade/anonymization; retention configurable; logs redact tokens/keys/content where sensitive.
+
+## 8. Non-functional requirements
+
+- **Performance:** paginate lists; batch hydration; avoid N+1; indexes for new foreign keys/filters/orders; debounce search/autosave; lazy-load heavy routes (calendar/graph/PDF/editor extensions); GPU-friendly animation; targets: existing fast notes/tasks flows stay responsive with large collections.
+- **Reliability:** durable DB persistence, idempotent workers, retry/backoff, failure states, no lost data on autosave/import/sync.
+- **Cost control:** free-friendly; local/free tools (Tesseract, local embeddings/Whisper where feasible); AI quotas/cost ledger; object storage optional; no unexpected paid API calls.
+- **Compatibility:** modern desktop/mobile browsers; PWA/offline deferrable to Phase 6; responsive at mandated breakpoints; no breaking API changes for existing endpoints.
+- **Maintainability:** typed/shape-validated modules, no giant components, shared hooks/utilities, tests alongside each slice.
+- **Observability:** Pino event logs without secrets; audit/activity records; job/delivery health visibility.
+
+## 9. Data and API architecture direction (to confirm during interview)
+
+- Extend existing Express layers and Knex migrations; keep route prefixes backward compatible. New domains get own tables/services/routes.
+- Migration sequence must reconcile open PR #69 (migration 12) before adding migration 14+; local dev DB currently has PR #69 columns/tables while code does not.
+- Reuse `jobs` table/worker for AI/recurrence/reminders/imports/OCR initially; add dedicated queues if throughput demands.
+- Attachments: move from image-only `note_attachments` to generalized file model while preserving existing image URLs/rows; choose local disk vs S3-compatible storage in interview.
+- Workspaces: backfill existing data into a personal workspace; maintain `user_id` ownership paths until all queries migrate safely.
+- Collaboration: choose a real CRDT/OT engine (e.g. Yjs) and server persistence; do not claim real-time editing with ordinary polling.
+- AI: provider-agnostic adapter with chat + embeddings + transcription capabilities; embeddings store choice depends on MySQL/pgvector/external vector store decision.
+- Offline: PWA/service worker + local queue + sync/conflict protocol; defer complex CRDT offline until collaboration phase.
+
+## 10. Delivery and acceptance
+
+- Follow `MEMOSPACE_IMPLEMENTATION_ROADMAP.md`: one branch and one reviewable PR per slice, based on `origin/develop` (or explicitly stacked if approved), never merged by the agent.
+- Every PR: backend lint/tests, frontend lint/tests/build, migration against test DB, live stack rebuild + Playwright flow at 390/1440px (plus 768/1024/1920 for layout changes), screenshot/vision check for UI, DB cleanup of throwaway users, evidence in PR body.
+- Definition of Done for a feature: documented requirements; UI/persistence/API/auth verified; loading/empty/error states; mobile layout; acceptance tests pass; no critical regression.
+- Existing 62 implemented features are regression-protected; no test disabled to make a build pass.
+
+## 11. Open decisions for the `grill-me` interview (one at a time)
+
+Each decision will be asked individually with a recommended default; this section shrinks to a decision log as answers arrive.
+
+1. **Task↔note model (Q1):** allow standalone tasks (nullable `note_id`) while preserving existing auto-note/create-from-note flows, or keep note-required tasks and emulate standalone via hidden notes? Recommendation: standalone tasks with optional note link; existing note-deletion RESTRICT guard remains for linked tasks.
+2. **Multiple workspaces:** backfill all existing data into one default personal workspace and make workspace scoping additive, or defer multiple workspaces to Phase 6? Recommendation: define schema/ownership in Phase 2 foundation, ship UI with personal/professional switcher in Phase 2.
+3. **Storage for new attachments/audio/PDF/backups:** local Docker volume first with storage interface, or S3-compatible object storage from start (requires credentials)? Recommendation: local volume behind adapter in Phase 1/3; optional S3 adapter when credentials exist.
+4. **Collaboration engine:** adopt Yjs (CRDT) + websocket provider vs custom OT; recommendation Yjs/CRDT with ownership ACL and server persistence; only in Phase 5.
+5. **AI provider strategy:** extend current OpenAI-compatible provider to chat/embeddings/transcription via adapter, plus local fallbacks where free (Tesseract/Whisper/embeddings)? Recommendation: adapter + current provider for chat, local/free OCR; document keys/model requirements; strict opt-in/cost cap.
+6. **Offline/conflict scope:** full offline-first PWA in Phase 6 (notes/tasks read/write queue + conflict copy) vs only note drafts offline earlier? Recommendation: crash-recovery drafts in Phase 1; full PWA/offline sync/conflict resolution in Phase 6.
+7. **Sharing/public links:** include password-protected/expiring public links plus workspace roles in Phase 5; recommendation yes, hashed tokens/expiry/RBAC from day one.
+8. **Calendar scope:** built-in calendar + task/note links in Phase 1/2; Google/Outlook sync only when credentials exist; recommendation built-in first; external blocked.
+9. **Email/notifications:** email reminders depend on verified domain; in-app/browser reminders first; recommendation in-app+browser in Phase 1, email enabled once domain verified.
+10. **Advanced DB engine:** build a generic JSON-record/property engine vs dedicated tables per template; recommendation generic property definitions + JSON values with relational relations/rollups and formula sandboxing in Phase 6.
+11. **Desktop app:** defer Electron/Tauri packaging until web/PWA phases pass; recommendation defer (recorded).
+12. **Browser extension:** separate extension package inside repo (e.g. `extension/`) with Manifest V3 first; recommendation yes, design capture API in Phase 3.
+
+## 12. Decision log
+
+| ID | Decision | Status | Date |
+|---|---|---|---|
+| Q1 | Standalone tasks vs required linked note | OPEN — first interview question | — |
+| Q2 | Workspace backfill/timing | OPEN | — |
+| Q3 | Attachment storage adapter default | OPEN | — |
+| Q4 | Collaboration engine | OPEN | — |
+| Q5 | AI provider strategy | OPEN | — |
+| Q6 | Offline/conflict scope | OPEN | — |
+| Q7 | Sharing/public link scope | OPEN | — |
+| Q8 | Calendar scope / external sync | OPEN | — |
+| Q9 | Email notification unblock path | OPEN | — |
+| Q10 | Advanced DB engine | OPEN | — |
+| Q11 | Desktop app deferral | OPEN | — |
+| Q12 | Browser extension packaging | OPEN | — |
