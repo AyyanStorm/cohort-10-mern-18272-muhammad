@@ -40,7 +40,7 @@ describe('admin user management API', function () {
   });
 
   it('lists, searches, filters, sorts and paginates users with role-aware detail metadata', async function () {
-    const note = await request(app).post('/api/notes').set(authHeader(target.token)).send({ title: 'Target secret note', content: '<p>TOP SECRET BODY</p>' }).expect(201);
+    await request(app).post('/api/notes').set(authHeader(target.token)).send({ title: 'Target secret note', content: '<p>TOP SECRET BODY</p>' }).expect(201);
     const list = await request(app).get('/api/admin/users?search=super&role=super_admin&sort=email&order=asc&limit=1').set(authHeader(admin.token));
     expect(list.status).to.equal(200);
     expect(list.body.data.users).to.have.length(1);
