@@ -72,6 +72,42 @@ function toProject(row) {
   };
 }
 
+
+const VIEW_FIELDS = [
+  'project_views.id',
+  'project_views.project_id',
+  'project_views.name',
+  'project_views.type',
+  'project_views.config',
+  'project_views.is_default',
+  'project_views.position',
+  'project_views.created_at',
+  'project_views.updated_at',
+];
+
+function toView(row) {
+  if (!row) return null;
+  let config = {};
+  if (row.config) {
+    try {
+      config = typeof row.config === 'string' ? JSON.parse(row.config) : row.config;
+    } catch {
+      config = {};
+    }
+  }
+  return {
+    id: row.id,
+    projectId: row.project_id,
+    name: row.name,
+    type: row.type,
+    config: config && typeof config === 'object' ? config : {},
+    isDefault: Boolean(row.is_default),
+    position: Number(row.position ?? 0),
+    createdAt: toIso(row.created_at),
+    updatedAt: toIso(row.updated_at),
+  };
+}
+
 function withCounts(query) {
   return query.select(
     db.raw('(SELECT COUNT(*) FROM tasks WHERE tasks.project_id = projects.id AND tasks.deleted_at IS NULL AND tasks.archived_at IS NULL) AS task_count'),
@@ -190,6 +226,104 @@ export const projectRepository = {
     const query = db('project_columns').where({ id: columnId, project_id: projectId, user_id: userId });
     scopeWorkspace(query, 'project_columns');
     return query.del();
+  },
+
+
+  async getOverview(projectId, userId) {
+    const base = () => db('tasks')
+      .where({ 'tasks.project_id': projectId, 'tasks.user_id': userId })
+      .whereNull('tasks.deleted_at')
+      .whereNull('tasks.archived_at');
+    const row = await base().select(
+      db.raw('COUNT(*) AS total'),
+      db.raw("SUM(status = 'completed') AS completed"),
+      db.raw("SUM(status = 'in_progress') AS in_progress"),
+      db.raw("SUM(status = 'pending') AS pending"),
+      db.raw("SUM(due_date IS NOT NULL AND due_date < CURDATE() AND status <> 'completed') AS overdue"),
+      db.raw("SUM(due_date IS NOT NULL AND due_date BETWEEN CURDATE() AND DATE_ADD(CURDATE(), INTERVAL 7 DAY) AND status <> 'completed') AS due_soon"),
+      db.raw("SUM(priority = 'high' AND status <> 'completed') AS high_priority_count"),
+    ).first();
+    const byColumnRows = await base()
+      .join('project_columns', 'tasks.board_column_id', 'project_columns.id')
+      .groupBy('project_columns.id', 'project_columns.name', 'project_columns.position')
+      .orderBy('project_columns.position', 'asc')
+      .select('project_columns.id AS column_id', 'project_columns.name', db.raw('COUNT(*) AS count'));
+    return {
+      total: Number(row?.total ?? 0),
+      completed: Number(row?.completed ?? 0),
+      inProgress: Number(row?.in_progress ?? 0),
+      pending: Number(row?.pending ?? 0),
+      overdue: Number(row?.overdue ?? 0),
+      dueSoon: Number(row?.due_soon ?? 0),
+      highPriority: Number(row?.high_priority_count ?? 0),
+      byColumn: byColumnRows.map((item) => ({ columnId: item.column_id, name: item.name, count: Number(item.count ?? 0) })),
+    };
+  },
+
+  async listViews(projectId, userId) {
+    const query = db('project_views')
+      .select(VIEW_FIELDS)
+      .where({ project_id: projectId, user_id: userId });
+    scopeWorkspace(query, 'project_views');
+    const rows = await query.orderBy('position', 'asc').orderBy('id', 'asc');
+    return rows.map(toView);
+  },
+
+  async findViewById(viewId, userId, projectId) {
+    const query = db('project_views')
+      .select(VIEW_FIELDS)
+      .where({ id: viewId, user_id: userId, project_id: projectId });
+    scopeWorkspace(query, 'project_views');
+    return toView(await query.first());
+  },
+
+  async createView({ projectId, userId, name, type, config = {}, isDefault = false, position }) {
+    let nextPosition = position;
+    if (nextPosition == null) {
+      const maxQuery = db('project_views').where({ project_id: projectId, user_id: userId }).max({ max_position: 'position' });
+      scopeWorkspace(maxQuery, 'project_views');
+      const maxRow = await maxQuery.first();
+      nextPosition = Number(maxRow?.max_position ?? -1) + 1;
+    }
+    const [id] = await db('project_views').insert({
+      project_id: projectId,
+      user_id: userId,
+      workspace_id: currentWorkspaceId(),
+      name,
+      type,
+      config: JSON.stringify(config ?? {}),
+      is_default: isDefault ? 1 : 0,
+      position: nextPosition,
+    });
+    return this.findViewById(id, userId, projectId);
+  },
+
+  async updateView(viewId, userId, projectId, patch) {
+    const data = {};
+    if (patch.name !== undefined) data.name = patch.name;
+    if (patch.type !== undefined) data.type = patch.type;
+    if (patch.config !== undefined) data.config = JSON.stringify(patch.config ?? {});
+    if (patch.isDefault !== undefined) data.is_default = patch.isDefault ? 1 : 0;
+    if (patch.position !== undefined) data.position = patch.position;
+    if (Object.keys(data).length === 0) return this.findViewById(viewId, userId, projectId);
+    data.updated_at = db.fn.now();
+    const query = db('project_views').where({ id: viewId, user_id: userId, project_id: projectId });
+    scopeWorkspace(query, 'project_views');
+    const affected = await query.update(data);
+    if (!affected) return null;
+    return this.findViewById(viewId, userId, projectId);
+  },
+
+  async removeView(viewId, userId, projectId) {
+    const query = db('project_views').where({ id: viewId, user_id: userId, project_id: projectId });
+    scopeWorkspace(query, 'project_views');
+    return query.del();
+  },
+
+  async clearDefaultViews(projectId, userId) {
+    const query = db('project_views').where({ project_id: projectId, user_id: userId, is_default: 1 });
+    scopeWorkspace(query, 'project_views');
+    return query.update({ is_default: 0, updated_at: db.fn.now() });
   },
 
   async recordActivity(projectId, userId, action, detail = null) {

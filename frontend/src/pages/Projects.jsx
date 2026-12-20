@@ -9,6 +9,7 @@ import {
   createProjectColumn,
   deleteProject,
   deleteProjectColumn,
+  deleteProjectView,
   duplicateProject,
   getProject,
   listProjectTasks,
@@ -35,6 +36,7 @@ import {
 } from '../components/Icons.jsx';
 import { getErrorMessage } from '../utils/errors.js';
 import { NOTEBOOK_COVERS, notebookCoverStyle } from '../utils/customization.js';
+import { ViewEditor, ProjectViews } from '../components/ProjectViews.jsx';
 
 const STATUS_LABELS = { active: 'Active', paused: 'Paused', completed: 'Completed', archived: 'Archived' };
 
@@ -129,6 +131,8 @@ export default function Projects() {
   const [dialog, setDialog] = useState(null);
   const [pendingDelete, setPendingDelete] = useState(null);
   const [newColumnName, setNewColumnName] = useState('');
+  const [activeViewId, setActiveViewId] = useState('board');
+  const [viewDialogOpen, setViewDialogOpen] = useState(false);
   const [taskDrafts, setTaskDrafts] = useState({});
   const [dragTaskId, setDragTaskId] = useState(null);
   const [dropColumnId, setDropColumnId] = useState(null);
@@ -185,6 +189,23 @@ export default function Projects() {
       active = false;
     };
   }, [selectedId, loadDetail]);
+
+  useEffect(() => {
+    let active = true;
+    async function sync() {
+      await Promise.resolve();
+      if (!active) return;
+      const views = detail?.views ?? [];
+      const preferred = views.find((view) => view.isDefault);
+      setActiveViewId((current) => {
+        if (current === 'board') return current;
+        if (views.some((view) => view.id === current)) return current;
+        return preferred?.id ?? 'board';
+      });
+    }
+    sync();
+    return () => { active = false; };
+  }, [detail]);
 
   const columns = useMemo(() => detail?.columns ?? [], [detail]);
   const project = detail?.project ?? null;
@@ -361,6 +382,13 @@ export default function Projects() {
                   <p className="muted">{project.description || 'No description yet.'}</p>
                   <div className="project-overview__meta">
                     <span>{STATUS_LABELS[project.status] ?? project.status}</span>
+                    {detail?.overview && (
+                      <>
+                        <span>{detail.overview.overdue} overdue</span>
+                        <span>{detail.overview.dueSoon} due soon</span>
+                        <span>{detail.overview.highPriority} high priority</span>
+                      </>
+                    )}
                     <span>Deadline: {formatDeadline(project.deadline)}</span>
                     {project.archived && <span className="badge">Archived</span>}
                   </div>
@@ -380,6 +408,17 @@ export default function Projects() {
                 <div className="project-progress__track"><span style={{ width: `${project.progress}%` }} /></div>
                 <span>{project.completedCount}/{project.taskCount} tasks complete · {project.progress}%</span>
               </div>
+              <div className="project-view-bar" role="tablist" aria-label="Project views">
+                <button type="button" role="tab" aria-selected={activeViewId === 'board'} className={`project-view-tab${activeViewId === 'board' ? ' project-view-tab--active' : ''}`} onClick={() => setActiveViewId('board')}>Board</button>
+                {(detail?.views ?? []).map((view) => (
+                  <button key={view.id} type="button" role="tab" aria-selected={activeViewId === view.id} className={`project-view-tab${activeViewId === view.id ? ' project-view-tab--active' : ''}`} onClick={() => setActiveViewId(view.id)}>
+                    {view.name}
+                    {view.isDefault && <span className="project-view-tab__star" aria-label="Default view">★</span>}
+                  </button>
+                ))}
+                <button type="button" className="icon-text-btn project-view-bar__new" onClick={() => setViewDialogOpen(true)}><PlusIcon size={14} /> Add view</button>
+              </div>
+              {activeViewId === 'board' ? (
               <div className="project-board" aria-label={`${project.name} board`}>
                 {columns.map((column) => (
                   <section
@@ -446,6 +485,30 @@ export default function Projects() {
                   </div>
                 </form>
               </div>
+              ) : (
+                <ProjectViews
+                  projectId={project.id}
+                  views={detail?.views ?? []}
+                  activeViewId={activeViewId}
+                  tasks={tasks}
+                  columns={columns}
+                  onViewUpdated={() => Promise.all([loadDetail(project.id), loadProjects(archivedView)])}
+                  onDeleteView={async (viewId) => {
+                    if (busy) return;
+                    setBusy(true);
+                    try {
+                      await deleteProjectView(project.id, viewId);
+                      toast.success('View deleted');
+                      setActiveViewId('board');
+                      await Promise.all([loadDetail(project.id), loadProjects(archivedView)]);
+                    } catch (err) {
+                      toast.error(getErrorMessage(err, 'Could not delete the view'));
+                    } finally {
+                      setBusy(false);
+                    }
+                  }}
+                />
+              )}
               {detail?.activity?.length > 0 && (
                 <section className="project-activity" aria-label="Project activity">
                   <h2>Recent activity</h2>
@@ -461,6 +524,17 @@ export default function Projects() {
         </section>
       </div>
 
+      {viewDialogOpen && project && (
+        <ViewEditor
+          open={viewDialogOpen}
+          onClose={() => setViewDialogOpen(false)}
+          onSaved={async (view) => {
+            await Promise.all([loadDetail(project.id), loadProjects(archivedView)]);
+            if (view) setActiveViewId(view.id);
+          }}
+          projectId={project.id}
+        />
+      )}
       <ProjectDialog open={Boolean(dialog)} project={dialog?.project ?? null} onClose={() => setDialog(null)} onSaved={() => loadProjects(archivedView)} />
       <ConfirmDialog
         open={Boolean(pendingDelete)}
