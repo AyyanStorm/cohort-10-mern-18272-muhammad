@@ -15,6 +15,9 @@ export const documentController = {
   extractText: asyncHandler(async (req, res) => {
     res.json({ success: true, data: await documentService.extractText(req.user.id, req.fileId, req.body ?? {}) });
   }),
+  toInbox: asyncHandler(async (req, res) => {
+    res.status(201).json({ success: true, data: await documentService.toInbox(req.user.id, req.fileId) });
+  }),
   getText: asyncHandler(async (req, res) => {
     res.json({ success: true, data: await documentService.getText(req.user.id, req.fileId) });
   }),
