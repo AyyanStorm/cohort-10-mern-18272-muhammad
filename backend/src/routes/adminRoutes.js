@@ -18,8 +18,6 @@ router.use(authMiddleware, requireAuth, adminRateLimiter);
 router.get('/audit-logs', requirePermission('auditlog:read_own'), validate(auditLogQuerySchema, 'query'), adminAuditController.list);
 router.get('/audit-logs/export', requirePermission('auditlog:export'), validate(auditLogQuerySchema, 'query'), adminAuditController.exportCsv);
 
-export default router;
-
 router.get('/users', requirePermission('users:read_basic'), validate(listUsersQuerySchema, 'query'), adminUserController.list);
 router.get('/users/:id', requirePermission('users:read_basic'), idParam(), adminUserController.detail);
 router.patch('/users/:id/role', requirePermission('users:set_role'), idParam(), validate(changeRoleSchema), adminUserController.changeRole);
@@ -54,3 +52,5 @@ router.post('/users/:id/support-access', requirePermission('support_access:reque
 router.delete('/support-access/:grantId', requirePermission('support_access:request'), supportAccessController.revoke);
 router.get('/support/users/:id/notes', requirePermission('support_access:request'), supportAccessController.notes);
 router.get('/support/users/:id/notes/:noteId', requirePermission('support_access:request'), supportAccessController.note);
+
+export default router;

@@ -1,4 +1,5 @@
 import { db } from '../config/db.js';
+import { assertWithinStorageQuota } from '../services/storageQuotaService.js';
 import { currentWorkspaceId } from '../utils/workspaceContext.js';
 import { scopeWorkspace } from '../utils/workspaceScope.js';
 
@@ -70,6 +71,7 @@ export const documentRepository = {
   },
 
   async createVersion({ attachmentId, userId, filePath, originalName, mimeType, sizeBytes }) {
+    await assertWithinStorageQuota(userId, sizeBytes);
     const query = db('file_versions').where({ attachment_id: attachmentId, user_id: userId });
     scopeWorkspace(query, 'file_versions');
     const countRow = await query.max({ max: 'version_number' }).first();

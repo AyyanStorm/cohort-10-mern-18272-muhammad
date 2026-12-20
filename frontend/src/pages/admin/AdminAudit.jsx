@@ -49,7 +49,7 @@ export default function AdminAudit() {
                     <td data-label="Actor">#{log.actorId ?? 'system'} <span className="muted">{log.actorRole || ''}</span></td>
                     <td data-label="Action">{log.action}</td>
                     <td data-label="Target">{log.targetType} #{log.targetId}</td>
-                    <td data-label="Details">{expanded === log.id ? 'Hide' : 'Show'}</td>
+                    <td data-label="Details"><button type="button" className="admin-link-button" onClick={(e) => { e.stopPropagation(); setExpanded(expanded === log.id ? null : log.id); }}>{expanded === log.id ? 'Hide details' : 'Show details'}</button></td>
                   </tr>
                 ))}
                 {expanded && data.logs.filter((l) => l.id === expanded).map((log) => (
