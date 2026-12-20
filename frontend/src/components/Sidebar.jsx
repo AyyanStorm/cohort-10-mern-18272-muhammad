@@ -92,6 +92,7 @@ export default function Sidebar({
   inboxCount,
   onOpenTasks,
   onOpenProjects,
+  onOpenKnowledge,
   onOpenCalendar,
   tasksCount,
   onNavigateNotifications,
@@ -273,6 +274,18 @@ export default function Sidebar({
               >
                 <FolderIcon size={18} />
                 <span className="nav-item__label">Project boards</span>
+              </button>
+            </li>
+          )}
+          {onOpenKnowledge && (
+            <li>
+              <button
+                type="button"
+                className="nav-item"
+                onClick={() => choose(onOpenKnowledge)}
+              >
+                <FileTextIcon size={18} />
+                <span className="nav-item__label">Knowledge hub</span>
               </button>
             </li>
           )}

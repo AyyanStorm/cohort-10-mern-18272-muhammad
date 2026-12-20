@@ -133,6 +133,12 @@ export const noteService = {
     logger.info({ event: 'note.created', userId, noteId: note.id }, 'note created');
     emitToUser(userId, 'note:created', { note });
     await queueSuggestions(note.id, userId);
+    try {
+      const { default: knowledgeService } = await import('./knowledgeService.js');
+      await knowledgeService.syncNoteLinks(userId, note.id);
+    } catch {
+      // Link detection is best-effort and must never fail a note save.
+    }
     return note;
   },
 
@@ -234,6 +240,12 @@ export const noteService = {
     }
 
     const note = await noteRepository.updateForUser(existing.id, userId, patch);
+    try {
+      const { default: knowledgeService } = await import('./knowledgeService.js');
+      await knowledgeService.syncNoteLinks(userId, existing.id);
+    } catch {
+      // Link detection is best-effort and must never fail a note save.
+    }
     logger.info({ event: 'note.updated', userId, noteId: existing.id }, 'note updated');
     emitToUser(userId, 'note:updated', { note });
     if (textChanged) await queueSuggestions(note.id, userId);

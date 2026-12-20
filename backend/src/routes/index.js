@@ -6,6 +6,7 @@ import categoryRoutes from './categoryRoutes.js';
 import eventRoutes from './eventRoutes.js';
 import goalRoutes from './goalRoutes.js';
 import inboxRoutes from './inboxRoutes.js';
+import knowledgeRoutes from './knowledgeRoutes.js';
 import noteRoutes from './noteRoutes.js';
 import searchRoutes from './searchRoutes.js';
 import notificationRoutes from './notificationRoutes.js';
@@ -37,5 +38,6 @@ router.use('/templates', templateRoutes);
 router.use('/workspaces', workspaceRoutes);
 router.use('/quick-links', quickLinkRoutes);
 router.use('/projects', projectRoutes);
+router.use('/knowledge', knowledgeRoutes);
 
 export default router;

@@ -1477,6 +1477,7 @@ export default function Dashboard() {
           inboxCount={inboxCount}
           onOpenTasks={() => navigate('/tasks')}
           onOpenProjects={() => navigate('/projects')}
+          onOpenKnowledge={() => navigate('/knowledge')}
           onOpenCalendar={() => navigate('/calendar')}
           tasksCount={taskSummary?.counts?.active ?? 0}
           onNavigateNotifications={() => navigate('/notifications')}
