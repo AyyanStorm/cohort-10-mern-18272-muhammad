@@ -3,12 +3,13 @@ import { Router } from 'express';
 import adminAuditController from '../controllers/adminAuditController.js';
 import { adminOpsController } from '../controllers/adminOpsController.js';
 import moderationController from '../controllers/moderationController.js';
+import supportAccessController from '../controllers/supportAccessController.js';
 import adminUserController from '../controllers/adminUserController.js';
 import authMiddleware from '../middlewares/auth.js';
 import { requireAuth, requirePermission } from '../middlewares/rbac.js';
 import { adminRateLimiter } from '../middlewares/rateLimit.js';
 import validate from '../middlewares/validate.js';
-import { announcementCreateSchema, announcementUpdateSchema, auditLogQuerySchema, changeRoleSchema, deleteUserSchema, flagsSchema, idParam, jobsQuerySchema, limitsSchema, listUsersQuerySchema, settingsUpdateSchema, suspendUserSchema } from '../validators/admin.js';
+import { announcementCreateSchema, announcementUpdateSchema, auditLogQuerySchema, changeRoleSchema, deleteUserSchema, flagsSchema, idParam, jobsQuerySchema, limitsSchema, listUsersQuerySchema, settingsUpdateSchema, supportAccessSchema, suspendUserSchema } from '../validators/admin.js';
 import { reportsQuerySchema, resolveReportSchema, sharesQuerySchema } from '../validators/moderation.js';
 
 const router = Router();
@@ -48,3 +49,8 @@ router.get('/reports', requirePermission('reports:read'), validate(reportsQueryS
 router.patch('/reports/:id', requirePermission('reports:resolve'), idParam('report'), validate(resolveReportSchema), moderationController.resolveReport);
 router.get('/shares', requirePermission('shares:revoke_any'), validate(sharesQuerySchema, 'query'), moderationController.listShares);
 router.delete('/shares/:id', requirePermission('shares:revoke_any'), idParam('share'), moderationController.revokeShare);
+
+router.post('/users/:id/support-access', requirePermission('support_access:request'), idParam(), validate(supportAccessSchema), supportAccessController.request);
+router.delete('/support-access/:grantId', requirePermission('support_access:request'), supportAccessController.revoke);
+router.get('/support/users/:id/notes', requirePermission('support_access:request'), supportAccessController.notes);
+router.get('/support/users/:id/notes/:noteId', requirePermission('support_access:request'), supportAccessController.note);
