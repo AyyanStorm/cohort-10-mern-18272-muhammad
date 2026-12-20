@@ -27,6 +27,7 @@ import userRoutes from './userRoutes.js';
 import workspaceRoutes from './workspaceRoutes.js';
 import adminRoutes from './adminRoutes.js';
 import announcementRoutes from './announcementRoutes.js';
+import publicRoutes from './publicRoutes.js';
 
 const router = Router();
 
@@ -57,5 +58,6 @@ router.use('/knowledge', knowledgeRoutes);
 router.use('/canvases', canvasRoutes);
 router.use('/admin', adminRoutes);
 router.use('/announcements', announcementRoutes);
+router.use('/public', publicRoutes);
 
 export default router;

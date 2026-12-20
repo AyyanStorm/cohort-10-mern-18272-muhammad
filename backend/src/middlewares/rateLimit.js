@@ -80,4 +80,21 @@ export function createAdminRateLimiter(overrides = {}) {
 
 export const adminRateLimiter = createAdminRateLimiter();
 
+export function createPublicReportLimiter(overrides = {}) {
+  const store = new MemoryStore();
+  const limiter = rateLimit({
+    windowMs: 10 * 60 * 1000,
+    limit: 5,
+    standardHeaders: 'draft-8',
+    legacyHeaders: false,
+    store,
+    message: { success: false, error: { code: 'RATE_LIMITED', message: 'Too many reports from this address, please try again later' } },
+    ...overrides,
+  });
+  limiter.resetStore = () => store.resetAll();
+  return limiter;
+}
+
+export const publicReportLimiter = createPublicReportLimiter();
+
 export default authRateLimiter;

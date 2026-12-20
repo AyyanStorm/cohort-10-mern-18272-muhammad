@@ -15,6 +15,7 @@ import NoteEditor from './pages/NoteEditor.jsx';
 import Notifications from './pages/Notifications.jsx';
 import Profile from './pages/Profile.jsx';
 import Projects from './pages/Projects.jsx';
+import PublicShare from './pages/PublicShare.jsx';
 import Knowledge from './pages/Knowledge.jsx';
 import Productivity from './pages/Productivity.jsx';
 import Documents from './pages/Documents.jsx';
@@ -40,6 +41,7 @@ export default function App() {
             <SocketProvider>
               <NotificationProvider>
               <Routes>
+              <Route path="/s/:token" element={<PublicShare />} />
               <Route path="/login" element={<Login />} />
               <Route path="/signup" element={<Signup />} />
               <Route path="/forgot" element={<ForgotPassword />} />

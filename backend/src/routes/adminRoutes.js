@@ -2,12 +2,14 @@ import { Router } from 'express';
 
 import adminAuditController from '../controllers/adminAuditController.js';
 import { adminOpsController } from '../controllers/adminOpsController.js';
+import moderationController from '../controllers/moderationController.js';
 import adminUserController from '../controllers/adminUserController.js';
 import authMiddleware from '../middlewares/auth.js';
 import { requireAuth, requirePermission } from '../middlewares/rbac.js';
 import { adminRateLimiter } from '../middlewares/rateLimit.js';
 import validate from '../middlewares/validate.js';
 import { announcementCreateSchema, announcementUpdateSchema, auditLogQuerySchema, changeRoleSchema, deleteUserSchema, flagsSchema, idParam, jobsQuerySchema, limitsSchema, listUsersQuerySchema, settingsUpdateSchema, suspendUserSchema } from '../validators/admin.js';
+import { reportsQuerySchema, resolveReportSchema, sharesQuerySchema } from '../validators/moderation.js';
 
 const router = Router();
 router.use(authMiddleware, requireAuth, adminRateLimiter);
@@ -41,3 +43,8 @@ router.delete('/announcements/:id', requirePermission('announcements:manage'), i
 
 router.get('/settings', requirePermission('settings:manage'), adminOpsController.getSettings);
 router.patch('/settings', requirePermission('settings:manage'), validate(settingsUpdateSchema), adminOpsController.updateSettings);
+
+router.get('/reports', requirePermission('reports:read'), validate(reportsQuerySchema, 'query'), moderationController.listReports);
+router.patch('/reports/:id', requirePermission('reports:resolve'), idParam('report'), validate(resolveReportSchema), moderationController.resolveReport);
+router.get('/shares', requirePermission('shares:revoke_any'), validate(sharesQuerySchema, 'query'), moderationController.listShares);
+router.delete('/shares/:id', requirePermission('shares:revoke_any'), idParam('share'), moderationController.revokeShare);
