@@ -1,4 +1,5 @@
 import { logger } from '../config/logger.js';
+import { invalidateUserAuthCache } from '../middlewares/authCache.js';
 import passwordResetTokenRepository from '../repositories/passwordResetTokenRepository.js';
 import tokenRepository from '../repositories/tokenRepository.js';
 import userRepository from '../repositories/userRepository.js';
@@ -72,6 +73,7 @@ export const userService = {
     const updated = await userRepository.updateProfile(userId, patch, {
       bumpTokenVersion: rotateSession,
     });
+    if (rotateSession) invalidateUserAuthCache(userId);
 
     let token;
     if (rotateSession) {
