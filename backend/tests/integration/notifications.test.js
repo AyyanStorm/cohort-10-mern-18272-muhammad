@@ -126,7 +126,9 @@ describe('notifications and reminders', function () {
     const taskResponse = await createTask(owner.token, { title: 'Reminder task' });
     const task = taskResponse.body.data.task;
     const future = new Date(Date.now() + 3 * 3600_000).toISOString();
-    const futureDate = future.slice(0, 10);
+    // Use a date comfortably ahead of the reminder in any local timezone
+    // (Karachi can already be on the next calendar day while UTC is not).
+    const futureDate = new Date(Date.now() + 3 * 86400_000).toISOString().slice(0, 10);
 
     const created = await postReminder(owner.token, {
       title: 'Review the plan',
