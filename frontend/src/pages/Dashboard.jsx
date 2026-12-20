@@ -80,12 +80,13 @@ const EMPTY_FILTERS = {
   updatedTo: '',
 };
 
-const EMPTY_COUNTS = { all: 0, recent: 0, pinned: 0, favorites: 0, archive: 0, trash: 0 };
+const EMPTY_COUNTS = { all: 0, recent: 0, viewed: 0, pinned: 0, favorites: 0, archive: 0, trash: 0 };
 
 const SECTION_LABELS = {
   pinned: 'Pinned',
   favorites: 'Favorites',
   recent: 'Recently updated',
+  viewed: 'Recently viewed',
   archive: 'Archive',
   trash: 'Trash',
 };
@@ -192,7 +193,7 @@ export default function Dashboard() {
     }
     if (filters.updatedFrom) params.updatedFrom = filters.updatedFrom;
     if (filters.updatedTo) params.updatedTo = filters.updatedTo;
-    if (['pinned', 'favorites', 'recent', 'archive', 'trash'].includes(section)) {
+    if (['pinned', 'favorites', 'recent', 'viewed', 'archive', 'trash'].includes(section)) {
       params.view = section;
     }
     return params;
@@ -656,7 +657,7 @@ export default function Dashboard() {
     const pinnedFirst = ACTIVE_VIEWS.has(section);
 
     const onCreated = ({ note }) => {
-      if (!note || !matchesSection(note)) return;
+      if (!note || section === 'viewed' || !matchesSection(note)) return;
       setNotes((current) =>
         current.some((item) => item.id === note.id)
           ? current
@@ -1142,6 +1143,19 @@ export default function Dashboard() {
             Write a note
           </button>
           <button type="button" className="ghost" onClick={() => handleSelectSection('all')}>
+            View all notes
+          </button>
+        </EmptyState>
+      );
+    }
+    if (section === 'viewed') {
+      return (
+        <EmptyState
+          icon={<ClockIcon size={26} />}
+          title="No recently viewed notes yet."
+          description="Open a note and it will appear here so you can get back to it quickly."
+        >
+          <button type="button" onClick={() => handleSelectSection('all')}>
             View all notes
           </button>
         </EmptyState>

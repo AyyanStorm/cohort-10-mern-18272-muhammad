@@ -89,6 +89,11 @@ export const noteService = {
     const note = ensureOwnership(await noteRepository.findById(noteId), userId);
     const aiRow = await aiRepository.findSuggestions(note.id);
     const tags = note.tags ?? (await tagRepository.tagsForNote(note.id));
+    try {
+      await noteRepository.recordView(userId, note.id);
+    } catch (error) {
+      logger.error({ event: 'note.view_failed', userId, noteId: note.id, err: error }, 'could not record note view');
+    }
 
     if (note.locked) {
       return {

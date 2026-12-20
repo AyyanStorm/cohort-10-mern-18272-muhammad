@@ -412,7 +412,13 @@ export const noteRepository = {
 
   async listForUser(userId, filters) {
     const { page = 1, limit = 20, sort = 'updated', view = 'all' } = filters;
+    const viewed = view === 'viewed';
     const base = applyFilters(db('notes').where('notes.user_id', userId), filters, userId);
+    if (viewed) {
+      base
+        .join('note_views', 'note_views.note_id', 'notes.id')
+        .andWhere('note_views.user_id', userId);
+    }
     scopeWorkspace(base, 'notes');
 
     const [{ total: exactTotal }] = await base.clone().count({ total: 'notes.id' });
@@ -429,6 +435,11 @@ export const noteRepository = {
           userId,
           { skipText: true },
         );
+        if (viewed) {
+          candidateBase
+            .join('note_views', 'note_views.note_id', 'notes.id')
+            .andWhere('note_views.user_id', userId);
+        }
         scopeWorkspace(candidateBase, 'notes');
         const candidates = await candidateBase
           .clone()
@@ -471,13 +482,25 @@ export const noteRepository = {
     if (total === 0) return { rows: [], total: 0, fuzzy: false };
 
     const ordered = base.clone().select(COLUMNS);
-    // Pinned notes float above the rest only in the working views (All Notes,
-    // Recently Updated, Pinned). The selected sort still orders each group.
-    if (ACTIVE_VIEWS.has(view)) ordered.orderBy('notes.is_pinned', 'desc');
-    ordered.orderBy(column, direction).orderBy('notes.id', 'desc');
+    if (viewed) {
+      ordered.orderBy('note_views.viewed_at', 'desc').orderBy('notes.id', 'desc');
+    } else {
+      // Pinned notes float above the rest only in the working views (All Notes,
+      // Recently Updated, Pinned). The selected sort still orders each group.
+      if (ACTIVE_VIEWS.has(view)) ordered.orderBy('notes.is_pinned', 'desc');
+      ordered.orderBy(column, direction).orderBy('notes.id', 'desc');
+    }
 
     const rows = await ordered.limit(limit).offset((page - 1) * limit);
     return { rows: await hydrate(rows), total, fuzzy: false };
+  },
+
+  async recordView(userId, noteId) {
+    await db.raw(
+      'INSERT INTO note_views (user_id, note_id, viewed_at) VALUES (?, ?, CURRENT_TIMESTAMP) ' +
+        'ON DUPLICATE KEY UPDATE viewed_at = CURRENT_TIMESTAMP',
+      [userId, noteId],
+    );
   },
 
   async countsForUser(userId) {
@@ -494,10 +517,20 @@ export const noteRepository = {
       )
       .first();
 
+    const viewedQuery = db('note_views')
+      .join('notes', 'notes.id', 'note_views.note_id')
+      .where('note_views.user_id', userId)
+      .where('notes.user_id', userId)
+      .whereNull('notes.deleted_at')
+      .whereNull('notes.archived_at');
+    scopeWorkspace(viewedQuery, 'notes');
+    const viewedRow = await viewedQuery.count({ total: 'note_views.note_id' }).first();
+
     const active = Number(row?.active_count ?? 0);
     return {
       all: active,
       recent: active,
+      viewed: Number(viewedRow?.total ?? 0),
       pinned: Number(row?.pinned_count ?? 0),
       favorites: Number(row?.favorite_count ?? 0),
       archive: Number(row?.archive_count ?? 0),

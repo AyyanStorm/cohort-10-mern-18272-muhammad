@@ -157,6 +157,7 @@ describe('notes workspace states', function () {
     expect(response.body.data.counts).to.deep.equal({
       all: 1,
       recent: 1,
+      viewed: 0,
       pinned: 1,
       favorites: 1,
       archive: 1,
