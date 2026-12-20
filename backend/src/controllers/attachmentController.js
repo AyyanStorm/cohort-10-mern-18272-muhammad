@@ -2,19 +2,47 @@ import attachmentService from '../services/attachmentService.js';
 import { AppError } from '../utils/AppError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 
-function parseId(raw) {
+function parseId(raw, label = 'attachment') {
   const id = Number(raw);
   if (!Number.isInteger(id) || id <= 0) {
-    throw new AppError('Invalid attachment id', 400, 'INVALID_ID');
+    throw new AppError(`Invalid ${label} id`, 400, 'INVALID_ID');
   }
   return id;
 }
 
+function dispositionFor(file, attachmentId) {
+  if (file.category === 'image') {
+    return `inline; filename="attachment-${attachmentId}"`;
+  }
+  const name = file.originalName || `attachment-${attachmentId}`;
+  const ascii = name.replace(/[^\x20-\x7e]/g, '_').replace(/["\\]/g, '_');
+  const encoded = encodeURIComponent(name).replace(/['()]/g, escape);
+  return `attachment; filename="${ascii}"; filename*=UTF-8''${encoded}`;
+}
+
 export const attachmentController = {
   upload: asyncHandler(async (req, res) => {
-    const noteId = Number(req.params.id);
+    const noteId = parseId(req.params.id, 'note');
     const attachment = await attachmentService.add(req.user.id, noteId, req.file);
     res.status(201).json({ success: true, data: { attachment } });
+  }),
+
+  uploadFile: asyncHandler(async (req, res) => {
+    const noteId = parseId(req.params.id, 'note');
+    const attachment = await attachmentService.addFile(req.user.id, noteId, req.file);
+    res.status(201).json({ success: true, data: { attachment } });
+  }),
+
+  list: asyncHandler(async (req, res) => {
+    const noteId = parseId(req.params.id, 'note');
+    const attachments = await attachmentService.listForNote(req.user.id, noteId);
+    res.json({ success: true, data: { attachments } });
+  }),
+
+  remove: asyncHandler(async (req, res) => {
+    const attachmentId = parseId(req.params.attachmentId);
+    await attachmentService.removeForUser(req.user.id, attachmentId);
+    res.status(204).end();
   }),
 
   get: asyncHandler(async (req, res, next) => {
@@ -24,10 +52,10 @@ export const attachmentController = {
     res.setHeader('Content-Type', file.mimeType);
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Cache-Control', 'private, max-age=3600');
-    res.setHeader('Content-Disposition', `inline; filename="attachment-${attachmentId}"`);
+    res.setHeader('Content-Disposition', dispositionFor(file, attachmentId));
 
-    // Serve relative to UPLOAD_DIR; the stored name is basename-only and the
-    // root option also rejects any path traversal.
+    // Serve relative to the storage root; the stored name is basename-only and
+    // the root option also rejects any path traversal.
     res.sendFile(file.filename, { root: file.rootDir }, (error) => {
       if (!error) return;
       if (!res.headersSent) {

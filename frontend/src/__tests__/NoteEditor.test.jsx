@@ -17,6 +17,9 @@ jest.mock('../api/notes.js', () => ({
   acceptAiSuggestions: jest.fn(),
   dismissAiSuggestions: jest.fn(),
   refreshAiSuggestions: jest.fn(),
+  listNoteAttachments: jest.fn().mockResolvedValue([]),
+  uploadNoteFile: jest.fn(),
+  deleteNoteAttachment: jest.fn(),
 }));
 
 jest.mock('../api/tags.js', () => ({

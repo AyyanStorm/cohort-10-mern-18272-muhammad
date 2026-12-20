@@ -15,6 +15,9 @@ import {
 jest.mock('../api/notes.js', () => ({
   listNoteVersions: jest.fn(),
   restoreNoteVersion: jest.fn(),
+  listNoteAttachments: jest.fn().mockResolvedValue([]),
+  uploadNoteFile: jest.fn(),
+  deleteNoteAttachment: jest.fn(),
 }));
 
 jest.mock('react-hot-toast', () => {

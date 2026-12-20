@@ -19,6 +19,7 @@ import ConfirmDialog from '../components/ConfirmDialog.jsx';
 import FullPageLoader from '../components/FullPageLoader.jsx';
 import LockNoteDialog from '../components/LockNoteDialog.jsx';
 import Modal from '../components/Modal.jsx';
+import NoteAttachments from '../components/NoteAttachments.jsx';
 import NoteHistoryDialog from '../components/NoteHistoryDialog.jsx';
 import RichTextEditor from '../components/RichTextEditor.jsx';
 import SaveTemplateDialog from '../components/SaveTemplateDialog.jsx';
@@ -1232,6 +1233,8 @@ export default function NoteEditor() {
           </button>
         </div>
       </form>
+
+      {isEditing && !isLocked && <NoteAttachments noteId={noteId} />}
 
       {showAiPanel && (
         <section className="card ai-panel" aria-label="AI suggestions">
