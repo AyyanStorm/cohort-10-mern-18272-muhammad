@@ -11908,3 +11908,19 @@ button.note-card__body:active:not(:disabled) {
   .documents-layout { grid-template-columns: 1fr; }
   .documents-list__items { max-height: 240px; }
 }
+
+/* Note audio recording and transcripts */
+.note-record-btn.is-recording { border-color: var(--danger); color: var(--danger); }
+.note-attachment__audio { width: 100%; margin-bottom: 8px; }
+.note-audio-extra { display: grid; gap: 6px; }
+.note-audio-player { width: 100%; }
+.note-audio-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; }
+.note-audio-controls .ghost.is-active { color: var(--accent-primary); border-color: var(--accent-primary); }
+.note-transcript { display: grid; gap: 6px; padding: 8px; border: 1px solid var(--border-subtle); border-radius: 8px; background: var(--bg-secondary); }
+.note-transcript__row { display: flex; flex-wrap: wrap; gap: 6px; align-items: end; }
+.note-transcript__row label { display: grid; gap: 2px; margin: 0; font-size: 11px; text-transform: none; letter-spacing: normal; }
+.note-transcript__row input { margin: 0; max-width: 110px; text-transform: none; letter-spacing: normal; }
+.note-transcript textarea { margin: 0; font-size: 12px; }
+.note-transcript__segments { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; font-size: 12px; }
+.note-transcript__segments li { display: flex; gap: 6px; align-items: baseline; }
+.note-attachment { flex-wrap: wrap; }

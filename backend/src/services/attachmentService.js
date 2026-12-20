@@ -40,6 +40,10 @@ const SIGNATURES = {
     (buffer.subarray(0, 3).toString('ascii') === 'ID3' || (buffer[0] === 0xff && (buffer[1] & 0xe0) === 0xe0)),
   'audio/mp4': (buffer) =>
     buffer.length >= 12 && buffer.subarray(4, 8).toString('ascii') === 'ftyp',
+  'audio/webm': (buffer) => buffer.length >= 4 && buffer.subarray(0, 4).toString('hex') === '1a45dfa3',
+  'audio/wav': (buffer) =>
+    buffer.length >= 12 && buffer.subarray(0, 4).toString('ascii') === 'RIFF' && buffer.subarray(8, 12).toString('ascii') === 'WAVE',
+  'audio/ogg': (buffer) => buffer.length >= 4 && buffer.subarray(0, 4).toString('ascii') === 'OggS',
   'video/mp4': (buffer) =>
     buffer.length >= 12 && buffer.subarray(4, 8).toString('ascii') === 'ftyp',
 };
@@ -65,6 +69,9 @@ const FILE_TYPES = {
   'application/json': { extension: '.json', category: 'text' },
   'audio/mpeg': { extension: '.mp3', category: 'audio' },
   'audio/mp4': { extension: '.m4a', category: 'audio' },
+  'audio/webm': { extension: '.webm', category: 'audio' },
+  'audio/wav': { extension: '.wav', category: 'audio' },
+  'audio/ogg': { extension: '.ogg', category: 'audio' },
   'video/mp4': { extension: '.mp4', category: 'video' },
 };
 
