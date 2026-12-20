@@ -29,6 +29,21 @@ export async function restoreNote(id) {
   return response.data.data.note;
 }
 
+export async function duplicateNote(id) {
+  const response = await apiClient.post(`/notes/${id}/duplicate`);
+  return response.data.data.note;
+}
+
+export async function listNoteVersions(id) {
+  const response = await apiClient.get(`/notes/${id}/versions`);
+  return response.data.data.versions;
+}
+
+export async function restoreNoteVersion(id, versionId) {
+  const response = await apiClient.post(`/notes/${id}/versions/${versionId}/restore`);
+  return response.data.data.note;
+}
+
 export async function permanentlyDeleteNote(id) {
   await apiClient.delete(`/notes/${id}/permanent`);
 }

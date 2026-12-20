@@ -5,6 +5,8 @@ import attachmentService from './attachmentService.js';
 import noteRepository from '../repositories/noteRepository.js';
 import tagRepository from '../repositories/tagRepository.js';
 import taskRepository from '../repositories/taskRepository.js';
+import versionRepository from '../repositories/versionRepository.js';
+import { db } from '../config/db.js';
 import { enqueueForNote } from './aiSuggestions.js';
 import { emitToUser } from '../sockets/emitter.js';
 import { AppError } from '../utils/AppError.js';
@@ -158,11 +160,80 @@ export const noteService = {
       patch.ai_status = 'disabled';
     }
 
+    // Keep the previous version before a real text/meta change overwrites it.
+    const meaningfulChange =
+      metaChanged &&
+      ((patch.title !== undefined && patch.title !== existing.title) ||
+        (patch.content !== undefined && patch.content !== existing.content) ||
+        (patch.folder_id !== undefined && patch.folder_id !== existing.folder_id));
+    if (meaningfulChange) {
+      let previousFolder = '';
+      if (existing.folder_id) {
+        const folderRow = await db('folders')
+          .where({ id: existing.folder_id, user_id: userId })
+          .select('name')
+          .first();
+        previousFolder = folderRow?.name || '';
+      }
+      await versionRepository.createForNote({
+        noteId: existing.id,
+        userId,
+        title: existing.title || '',
+        content: existing.content || '',
+        folder: previousFolder,
+      });
+    }
+
     const note = await noteRepository.updateForUser(existing.id, userId, patch);
     logger.info({ event: 'note.updated', userId, noteId: existing.id }, 'note updated');
     emitToUser(userId, 'note:updated', { note });
     if (textChanged) await queueSuggestions(note.id, userId);
     return note;
+  },
+
+  async listVersions(userId, noteId) {
+    const existing = ensureOwnership(await noteRepository.findById(noteId), userId);
+    const versions = await versionRepository.listForNote(existing.id, userId);
+    return { versions };
+  },
+
+  async restoreVersion(userId, noteId, versionId) {
+    const existing = ensureOwnership(await noteRepository.findById(noteId), userId);
+    const version = await versionRepository.findByIdForNote(versionId, existing.id, userId);
+    if (!version) throw new AppError('Version not found', 404, 'VERSION_NOT_FOUND');
+    const note = await this.update(userId, existing.id, {
+      title: version.title,
+      content: version.content,
+      folder: version.folder,
+    });
+    logger.info(
+      { event: 'note.version_restored', userId, noteId: existing.id, versionId: version.id },
+      'note version restored',
+    );
+    return note;
+  },
+
+  async duplicate(userId, noteId) {
+    const existing = ensureOwnership(await noteRepository.findById(noteId), userId);
+    let folderName = '';
+    if (existing.folder_id) {
+      const folderRow = await db('folders')
+        .where({ id: existing.folder_id, user_id: userId })
+        .select('name')
+        .first();
+      folderName = folderRow?.name || '';
+    }
+    const baseTitle = (existing.title || 'Untitled note').slice(0, 248);
+    const copy = await this.create(userId, {
+      title: `${baseTitle} (copy)`,
+      content: existing.content || '',
+      folder: folderName,
+    });
+    logger.info(
+      { event: 'note.duplicated', userId, noteId: existing.id, copyId: copy.id },
+      'note duplicated',
+    );
+    return copy;
   },
 
   // Soft delete: the note moves to Trash and can be restored. Attachment files

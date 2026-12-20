@@ -27,6 +27,7 @@ export async function truncateAll() {
     'reminders',
     'notification_preferences',
     'events',
+    'note_versions',
     'task_checklist_items',
     'task_tag_links',
     'task_tags',

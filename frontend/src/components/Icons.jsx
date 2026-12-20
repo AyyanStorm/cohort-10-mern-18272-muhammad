@@ -32,6 +32,19 @@ export const CloseIcon = (props) => (
   </Svg>
 );
 
+export const DownloadIcon = (props) => (
+  <Svg {...props}>
+    <path d="M12 4v11m0 0 4-4m-4 4-4-4M5 19h14" />
+  </Svg>
+);
+
+export const CopyIcon = (props) => (
+  <Svg {...props}>
+    <rect x="9" y="9" width="10" height="10" rx="2" />
+    <path d="M5 15V6a2 2 0 0 1 2-2h9" />
+  </Svg>
+);
+
 export const SearchIcon = (props) => (
   <Svg {...props}>
     <circle cx="11" cy="11" r="7" />

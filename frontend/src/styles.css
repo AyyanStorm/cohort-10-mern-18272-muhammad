@@ -7645,3 +7645,123 @@ button.note-card__body:active:not(:disabled) {
   .draft-banner__actions button { flex: 1 1 auto; }
   .rich-editor__markdown textarea { min-height: 260px; font-size: 0.85rem; }
 }
+
+/* ── P1.5a Version history, duplicate and exports ───────────────────── */
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.modal-header h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.note-history-modal {
+  max-width: 640px;
+  width: min(100%, 640px);
+}
+
+.version-list {
+  list-style: none;
+  margin: 16px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: min(56vh, 480px);
+  overflow-y: auto;
+}
+
+.version-item {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+  background: var(--bg-secondary);
+}
+
+.version-item__body {
+  min-width: 0;
+}
+
+.version-item__title {
+  margin: 0 0 4px;
+  font-weight: 600;
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
+.version-item__meta {
+  margin: 0 0 6px;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.version-item__snippet {
+  margin: 0;
+  font-size: 0.86rem;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.export-note-modal {
+  max-width: 520px;
+  width: min(100%, 520px);
+}
+
+.export-options {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.export-option {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  width: 100%;
+  text-align: left;
+  padding: 12px 14px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  cursor: pointer;
+  font: inherit;
+}
+
+.export-option:hover:not(:disabled) {
+  border-color: var(--accent-primary);
+  background: var(--surface-elevated);
+}
+
+.export-option strong {
+  font-weight: 600;
+}
+
+.export-option span {
+  font-size: 0.82rem;
+}
+
+@media (max-width: 760px) {
+  .editor-header {
+    flex-wrap: wrap;
+  }
+
+  .editor-header__actions {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+}
