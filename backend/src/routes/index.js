@@ -12,6 +12,7 @@ import noteRoutes from './noteRoutes.js';
 import searchRoutes from './searchRoutes.js';
 import notificationRoutes from './notificationRoutes.js';
 import projectRoutes from './projectRoutes.js';
+import productivityRoutes from './productivityRoutes.js';
 import quickLinkRoutes from './quickLinkRoutes.js';
 import reminderRoutes from './reminderRoutes.js';
 import tagRoutes from './tagRoutes.js';
@@ -39,6 +40,7 @@ router.use('/templates', templateRoutes);
 router.use('/workspaces', workspaceRoutes);
 router.use('/quick-links', quickLinkRoutes);
 router.use('/projects', projectRoutes);
+router.use('/productivity', productivityRoutes);
 router.use('/knowledge', knowledgeRoutes);
 router.use('/canvases', canvasRoutes);
 

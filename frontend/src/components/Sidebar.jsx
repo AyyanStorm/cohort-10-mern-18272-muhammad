@@ -93,6 +93,7 @@ export default function Sidebar({
   onOpenTasks,
   onOpenProjects,
   onOpenKnowledge,
+  onOpenProductivity,
   onOpenCalendar,
   tasksCount,
   onNavigateNotifications,
@@ -276,6 +277,15 @@ export default function Sidebar({
                 <span className="nav-item__label">Project boards</span>
               </button>
             </li>
+          )}
+          {onOpenProductivity && (
+            <button
+              type="button"
+              className="nav-item"
+              onClick={() => choose(onOpenProductivity)}
+            >
+              <span className="nav-item__label">Productivity</span>
+            </button>
           )}
           {onOpenKnowledge && (
             <li>

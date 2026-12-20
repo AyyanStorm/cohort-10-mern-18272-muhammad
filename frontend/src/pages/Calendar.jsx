@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
 import { useNavigate } from 'react-router-dom';
 
-import { deleteEvent, listEvents } from '../api/events.js';
+import { deleteEvent, listEvents, updateEvent } from '../api/events.js';
 import { listNotes } from '../api/notes.js';
 import { listTasks } from '../api/tasks.js';
 import ConfirmDialog from '../components/ConfirmDialog.jsx';
@@ -29,6 +29,10 @@ import {
   dateKey,
   eventDateKey,
   formatDayLabel,
+  parseDateKey,
+  shiftEventToDate,
+  weekRangeIso,
+  yearRangeIso,
   formatEventDate,
   formatEventTime,
   monthLabel,
@@ -64,8 +68,12 @@ export default function Calendar() {
     () =>
       view === 'agenda'
         ? agendaRangeIso()
-        : monthRangeIso(cursor.getFullYear(), cursor.getMonth()),
-    [view, cursor],
+        : view === 'week'
+          ? weekRangeIso(selectedDate)
+          : view === 'year'
+            ? yearRangeIso(cursor.getFullYear())
+            : monthRangeIso(cursor.getFullYear(), cursor.getMonth()),
+    [view, cursor, selectedDate],
   );
 
   useEffect(() => {
@@ -194,7 +202,7 @@ export default function Calendar() {
 
   function renderEventRow(event, showDate = false) {
     return (
-      <div className="calendar-event-row" key={`agenda-${event.id}`}>
+      <div className="calendar-event-row" key={`agenda-${event.occurrenceId || event.id}`}>
         <button
           type="button"
           className={`calendar-event-row__main calendar-event-row__main--${event.color}`}
@@ -236,6 +244,41 @@ export default function Calendar() {
       </div>
     );
   }
+
+  async function handleDropOnDate(targetKey, event) {
+    if (!event) return;
+    const payload = shiftEventToDate(event, targetKey);
+    if (!payload) return;
+    try {
+      await updateEvent(event.id, payload);
+      toast.success(`Moved ${event.title}`);
+      setReloadToken((token) => token + 1);
+    } catch (dropError) {
+      toast.error(getErrorMessage(dropError, 'Could not reschedule the event'));
+    }
+  }
+
+  const weekDays = useMemo(() => {
+    const parsed = parseDateKey(selectedDate) || parseDateKey(todayKey);
+    const base = new Date(parsed.year, parsed.month - 1, parsed.day);
+    const start = new Date(base.getFullYear(), base.getMonth(), base.getDate() - base.getDay());
+    return Array.from({ length: 7 }, (_, index) => {
+      const day = new Date(start.getFullYear(), start.getMonth(), start.getDate() + index);
+      const key = dateKey(day.getFullYear(), day.getMonth() + 1, day.getDate());
+      return { key, day: day.getDate() };
+    });
+  }, [selectedDate, todayKey]);
+
+  const yearMonths = useMemo(() => {
+    const year = cursor.getFullYear();
+    return Array.from({ length: 12 }, (_, monthIndex) => {
+      const count = events.filter((event) => {
+        const key = eventDateKey(event);
+        return key.startsWith(`${year}-${String(monthIndex + 1).padStart(2, '0')}`);
+      }).length;
+      return { monthIndex, label: new Intl.DateTimeFormat(undefined, { month: 'long' }).format(new Date(year, monthIndex, 1)), count };
+    });
+  }, [events, cursor]);
 
   return (
     <main id="main-content" className="shell shell--dashboard calendar-shell">
@@ -327,6 +370,22 @@ export default function Calendar() {
               onClick={() => setView('month')}
             >
               Month
+            </button>
+            <button
+              type="button"
+              className={`ghost${view === 'week' ? ' is-active' : ''}`}
+              aria-pressed={view === 'week'}
+              onClick={() => setView('week')}
+            >
+              Week
+            </button>
+            <button
+              type="button"
+              className={`ghost${view === 'year' ? ' is-active' : ''}`}
+              aria-pressed={view === 'year'}
+              onClick={() => setView('year')}
+            >
+              Year
             </button>
             <button
               type="button"
@@ -437,6 +496,64 @@ export default function Calendar() {
                 </div>
               )}
             </aside>
+          </div>
+        ) : view === 'week' ? (
+          <div className="calendar-week-view">
+            <div className="calendar-week-grid">
+              {weekDays.map((day) => {
+                const dayEvents = eventsByDate[day.key] || [];
+                return (
+                  <div
+                    key={day.key}
+                    className={`calendar-week-day${day.key === selectedDate ? ' calendar-day--selected' : ''}${day.key === todayKey ? ' calendar-day--today' : ''}`}
+                    onDragOver={(event) => event.preventDefault()}
+                    onDrop={(event) => {
+                      event.preventDefault();
+                      const draggedId = event.dataTransfer.getData('text/plain');
+                      const dragged = events.find((item) => String(item.occurrenceId || item.id) === draggedId) || events.find((item) => String(item.id) === draggedId);
+                      handleDropOnDate(day.key, dragged);
+                    }}
+                  >
+                    <button type="button" className="calendar-week-day__head" onClick={() => setSelectedDate(day.key)}>{formatDayLabel(day.key)}</button>
+                    <div className="calendar-week-day__events">
+                      {dayEvents.map((event) => (
+                        <button
+                          key={event.occurrenceId || event.id}
+                          type="button"
+                          draggable
+                          onDragStart={(dragEvent) => dragEvent.dataTransfer.setData('text/plain', String(event.occurrenceId || event.id))}
+                          className={`calendar-event calendar-event--${event.color}`}
+                          onClick={() => openEdit(event)}
+                        >
+                          <span className="calendar-event__title">{event.title}</span>
+                          <span className="calendar-event__time">{formatEventTime(event)}</span>
+                        </button>
+                      ))}
+                    </div>
+                    <button type="button" className="ghost calendar-week-day__add" onClick={() => openCreate(day.key)}><PlusIcon size={14} /> Add</button>
+                  </div>
+                );
+              })}
+            </div>
+            <aside className="calendar-day-agenda" aria-label={`Agenda for ${formatDayLabel(selectedDate)}`}>
+              <h3>{formatDayLabel(selectedDate)}</h3>
+              {selectedEvents.length === 0 ? <p className="muted">Nothing scheduled.</p> : selectedEvents.map((event) => renderEventRow(event))}
+            </aside>
+          </div>
+        ) : view === 'year' ? (
+          <div className="calendar-year-view">
+            {yearMonths.map((month) => (
+              <button
+                key={month.monthIndex}
+                type="button"
+                className="calendar-year-month"
+                onClick={() => { setCursor(new Date(cursor.getFullYear(), month.monthIndex, 1)); setView('month'); }}
+              >
+                <span>{month.label}</span>
+                <strong>{month.count}</strong>
+                <small>{month.count === 1 ? 'event' : 'events'}</small>
+              </button>
+            ))}
           </div>
         ) : agendaGroups.length === 0 ? (
           <EmptyState

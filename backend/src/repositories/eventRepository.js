@@ -15,6 +15,9 @@ const EVENT_COLUMNS = [
   'events.all_day',
   'events.timezone',
   'events.color',
+  'events.recurrence_rule',
+  'events.recurrence_until',
+  'events.reminder_minutes',
   'events.created_at',
   'events.updated_at',
   'linked_task.title as linked_task_title',
@@ -40,6 +43,9 @@ function toDto(row) {
     allDay: Boolean(row.all_day),
     timezone: row.timezone,
     color: row.color,
+    recurrenceRule: row.recurrence_rule ?? 'none',
+    recurrenceUntil: row.recurrence_until ? String(row.recurrence_until).slice(0, 10) : null,
+    reminderMinutes: row.reminder_minutes ?? null,
     taskId: row.task_id ?? null,
     noteId: row.note_id ?? null,
     task: row.task_id ? { id: row.task_id, title: row.linked_task_title ?? 'Task' } : null,
@@ -59,9 +65,30 @@ function baseQuery(database = db) {
 async function listForUser(userId, { from, to, limit = 200 } = {}) {
   const query = baseQuery().where('events.user_id', userId);
   scopeWorkspace(query, 'events');
-  if (from) query.where('events.end_at', '>', from);
-  if (to) query.where('events.start_at', '<', to);
-  const rows = await query.orderBy('events.start_at', 'asc').orderBy('events.id', 'asc').limit(limit);
+  let rows;
+  if (from && to) {
+    // Recurring events may start long before the requested range, so fetch
+    // them with a separate query and de-duplicate by id.
+    query.where('events.end_at', '>', from).andWhere('events.start_at', '<', to);
+    rows = await query.orderBy('events.start_at', 'asc').orderBy('events.id', 'asc').limit(limit);
+
+    const recurringQuery = baseQuery().where('events.user_id', userId);
+    scopeWorkspace(recurringQuery, 'events');
+    recurringQuery.where('events.recurrence_rule', '!=', 'none').andWhere('events.start_at', '<', to);
+    const recurringRows = await recurringQuery.orderBy('events.start_at', 'asc').orderBy('events.id', 'asc').limit(limit);
+    const seen = new Set(rows.map((row) => row.id));
+    for (const row of recurringRows) {
+      if (!seen.has(row.id)) {
+        rows.push(row);
+        seen.add(row.id);
+      }
+    }
+    rows.sort((a, b) => new Date(a.start_at) - new Date(b.start_at) || a.id - b.id);
+  } else {
+    if (from) query.where('events.end_at', '>', from);
+    if (to) query.where('events.start_at', '<', to);
+    rows = await query.orderBy('events.start_at', 'asc').orderBy('events.id', 'asc').limit(limit);
+  }
   return rows.map(toDto);
 }
 
@@ -98,6 +125,9 @@ async function create(data, database = db) {
     all_day: Boolean(data.allDay),
     timezone: data.timezone,
     color: data.color,
+    recurrence_rule: data.recurrenceRule ?? 'none',
+    recurrence_until: data.recurrenceUntil ?? null,
+    reminder_minutes: data.reminderMinutes ?? null,
   });
   return id;
 }

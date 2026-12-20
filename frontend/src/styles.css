@@ -11789,3 +11789,55 @@ button.note-card__body:active:not(:disabled) {
 }
 .knowledge-entity-links { display: grid; gap: 8px; margin-top: 6px; }
 .knowledge-entity-links h3 { margin: 0; font-size: 13px; }
+
+/* Calendar week and year views */
+.calendar-week-view { display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: 14px; }
+.calendar-week-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.calendar-week-day { display: flex; flex-direction: column; gap: 6px; min-height: 220px; padding: 8px; border: 1px solid var(--border-subtle); border-radius: 9px; background: var(--surface-card); }
+.calendar-week-day__head { margin: 0; padding: 0; border: 0; background: none; color: var(--text-secondary); font-size: 11px; text-align: left; text-transform: none; letter-spacing: normal; cursor: pointer; }
+.calendar-week-day__events { display: grid; gap: 5px; }
+.calendar-week-day__events .calendar-event { display: grid; gap: 2px; }
+.calendar-event__time { font-size: 10px; opacity: 0.8; }
+.calendar-week-day__add { display: inline-flex; align-items: center; gap: 4px; margin-top: auto; padding: 4px 6px; font-size: 11px; }
+.calendar-year-view { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; padding: 12px; }
+.calendar-year-month { display: grid; gap: 4px; padding: 16px; border: 1px solid var(--border-subtle); border-radius: 10px; background: var(--surface-card); color: var(--text-primary); text-align: left; cursor: pointer; }
+.calendar-year-month:hover { border-color: var(--accent-primary); }
+.calendar-year-month span { font-size: 13px; }
+.calendar-year-month strong { font-size: 24px; color: var(--accent-primary); }
+.calendar-year-month small { color: var(--text-muted); font-size: 11px; }
+@media (max-width: 900px) {
+  .calendar-week-view { grid-template-columns: 1fr; }
+  .calendar-week-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .calendar-year-view { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* Productivity planners */
+.productivity-heading { display: grid; gap: 6px; }
+.productivity-date { display: inline-flex; align-items: center; gap: 8px; margin: 0; text-transform: none; letter-spacing: normal; }
+.productivity-date input { margin: 0; }
+.productivity-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; }
+.productivity-timer, .productivity-today, .productivity-habits, .productivity-journal, .productivity-stats { display: grid; gap: 10px; }
+.productivity-timer__clock { font-size: 44px; font-weight: 600; letter-spacing: 0.04em; color: var(--accent-primary); text-align: center; padding: 8px 0; }
+.productivity-timer__controls { display: grid; gap: 6px; }
+.productivity-timer__controls label { margin: 0; text-transform: none; letter-spacing: normal; }
+.productivity-timer__controls input, .productivity-timer__controls select, .knowledge-form select, .knowledge-form textarea { margin: 0; text-transform: none; letter-spacing: normal; }
+.productivity-timer__actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.productivity-today__section h3 { margin: 0 0 4px; font-size: 13px; color: var(--text-secondary); }
+.productivity-list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.productivity-list li { display: flex; justify-content: space-between; gap: 8px; align-items: center; font-size: 13px; }
+.productivity-today__links { display: flex; gap: 8px; flex-wrap: wrap; }
+.productivity-habit-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.productivity-habit-list li { display: grid; grid-template-columns: auto 1fr auto auto; gap: 8px; align-items: center; font-size: 13px; }
+.productivity-habit__check { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border: 1px solid var(--border-primary); border-radius: 7px; background: transparent; color: var(--text-secondary); cursor: pointer; }
+.productivity-habit__check.is-done { border-color: var(--success); color: var(--success); background: rgba(117, 183, 152, 0.12); }
+.productivity-done { color: var(--text-muted); text-decoration: line-through; }
+.productivity-stats__summary { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.productivity-stats__summary div { display: grid; gap: 2px; padding: 8px; border: 1px solid var(--border-subtle); border-radius: 8px; text-align: center; }
+.productivity-stats__summary strong { font-size: 18px; color: var(--text-primary); }
+.productivity-stats__summary span { font-size: 10px; color: var(--text-muted); }
+.productivity-heatmap { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 4px; }
+.productivity-heatmap__cell { display: block; aspect-ratio: 1; border-radius: 3px; background: var(--accent-primary); }
+@media (max-width: 860px) {
+  .productivity-grid { grid-template-columns: 1fr; }
+  .productivity-stats__summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

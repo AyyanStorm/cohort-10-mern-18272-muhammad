@@ -41,6 +41,9 @@ export default function EventDialog({
   const [endTime, setEndTime] = useState(initial.endTime);
   const [timezone, setTimezone] = useState(initial.timezone);
   const [color, setColor] = useState(() => event?.color || 'orange');
+  const [recurrenceRule, setRecurrenceRule] = useState(() => event?.recurrenceRule || 'none');
+  const [recurrenceUntil, setRecurrenceUntil] = useState(() => event?.recurrenceUntil || '');
+  const [reminderMinutes, setReminderMinutes] = useState(() => (event?.reminderMinutes ?? '').toString());
   const [taskId, setTaskId] = useState(() => (event?.task?.id ? String(event.task.id) : ''));
   const [noteId, setNoteId] = useState(() => (event?.note?.id ? String(event.note.id) : ''));
   const [errors, setErrors] = useState({});
@@ -98,6 +101,9 @@ export default function EventDialog({
         color,
         task_id: taskId ? Number(taskId) : null,
         note_id: noteId ? Number(noteId) : null,
+        recurrence_rule: recurrenceRule,
+        recurrence_until: recurrenceRule === 'none' ? null : recurrenceUntil || null,
+        reminder_minutes: reminderMinutes === '' ? null : Number(reminderMinutes),
       };
       const saved = isEditing ? await updateEvent(event.id, payload) : await createEvent(payload);
       toast.success(isEditing ? 'Event updated' : 'Event created');
@@ -273,6 +279,34 @@ export default function EventDialog({
             ))}
           </div>
         </fieldset>
+
+        <div className="reminder-form__row">
+          <div className="reminder-form__field">
+            <label htmlFor="event-recurrence">Repeats</label>
+            <select id="event-recurrence" name="recurrence" value={recurrenceRule} onChange={(changeEvent) => setRecurrenceRule(changeEvent.target.value)}>
+              <option value="none">Does not repeat</option>
+              <option value="daily">Daily</option>
+              <option value="weekly">Weekly</option>
+              <option value="monthly">Monthly</option>
+            </select>
+          </div>
+          <div className="reminder-form__field">
+            <label htmlFor="event-recurrence-until">Repeat until (optional)</label>
+            <input id="event-recurrence-until" name="recurrence_until" type="date" value={recurrenceUntil} min={startDate} disabled={recurrenceRule === 'none'} onChange={(changeEvent) => setRecurrenceUntil(changeEvent.target.value)} />
+          </div>
+          <div className="reminder-form__field">
+            <label htmlFor="event-reminder">Reminder</label>
+            <select id="event-reminder" name="reminder_minutes" value={reminderMinutes} onChange={(changeEvent) => setReminderMinutes(changeEvent.target.value)}>
+              <option value="">No reminder</option>
+              <option value="0">At start time</option>
+              <option value="5">5 minutes before</option>
+              <option value="15">15 minutes before</option>
+              <option value="30">30 minutes before</option>
+              <option value="60">1 hour before</option>
+              <option value="1440">1 day before</option>
+            </select>
+          </div>
+        </div>
 
         <div className="reminder-form__row">
           <div className="reminder-form__field">
