@@ -24,6 +24,13 @@ export async function deleteNote(id) {
   await apiClient.delete(`/notes/${id}`);
 }
 
+export async function bulkNotes({ ids, action, folderId }) {
+  const payload = { ids, action };
+  if (action === 'move') payload.folderId = folderId ?? null;
+  const response = await apiClient.post('/notes/bulk', payload);
+  return response.data.data;
+}
+
 export async function restoreNote(id) {
   const response = await apiClient.post(`/notes/${id}/restore`);
   return response.data.data.note;

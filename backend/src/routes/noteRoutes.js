@@ -8,7 +8,12 @@ import { writeLimiter } from '../middlewares/rateLimit.js';
 import jsonUpload, { imageUpload, fileUpload } from '../middlewares/upload.js';
 import validate, { validateIdParam } from '../middlewares/validate.js';
 import { aiAcceptSchema } from '../validators/ai.js';
-import { createNoteSchema, listNotesQuerySchema, updateNoteSchema } from '../validators/note.js';
+import {
+  bulkNoteSchema,
+  createNoteSchema,
+  listNotesQuerySchema,
+  updateNoteSchema,
+} from '../validators/note.js';
 import { noteLockSchema } from '../validators/template.js';
 import { noteTagSchema } from '../validators/tag.js';
 
@@ -22,6 +27,7 @@ router.get('/', validate(listNotesQuerySchema, 'query'), noteController.list);
 router.post('/', writeLimiter, validate(createNoteSchema), noteController.create);
 router.get('/export', noteController.exportNotes);
 router.post('/import', writeLimiter, jsonUpload.single('file'), noteController.importNotes);
+router.post('/bulk', writeLimiter, validate(bulkNoteSchema), noteController.bulk);
 router.get('/counts', noteController.counts);
 router.get('/:id', validateIdParam, noteController.get);
 router.put('/:id', writeLimiter, validateIdParam, validate(updateNoteSchema), noteController.update);

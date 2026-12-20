@@ -3,6 +3,7 @@ import toast from 'react-hot-toast';
 import { useNavigate } from 'react-router-dom';
 
 import {
+  bulkNotes,
   deleteNote,
   getNoteCounts,
   permanentlyDeleteNote,
@@ -14,10 +15,12 @@ import { getTaskSummary } from '../api/tasks.js';
 import { listTags } from '../api/tags.js';
 import ConfirmDialog from '../components/ConfirmDialog.jsx';
 import EmptyState from '../components/EmptyState.jsx';
+import FolderBreadcrumbs from '../components/FolderBreadcrumbs.jsx';
 import Logo from '../components/Logo.jsx';
 import ManageLibraryDialog from '../components/ManageLibraryDialog.jsx';
 import NoteCard from '../components/NoteCard.jsx';
 import NotePreview from '../components/NotePreview.jsx';
+import NotesBulkBar from '../components/NotesBulkBar.jsx';
 import NotificationBell from '../components/NotificationBell.jsx';
 import NotesToolbar from '../components/NotesToolbar.jsx';
 import ShortcutsDialog from '../components/ShortcutsDialog.jsx';
@@ -69,6 +72,16 @@ const SECTION_LABELS = {
 };
 
 const ACTIVE_VIEWS = new Set(['all', 'recent', 'pinned', 'favorites']);
+
+function bulkSuccessMessage(action, count) {
+  const noun = count === 1 ? 'note' : 'notes';
+  if (action === 'move') return `Moved ${count} ${noun}`;
+  if (action === 'archive') return `Archived ${count} ${noun}`;
+  if (action === 'unarchive') return `Restored ${count} ${noun}`;
+  if (action === 'trash') return `Moved ${count} ${noun} to Trash`;
+  if (action === 'restore') return `Restored ${count} ${noun}`;
+  return `Updated ${count} ${noun}`;
+}
 
 function noteTime(value) {
   const time = new Date(value ?? 0).getTime();
@@ -125,6 +138,10 @@ export default function Dashboard() {
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [manageKind, setManageKind] = useState(null);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [selectionMode, setSelectionMode] = useState(false);
+  const [selectedIds, setSelectedIds] = useState(() => new Set());
+  const [bulkBusy, setBulkBusy] = useState(false);
+  const [pendingBulkTrash, setPendingBulkTrash] = useState(false);
   const [notesView, setNotesView] = useState(() => {
     try {
       return window.localStorage.getItem('notes-view') === 'list' ? 'list' : 'grid';
@@ -260,21 +277,34 @@ export default function Dashboard() {
     if (searchOpen) searchInputRef.current?.focus();
   }, [searchOpen]);
 
-  const updateFilter = useCallback((key, value) => {
-    setFilters((current) => ({ ...current, [key]: value }));
+  const resetSelection = useCallback(() => {
+    setSelectionMode(false);
+    setSelectedIds(new Set());
   }, []);
 
-  const closeSearch = useCallback(({ restoreFocus = false } = {}) => {
-    setSearchOpen(false);
-    // Never leave a hidden search filter running once the field collapses.
-    setFilters((current) => ({ ...current, search: '' }));
-    if (restoreFocus) {
-      // Blur a focused field before handing focus back to the trigger, so the
-      // next shortcut key doesn't get typed into the collapsed search box.
-      searchInputRef.current?.blur();
-      searchTriggerRef.current?.focus();
-    }
-  }, []);
+  const updateFilter = useCallback(
+    (key, value) => {
+      setFilters((current) => ({ ...current, [key]: value }));
+      resetSelection();
+    },
+    [resetSelection],
+  );
+
+  const closeSearch = useCallback(
+    ({ restoreFocus = false } = {}) => {
+      setSearchOpen(false);
+      // Never leave a hidden search filter running once the field collapses.
+      setFilters((current) => ({ ...current, search: '' }));
+      resetSelection();
+      if (restoreFocus) {
+        // Blur a focused field before handing focus back to the trigger, so the
+        // next shortcut key doesn't get typed into the collapsed search box.
+        searchInputRef.current?.blur();
+        searchTriggerRef.current?.focus();
+      }
+    },
+    [resetSelection],
+  );
 
   const openSearch = useCallback(() => {
     setMenuOpen(false);
@@ -293,39 +323,51 @@ export default function Dashboard() {
     }
   }, []);
 
-  const handleSelectSection = useCallback((next) => {
-    setSection(next);
-    setFilters((current) => ({
-      ...current,
-      categoryId: null,
-      tagId: null,
-      from: '',
-      to: '',
-    }));
-    setPreviewRequest(null);
-  }, []);
+  const handleSelectSection = useCallback(
+    (next) => {
+      setSection(next);
+      setFilters((current) => ({
+        ...current,
+        categoryId: null,
+        tagId: null,
+        from: '',
+        to: '',
+      }));
+      setPreviewRequest(null);
+      resetSelection();
+    },
+    [resetSelection],
+  );
 
-  const handleSelectCategory = useCallback((categoryId) => {
-    setSection('all');
-    setFilters((current) => ({
-      ...current,
-      categoryId: current.categoryId === categoryId ? null : categoryId,
-      tagId: null,
-      from: '',
-      to: '',
-    }));
-  }, []);
+  const handleSelectCategory = useCallback(
+    (categoryId) => {
+      setSection('all');
+      setFilters((current) => ({
+        ...current,
+        categoryId: current.categoryId === categoryId ? null : categoryId,
+        tagId: null,
+        from: '',
+        to: '',
+      }));
+      resetSelection();
+    },
+    [resetSelection],
+  );
 
-  const handleSelectTag = useCallback((tagId) => {
-    setSection('all');
-    setFilters((current) => ({
-      ...current,
-      tagId: current.tagId === tagId ? null : tagId,
-      categoryId: null,
-      from: '',
-      to: '',
-    }));
-  }, []);
+  const handleSelectTag = useCallback(
+    (tagId) => {
+      setSection('all');
+      setFilters((current) => ({
+        ...current,
+        tagId: current.tagId === tagId ? null : tagId,
+        categoryId: null,
+        from: '',
+        to: '',
+      }));
+      resetSelection();
+    },
+    [resetSelection],
+  );
 
   function handleApplyFilters(next) {
     if (section !== 'archive' && section !== 'trash') {
@@ -338,6 +380,7 @@ export default function Dashboard() {
       from: next.from,
       to: next.to,
     }));
+    resetSelection();
   }
 
   function clearAllFilters() {
@@ -349,6 +392,7 @@ export default function Dashboard() {
       from: '',
       to: '',
     }));
+    resetSelection();
   }
 
   function countLabel() {
@@ -433,20 +477,30 @@ export default function Dashboard() {
       setNotes((current) => current.filter((item) => item.id !== id));
       refreshMeta();
     };
+    const onBulkUpdated = () => {
+      reload();
+      refreshMeta();
+    };
 
     socket.on('note:created', onCreated);
     socket.on('note:updated', onUpdated);
     socket.on('note:deleted', onDeleted);
+    socket.on('note:bulk_updated', onBulkUpdated);
 
     return () => {
       socket.off('note:created', onCreated);
       socket.off('note:updated', onUpdated);
       socket.off('note:deleted', onDeleted);
+      socket.off('note:bulk_updated', onBulkUpdated);
     };
-  }, [socket, setNotes, section, filters.sort, refreshMeta, matchesSection]);
+  }, [socket, setNotes, section, filters.sort, refreshMeta, matchesSection, reload]);
 
   const dialogOpen =
-    shortcutsOpen || Boolean(manageKind) || Boolean(pendingPermanent) || logoutConfirmOpen;
+    shortcutsOpen ||
+    Boolean(manageKind) ||
+    Boolean(pendingPermanent) ||
+    pendingBulkTrash ||
+    logoutConfirmOpen;
 
   useEffect(() => {
     const onKeyDown = (event) => {
@@ -656,6 +710,74 @@ export default function Dashboard() {
     if (manageKind === 'tag' && filters.tagId === id) {
       setFilters((current) => ({ ...current, tagId: null }));
     }
+  }
+
+  function handleToggleSelectionMode() {
+    if (selectionMode) {
+      setSelectionMode(false);
+      setSelectedIds(new Set());
+    } else {
+      setSelectionMode(true);
+    }
+  }
+
+  function handleToggleSelect(noteId) {
+    setSelectedIds((current) => {
+      const next = new Set(current);
+      if (next.has(noteId)) next.delete(noteId);
+      else next.add(noteId);
+      return next;
+    });
+  }
+
+  function handleToggleAllLoaded() {
+    setSelectedIds((current) => {
+      const allLoaded = notes.length > 0 && notes.every((note) => current.has(note.id));
+      return allLoaded ? new Set() : new Set(notes.map((note) => note.id));
+    });
+  }
+
+  async function runBulkAction(action, folderId = null) {
+    if (bulkBusy) return;
+    const ids = [...selectedIds];
+    if (ids.length === 0) return;
+    setBulkBusy(true);
+    try {
+      const data = await bulkNotes({ ids, action, folderId });
+      const count = data?.updated ?? ids.length;
+      toast.success(bulkSuccessMessage(action, count));
+      setPendingBulkTrash(false);
+      setSelectionMode(false);
+      setSelectedIds(new Set());
+      if (previewRequest && ids.includes(previewRequest.id)) setPreviewRequest(null);
+      await Promise.all([Promise.resolve(reload()), refreshMeta()]);
+    } catch (err) {
+      toast.error(getErrorMessage(err, 'Could not update the selected notes'));
+    } finally {
+      setBulkBusy(false);
+    }
+  }
+
+  function handleBulkAction(action, folderId) {
+    if (bulkBusy || selectedIds.size === 0) return;
+    if (action === 'trash') {
+      setPendingBulkTrash(true);
+      return;
+    }
+    runBulkAction(action, folderId);
+  }
+
+  function handleBreadcrumbSelect(folderId) {
+    setSection('all');
+    resetSelection();
+    setFilters((current) => ({
+      ...current,
+      categoryId: folderId,
+      tagId: null,
+      from: '',
+      to: '',
+    }));
+    setPreviewRequest(null);
   }
 
   function clearSearchFromEmptyState() {
@@ -1048,7 +1170,32 @@ export default function Dashboard() {
             view={notesView}
             onViewChange={changeNotesView}
             onOpenChange={handleToolbarOpenChange}
+            selectionMode={selectionMode}
+            onToggleSelectionMode={handleToggleSelectionMode}
           />
+
+          <FolderBreadcrumbs
+            categories={categories}
+            activeId={filters.categoryId}
+            onSelect={handleBreadcrumbSelect}
+            onAll={() => handleSelectSection('all')}
+          />
+
+          {selectionMode && (
+            <NotesBulkBar
+              selectedCount={selectedIds.size}
+              loadedCount={notes.length}
+              allSelected={
+                notes.length > 0 && notes.every((note) => selectedIds.has(note.id))
+              }
+              onToggleAll={handleToggleAllLoaded}
+              onClear={() => setSelectedIds(new Set())}
+              folders={categories}
+              section={section}
+              busy={bulkBusy}
+              onAction={handleBulkAction}
+            />
+          )}
 
           {loading && (
             <div
@@ -1099,6 +1246,9 @@ export default function Dashboard() {
                   onCreateTask={(selected) => navigate(`/tasks?new=1&noteId=${selected.id}`)}
                   searchTerm={debouncedSearch}
                   busy={busyNoteIds.has(note.id)}
+                  selectable={selectionMode}
+                  selected={selectedIds.has(note.id)}
+                  onSelect={handleToggleSelect}
                 />
               ))}
             </div>
@@ -1139,6 +1289,19 @@ export default function Dashboard() {
         onConfirm={confirmPermanentDelete}
         onCancel={() => {
           if (!deletingPermanent) setPendingPermanent(null);
+        }}
+      />
+
+      <ConfirmDialog
+        open={pendingBulkTrash}
+        title="Move selected notes to Trash?"
+        message={`${selectedIds.size} selected ${
+          selectedIds.size === 1 ? 'note' : 'notes'
+        } will be moved to Trash. You can restore them later.`}
+        confirmLabel={bulkBusy ? 'Moving…' : 'Move to Trash'}
+        onConfirm={() => runBulkAction('trash')}
+        onCancel={() => {
+          if (!bulkBusy) setPendingBulkTrash(false);
         }}
       />
 

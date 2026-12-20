@@ -7,6 +7,7 @@ import { attachTagToNote, detachTagFromNote, listTags } from '../api/tags.js';
 import Modal from './Modal.jsx';
 import { CloseIcon, FileTextIcon, PlusIcon } from './Icons.jsx';
 import { getErrorMessage } from '../utils/errors.js';
+import { folderOptionList } from '../utils/folders.js';
 import {
   PRIORITIES,
   PRIORITY_LABELS,
@@ -163,9 +164,14 @@ export default function TaskDialog({
   }, [form.noteMode, notes, task, initialNote]);
 
   const categoryOptions = useMemo(() => {
-    const names = categories.map((category) => category.name);
-    if (noteCategory && !names.some((name) => name === noteCategory)) names.push(noteCategory);
-    return names;
+    const options = folderOptionList(categories, { includeAll: true }).map((category) => ({
+      name: category.name,
+      label: category.label,
+    }));
+    if (noteCategory && !options.some((option) => option.name === noteCategory)) {
+      options.push({ name: noteCategory, label: noteCategory });
+    }
+    return options;
   }, [categories, noteCategory]);
 
   if (!open) return null;
@@ -532,9 +538,9 @@ export default function TaskDialog({
                     onChange={(event) => setNoteCategory(event.target.value)}
                   >
                     <option value="">No category</option>
-                    {categoryOptions.map((name) => (
-                      <option key={name} value={name}>
-                        {name}
+                    {categoryOptions.map((option) => (
+                      <option key={option.name} value={option.name}>
+                        {option.label}
                       </option>
                     ))}
                   </select>

@@ -34,6 +34,9 @@ export default function NoteCard({
   onCreateTask,
   searchTerm = '',
   busy = false,
+  selectable = false,
+  selected = false,
+  onSelect,
 }) {
   const isLocked = Boolean(note.locked);
   const preview = isLocked ? 'Locked note — unlock to view the body.' : htmlToText(note.content).slice(0, 140);
@@ -163,6 +166,7 @@ export default function NoteCard({
   }, [menuOpen]);
 
   function handlePointerDown(event) {
+    if (selectable) return;
     if (!onPreview) return;
     if (event.button !== undefined && event.button !== 0) return;
     if (event.isPrimary === false) return;
@@ -208,6 +212,10 @@ export default function NoteCard({
   }
 
   function handleOpenClick(event) {
+    if (selectable) {
+      onSelect?.(note.id);
+      return;
+    }
     if (Date.now() < suppressClickUntil.current) {
       suppressClickUntil.current = 0;
       event.preventDefault();
@@ -245,7 +253,9 @@ export default function NoteCard({
     <article
       className={`note-card${note.pinned && !isTrashed && !isArchived ? ' note-card--pinned' : ''}${
         isArchived ? ' note-card--archived' : ''
-      }${isTrashed ? ' note-card--trashed' : ''}`}
+      }${isTrashed ? ' note-card--trashed' : ''}${
+        selectable ? ' note-card--selectable' : ''
+      }${selected ? ' note-card--selected' : ''}`}
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerEnd}
@@ -254,6 +264,16 @@ export default function NoteCard({
       onContextMenu={(event) => event.preventDefault()}
     >
       <div className="note-card__top">
+        {selectable && (
+          <label className="note-card__select">
+            <input
+              type="checkbox"
+              checked={selected}
+              onChange={() => onSelect?.(note.id)}
+              aria-label={`Select ${displayTitle}`}
+            />
+          </label>
+        )}
         <div className="note-card__badges">
           {note.pinned && !isTrashed && !isArchived && (
             <span className="note-card__indicator" title="Pinned">
@@ -345,7 +365,7 @@ export default function NoteCard({
           type="button"
           className="note-card__body"
           onClick={handleOpenClick}
-          aria-label={`Open ${displayTitle}`}
+          aria-label={selectable ? `Toggle selection for ${displayTitle}` : `Open ${displayTitle}`}
         >
           <h3>
             <Highlight text={displayTitle} query={searchTerm} />
