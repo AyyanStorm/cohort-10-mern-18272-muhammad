@@ -37,6 +37,7 @@ import {
 import { getErrorMessage } from '../utils/errors.js';
 import { NOTEBOOK_COVERS, notebookCoverStyle } from '../utils/customization.js';
 import { ViewEditor, ProjectViews } from '../components/ProjectViews.jsx';
+import { applyTemplate, createTemplate, listTemplates } from '../api/templates.js';
 
 const STATUS_LABELS = { active: 'Active', paused: 'Paused', completed: 'Completed', archived: 'Archived' };
 
@@ -133,6 +134,9 @@ export default function Projects() {
   const [newColumnName, setNewColumnName] = useState('');
   const [activeViewId, setActiveViewId] = useState('board');
   const [viewDialogOpen, setViewDialogOpen] = useState(false);
+  const [templatesOpen, setTemplatesOpen] = useState(false);
+  const [boardTemplates, setBoardTemplates] = useState([]);
+  const [templateBusy, setTemplateBusy] = useState(false);
   const [taskDrafts, setTaskDrafts] = useState({});
   const [dragTaskId, setDragTaskId] = useState(null);
   const [dropColumnId, setDropColumnId] = useState(null);
@@ -318,6 +322,56 @@ export default function Projects() {
     }
   }
 
+  async function openTemplates() {
+    setTemplatesOpen(true);
+    setTemplateBusy(true);
+    try {
+      const templates = await listTemplates();
+      setBoardTemplates(templates.filter((item) => item.kind === 'board' || item.kind === 'project'));
+    } catch (err) {
+      toast.error(getErrorMessage(err, 'Could not load templates'));
+    } finally {
+      setTemplateBusy(false);
+    }
+  }
+
+  async function applyBoardTemplate(template) {
+    setTemplateBusy(true);
+    try {
+      const created = await applyTemplate(template.id);
+      toast.success('Project created from template');
+      setTemplatesOpen(false);
+      await loadProjects(archivedView);
+      setSelectedId(created.project.id);
+    } catch (err) {
+      toast.error(getErrorMessage(err, 'Could not apply the template'));
+    } finally {
+      setTemplateBusy(false);
+    }
+  }
+
+  async function saveAsTemplate() {
+    if (!project || busy) return;
+    setBusy(true);
+    try {
+      await createTemplate({
+        name: `${project.name} template`,
+        kind: 'board',
+        description: project.description ?? '',
+        data: {
+          description: project.description ?? '',
+          color: project.color ?? null,
+          columns: columns.map((column) => ({ name: column.name, color: column.color, isDone: column.isDone, position: column.position })),
+        },
+      });
+      toast.success('Board saved as template');
+    } catch (err) {
+      toast.error(getErrorMessage(err, 'Could not save the template'));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <main id="main-content" className="shell shell--dashboard projects-shell">
       <header className="app-header projects-header">
@@ -331,6 +385,7 @@ export default function Projects() {
         </div>
         <div className="header-actions">
           <WorkspaceSwitcher variant="compact" />
+          <button type="button" className="btn btn--ghost" onClick={openTemplates}><FolderIcon size={16} /><span>From template</span></button>
           <button type="button" className="btn btn--primary" onClick={() => setDialog({ project: null })}>
             <PlusIcon size={16} />
             <span>New project</span>
@@ -396,6 +451,7 @@ export default function Projects() {
                 <div className="project-overview__actions">
                   <button type="button" className="icon-text-btn" onClick={() => setDialog({ project })} disabled={busy}><EditIcon size={15} /> Edit</button>
                   <button type="button" className="icon-text-btn" onClick={() => runProjectAction(duplicateProject, 'Project duplicated')} disabled={busy}><CopyIcon size={15} /> Duplicate</button>
+                  <button type="button" className="icon-text-btn" onClick={saveAsTemplate} disabled={busy}>Save as template</button>
                   {project.archived ? (
                     <button type="button" className="icon-text-btn" onClick={() => runProjectAction(unarchiveProject, 'Project restored')} disabled={busy}><RestoreIcon size={15} /> Restore</button>
                   ) : (
@@ -523,6 +579,32 @@ export default function Projects() {
           )}
         </section>
       </div>
+
+      {templatesOpen && (
+        <Modal open={templatesOpen} titleId="board-templates-title" onClose={() => setTemplatesOpen(false)} className="project-dialog">
+          <div className="project-dialog__head">
+            <h2 id="board-templates-title">Project templates</h2>
+            <button type="button" className="modal-close" aria-label="Close templates" onClick={() => setTemplatesOpen(false)}><CloseIcon size={18} /></button>
+          </div>
+          {templateBusy && boardTemplates.length === 0 ? (
+            <p className="muted">Loading templates…</p>
+          ) : boardTemplates.length === 0 ? (
+            <p className="muted">No board templates yet. Open a project and choose “Save as template” to create one.</p>
+          ) : (
+            <ul className="project-template-list">
+              {boardTemplates.map((template) => (
+                <li key={template.id}>
+                  <div>
+                    <strong>{template.name}</strong>
+                    <small>{template.description || `${template.data?.columns?.length ?? 0} columns`}</small>
+                  </div>
+                  <button type="button" className="btn btn--primary" disabled={templateBusy} onClick={() => applyBoardTemplate(template)}>Use template</button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Modal>
+      )}
 
       {viewDialogOpen && project && (
         <ViewEditor

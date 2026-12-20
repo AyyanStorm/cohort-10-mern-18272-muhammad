@@ -1,7 +1,7 @@
 import apiClient from './client.js';
 
-export async function listTemplates() {
-  const response = await apiClient.get('/templates');
+export async function listTemplates(kind = null) {
+  const response = await apiClient.get('/templates', { params: kind ? { kind } : {} });
   return response.data.data.templates;
 }
 
@@ -17,4 +17,9 @@ export async function updateTemplate(id, payload) {
 
 export async function deleteTemplate(id) {
   await apiClient.delete(`/templates/${id}`);
+}
+
+export async function applyTemplate(id) {
+  const response = await apiClient.post(`/templates/${id}/apply`);
+  return response.data.data.project;
 }

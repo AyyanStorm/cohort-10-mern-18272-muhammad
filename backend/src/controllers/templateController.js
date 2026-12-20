@@ -10,8 +10,13 @@ function parseId(raw) {
 
 export const templateController = {
   list: asyncHandler(async (req, res) => {
-    const data = await templateService.list(req.user.id);
+    const data = await templateService.list(req.user.id, req.query.kind);
     res.json({ success: true, data });
+  }),
+
+  apply: asyncHandler(async (req, res) => {
+    const data = await templateService.apply(req.user.id, parseId(req.params.id));
+    res.status(201).json({ success: true, data });
   }),
 
   create: asyncHandler(async (req, res) => {

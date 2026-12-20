@@ -11727,3 +11727,9 @@ button.note-card__body:active:not(:disabled) {
 .task-comments p { margin: 0; font-size: 12px; color: var(--text-secondary); white-space: pre-wrap; overflow-wrap: anywhere; }
 .task-comments button { border: 0; background: transparent; color: var(--text-muted); cursor: pointer; padding: 2px; }
 .task-comments button:hover { color: var(--danger); }
+
+/* Project templates */
+.project-template-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.project-template-list li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px; border: 1px solid var(--border-subtle); border-radius: 9px; background: var(--surface-elevated); }
+.project-template-list li div { display: grid; gap: 2px; }
+.project-template-list small { color: var(--text-muted); font-size: 11px; }

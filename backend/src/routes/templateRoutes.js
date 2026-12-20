@@ -13,5 +13,6 @@ router.get('/', templateController.list);
 router.post('/', writeLimiter, validate(templatePayloadSchema), templateController.create);
 router.put('/:id', writeLimiter, validateIdParam, validate(templatePayloadSchema), templateController.update);
 router.delete('/:id', writeLimiter, validateIdParam, templateController.remove);
+router.post('/:id/apply', writeLimiter, validateIdParam, templateController.apply);
 
 export default router;

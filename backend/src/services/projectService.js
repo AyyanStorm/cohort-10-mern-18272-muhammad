@@ -150,6 +150,36 @@ async function duplicate(userId, projectId) {
   return detail(userId, copy.id);
 }
 
+
+async function createFromTemplate(userId, template) {
+  const data = template.data && typeof template.data === 'object' ? template.data : {};
+  const templateColumns = Array.isArray(data.columns) ? data.columns.slice(0, MAX_COLUMNS) : [];
+  const project = await projectRepository.create({
+    userId,
+    name: (data.name || template.name || 'Untitled project').slice(0, 120),
+    description: String(data.description ?? template.description ?? '').trim().slice(0, 2000),
+    status: data.status ?? 'active',
+    color: data.color ?? null,
+    deadline: cleanDate(data.deadline) ?? null,
+  });
+  const columns = templateColumns.length > 0
+    ? templateColumns.map((column) => ({
+        name: String(column.name ?? 'Column').trim().slice(0, 80) || 'Column',
+        color: column.color ?? null,
+        isDone: Boolean(column.isDone),
+        position: column.position,
+      }))
+    : DEFAULT_COLUMNS;
+  for (const column of columns) {
+    await projectRepository.createColumn({ projectId: project.id, userId, ...column });
+  }
+  for (const view of DEFAULT_VIEWS) {
+    await projectRepository.createView({ projectId: project.id, userId, ...view });
+  }
+  await projectRepository.recordActivity(project.id, userId, 'project.created', `From template: ${template.name}`);
+  return detail(userId, project.id);
+}
+
 async function createColumn(userId, projectId, payload) {
   ensureProject(await projectRepository.findByIdForUser(projectId, userId));
   const columns = await projectRepository.listColumns(projectId, userId);
@@ -282,6 +312,7 @@ export const projectService = {
   get: detail,
   tasks: listTasks,
   create,
+  createFromTemplate,
   update,
   archive: (userId, projectId) => setArchived(userId, projectId, true),
   unarchive: (userId, projectId) => setArchived(userId, projectId, false),
