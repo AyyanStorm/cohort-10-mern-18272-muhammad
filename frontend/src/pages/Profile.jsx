@@ -488,6 +488,7 @@ function ExportImportCard() {
         <button type="button" className="ghost" onClick={handleExport} disabled={exporting}>
           {exporting ? 'Preparing your export…' : 'Export'}
         </button>
+        <Link to="/data" className="ghost">Import center</Link>
         <button
           type="button"
           className="ghost"

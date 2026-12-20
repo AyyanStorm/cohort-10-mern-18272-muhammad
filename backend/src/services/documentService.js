@@ -383,3 +383,5 @@ export const documentService = {
 };
 
 export default documentService;
+
+export { extractPdfText };
