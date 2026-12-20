@@ -1,6 +1,7 @@
 import { logger } from '../config/logger.js';
 import env from '../config/env.js';
 import passwordResetTokenRepository from '../repositories/passwordResetTokenRepository.js';
+import sessionRepository from '../repositories/sessionRepository.js';
 import tokenRepository from '../repositories/tokenRepository.js';
 import { invalidateUserAuthCache } from '../middlewares/authCache.js';
 import { isSuspensionActive } from './accessControl.js';
@@ -35,7 +36,8 @@ export const authService = {
 
     // Signing up logs the user in: the same token/cookie flow as login, so the
     // client never has to send a second request with the password it just typed.
-    const { token, jti } = signAccessToken(user);
+    const { token, jti, expiresAt } = signAccessToken(user);
+    await sessionRepository.create({ userId: user.id, jti, expiresAt });
     logger.info({ event: 'auth.signup', userId: user.id, jti }, 'user signed up');
     return { user: toPublicUser(user), token };
   },
@@ -61,7 +63,8 @@ export const authService = {
     }
 
     await userRepository.touchLastLogin(user.id);
-    const { token, jti } = signAccessToken(user);
+    const { token, jti, expiresAt } = signAccessToken(user);
+    await sessionRepository.create({ userId: user.id, jti, expiresAt });
     logger.info({ event: 'auth.login', userId: user.id, jti }, 'user logged in');
 
     return { token, user: toPublicUser(user) };
@@ -77,6 +80,7 @@ export const authService = {
       userId,
       expiresAt: new Date(exp * 1000),
     });
+    await sessionRepository.revokeByJti(jti);
 
     logger.info({ event: 'auth.logout', userId, jti }, 'user logged out');
   },
