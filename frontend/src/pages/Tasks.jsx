@@ -58,6 +58,7 @@ const TASK_VIEW_STORAGE_KEY = 'memospace-tasks-view';
 const SECTION_LABELS = {
   active: 'All Tasks',
   today: 'Today',
+  week: 'This week',
   archive: 'Archive',
   trash: 'Trash',
 };
@@ -102,7 +103,7 @@ export default function Tasks() {
 
   const [menuOpen, setMenuOpen] = useState(false);
   const [section, setSection] = useState(() => {
-    if (['today', 'archive', 'trash'].includes(initialSectionParam)) return initialSectionParam;
+    if (['today', 'week', 'archive', 'trash'].includes(initialSectionParam)) return initialSectionParam;
     return 'active';
   });
   const [filters, setFilters] = useState(() => ({
@@ -155,7 +156,7 @@ export default function Tasks() {
   const query = useMemo(() => {
     const params = {
       sort,
-      view: section === 'today' ? 'today' : section === 'archive' ? 'archive' : section === 'trash' ? 'trash' : 'active',
+      view: section === 'today' ? 'today' : section === 'week' ? 'week' : section === 'archive' ? 'archive' : section === 'trash' ? 'trash' : 'active',
       limit: 500,
     };
     if (debouncedSearch) params.search = debouncedSearch;
@@ -1099,6 +1100,7 @@ export default function Tasks() {
           initialTitle={dialogState.initialTitle}
           initialDescription={dialogState.initialDescription}
           initialStatus={dialogState.initialStatus}
+          availableTasks={tasks}
           onClose={() => setDialogState(null)}
           onOpenNote={(noteId) => {
             setDialogState(null);

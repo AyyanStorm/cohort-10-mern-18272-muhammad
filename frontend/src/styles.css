@@ -11720,3 +11720,10 @@ button.note-card__body:active:not(:disabled) {
   .project-calendar__cell { min-height: 54px; }
   .project-form__row { grid-template-columns: 1fr; }
 }
+
+/* Task workflows: recurrence, dependencies and comments */
+.task-comments { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 6px; }
+.task-comments li { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; padding: 7px 9px; border: 1px solid var(--border-subtle); border-radius: 8px; background: var(--bg-secondary); }
+.task-comments p { margin: 0; font-size: 12px; color: var(--text-secondary); white-space: pre-wrap; overflow-wrap: anywhere; }
+.task-comments button { border: 0; background: transparent; color: var(--text-muted); cursor: pointer; padding: 2px; }
+.task-comments button:hover { color: var(--danger); }
