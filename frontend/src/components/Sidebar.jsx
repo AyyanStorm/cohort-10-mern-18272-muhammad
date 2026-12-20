@@ -99,7 +99,9 @@ export default function Sidebar({
   }
 
   const [collapsed, setCollapsed] = useState(() => new Set());
+  const [collapsedTags, setCollapsedTags] = useState(() => new Set());
   const folderTree = useMemo(() => buildFolderTree(categories), [categories]);
+  const tagTree = useMemo(() => buildFolderTree(tags), [tags]);
   const pinnedFolders = useMemo(
     () => flattenFolderTree(folderTree).filter((folder) => folder.pinned),
     [folderTree],
@@ -151,6 +153,58 @@ export default function Sidebar({
           {hasChildren && !isCollapsed && (
             <ul className="sidebar-nav__list sidebar-nav__list--nested">
               {renderFolders(category.children, depth + 1)}
+            </ul>
+          )}
+        </li>
+      );
+    });
+  }
+
+  function toggleTag(tagId) {
+    setCollapsedTags((previous) => {
+      const next = new Set(previous);
+      if (next.has(tagId)) next.delete(tagId);
+      else next.add(tagId);
+      return next;
+    });
+  }
+
+  function renderTags(nodes, depth = 0) {
+    return nodes.map((tag) => {
+      const active = section === 'all' && activeTagId === tag.id;
+      const hasChildren = tag.children.length > 0;
+      const isCollapsed = collapsedTags.has(tag.id);
+      return (
+        <li key={tag.id}>
+          <div className="sidebar-folder-row" style={{ paddingLeft: `${depth * 14}px` }}>
+            {hasChildren ? (
+              <button
+                type="button"
+                className="sidebar-folder-toggle"
+                aria-label={`${isCollapsed ? 'Expand' : 'Collapse'} ${tag.name}`}
+                aria-expanded={!isCollapsed}
+                onClick={() => toggleTag(tag.id)}
+              >
+                {isCollapsed ? <ChevronRightIcon size={14} /> : <ChevronDownIcon size={14} />}
+              </button>
+            ) : (
+              <span className="sidebar-folder-toggle sidebar-folder-toggle--spacer" aria-hidden="true" />
+            )}
+            <button
+              type="button"
+              className={`nav-item nav-item--sub${active ? ' nav-item--active' : ''}`}
+              aria-current={active ? 'page' : undefined}
+              aria-pressed={active}
+              onClick={() => choose(() => onSelectTag(tag.id))}
+            >
+              <TagIcon size={16} style={folderIconStyle(safeColor(tag.color))} />
+              <span className="nav-item__label">{tag.name}</span>
+              <Count value={tag.noteCount} />
+            </button>
+          </div>
+          {hasChildren && !isCollapsed && (
+            <ul className="sidebar-nav__list sidebar-nav__list--nested">
+              {renderTags(tag.children, depth + 1)}
             </ul>
           )}
         </li>
@@ -383,26 +437,7 @@ export default function Sidebar({
           {tags.length === 0 ? (
             <p className="sidebar-nav__empty">No tags yet. Add tags from a note.</p>
           ) : (
-            <ul className="sidebar-nav__list">
-              {tags.map((tag) => {
-                const active = section === 'all' && activeTagId === tag.id;
-                return (
-                  <li key={tag.id}>
-                    <button
-                      type="button"
-                      className={`nav-item nav-item--sub${active ? ' nav-item--active' : ''}`}
-                      aria-current={active ? 'page' : undefined}
-                      aria-pressed={active}
-                      onClick={() => choose(() => onSelectTag(tag.id))}
-                    >
-                      <TagIcon size={16} style={folderIconStyle(safeColor(tag.color))} />
-                      <span className="nav-item__label">{tag.name}</span>
-                      <Count value={tag.noteCount} />
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
+            <ul className="sidebar-nav__list">{renderTags(tagTree)}</ul>
           )}
         </div>
       </nav>
