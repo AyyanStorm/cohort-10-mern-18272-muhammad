@@ -44,6 +44,26 @@ export async function restoreNoteVersion(id, versionId) {
   return response.data.data.note;
 }
 
+export async function lockNote(id, password) {
+  const response = await apiClient.post(`/notes/${id}/lock`, { password });
+  return response.data.data.note;
+}
+
+export async function unlockNote(id, password) {
+  const response = await apiClient.post(`/notes/${id}/unlock`, { password });
+  return response.data.data.note;
+}
+
+export async function exportNoteDocx(id) {
+  const response = await apiClient.get(`/notes/${id}/export/docx`, { responseType: 'blob' });
+  const disposition = response.headers['content-disposition'] || '';
+  const match = disposition.match(/filename="([^"]+)"/);
+  return {
+    blob: response.data,
+    filename: match?.[1] || 'note.docx',
+  };
+}
+
 export async function permanentlyDeleteNote(id) {
   await apiClient.delete(`/notes/${id}/permanent`);
 }

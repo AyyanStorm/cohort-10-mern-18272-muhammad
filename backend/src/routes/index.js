@@ -9,6 +9,7 @@ import notificationRoutes from './notificationRoutes.js';
 import reminderRoutes from './reminderRoutes.js';
 import tagRoutes from './tagRoutes.js';
 import taskRoutes from './taskRoutes.js';
+import templateRoutes from './templateRoutes.js';
 import userRoutes from './userRoutes.js';
 
 const router = Router();
@@ -23,5 +24,6 @@ router.use('/tasks', taskRoutes);
 router.use('/notifications', notificationRoutes);
 router.use('/reminders', reminderRoutes);
 router.use('/events', eventRoutes);
+router.use('/templates', templateRoutes);
 
 export default router;

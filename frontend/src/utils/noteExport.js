@@ -68,8 +68,7 @@ export function buildNoteHtml(note) {
 </html>`;
 }
 
-export function downloadTextFile(filename, content, mime = 'text/plain;charset=utf-8') {
-  const blob = new Blob([content], { type: mime });
+export function downloadBlobFile(filename, blob) {
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
@@ -78,6 +77,10 @@ export function downloadTextFile(filename, content, mime = 'text/plain;charset=u
   link.click();
   link.remove();
   window.setTimeout(() => URL.revokeObjectURL(url), 0);
+}
+
+export function downloadTextFile(filename, content, mime = 'text/plain;charset=utf-8') {
+  downloadBlobFile(filename, new Blob([content], { type: mime }));
 }
 
 export function printNote(note) {

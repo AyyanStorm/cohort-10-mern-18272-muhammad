@@ -9,6 +9,7 @@ import jsonUpload, { imageUpload } from '../middlewares/upload.js';
 import validate, { validateIdParam } from '../middlewares/validate.js';
 import { aiAcceptSchema } from '../validators/ai.js';
 import { createNoteSchema, listNotesQuerySchema, updateNoteSchema } from '../validators/note.js';
+import { noteLockSchema } from '../validators/template.js';
 import { noteTagSchema } from '../validators/tag.js';
 
 const router = Router();
@@ -27,6 +28,9 @@ router.put('/:id', writeLimiter, validateIdParam, validate(updateNoteSchema), no
 router.delete('/:id', writeLimiter, validateIdParam, noteController.remove);
 router.post('/:id/restore', writeLimiter, validateIdParam, noteController.restore);
 router.post('/:id/duplicate', writeLimiter, validateIdParam, noteController.duplicate);
+router.post('/:id/lock', writeLimiter, validateIdParam, validate(noteLockSchema), noteController.lock);
+router.post('/:id/unlock', writeLimiter, validateIdParam, validate(noteLockSchema), noteController.unlock);
+router.get('/:id/export/docx', validateIdParam, noteController.exportDocx);
 router.get('/:id/versions', validateIdParam, noteController.listVersions);
 router.post(
   '/:id/versions/:versionId/restore',

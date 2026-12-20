@@ -1,3 +1,5 @@
+import bcrypt from 'bcrypt';
+
 import { logger } from '../config/logger.js';
 import aiRepository, { toAiSuggestions } from '../repositories/aiRepository.js';
 import attachmentRepository from '../repositories/attachmentRepository.js';
@@ -11,6 +13,7 @@ import { enqueueForNote } from './aiSuggestions.js';
 import { emitToUser } from '../sockets/emitter.js';
 import { AppError } from '../utils/AppError.js';
 import { contentHash } from '../utils/contentHash.js';
+import { buildDocxBuffer } from '../utils/docx.js';
 import { sanitizeNoteContent, sanitizeTitle } from '../utils/sanitize.js';
 
 // Export/import work in batches so a large library never has to fit in memory.
@@ -38,6 +41,13 @@ function ensureOwnership(note, userId) {
   return note;
 }
 
+// A locked note keeps its title/metadata but withholds the body until the owner
+// enters the lock password. This is a UI/API gate, not end-to-end encryption.
+function withLockView(note) {
+  if (!note || !note.locked) return note;
+  return { ...note, content: '', locked: true };
+}
+
 export const noteService = {
   async list(userId, query) {
     const page = Math.max(1, Number(query.page) || 1);
@@ -53,7 +63,7 @@ export const noteService = {
     const hasMore = page < pages;
 
     return {
-      notes: rows,
+      notes: rows.map(withLockView),
       // `total` and `hasMore` are also mirrored at the top level so a client can
       // page without reading the pagination block. Every existing field keeps
       // its old name and meaning.
@@ -67,6 +77,15 @@ export const noteService = {
     const note = ensureOwnership(await noteRepository.findById(noteId), userId);
     const aiRow = await aiRepository.findSuggestions(note.id);
     const tags = note.tags ?? (await tagRepository.tagsForNote(note.id));
+
+    if (note.locked) {
+      return {
+        ...note,
+        content: '',
+        tags,
+        aiSuggestions: { title: '', tags: [], folder: '', status: 'disabled' },
+      };
+    }
 
     return {
       ...note,
@@ -101,6 +120,9 @@ export const noteService = {
 
   async update(userId, noteId, payload) {
     const existing = ensureOwnership(await noteRepository.findById(noteId), userId);
+    if (existing.locked) {
+      throw new AppError('This note is locked. Unlock it before editing.', 423, 'NOTE_LOCKED');
+    }
 
     const patch = {};
     let metaChanged = false;
@@ -197,6 +219,48 @@ export const noteService = {
     emitToUser(userId, 'note:updated', { note });
     if (textChanged) await queueSuggestions(note.id, userId);
     return note;
+  },
+
+  async lock(userId, noteId, password) {
+    const existing = ensureOwnership(await noteRepository.findById(noteId), userId);
+    const hash = await bcrypt.hash(password, 10);
+    const updated = await noteRepository.updateForUser(existing.id, userId, {
+      lock_password_hash: hash,
+      updated_at: existing.updated_at,
+    });
+    logger.info({ event: 'note.locked', userId, noteId: existing.id }, 'note locked');
+    const view = withLockView(updated);
+    emitToUser(userId, 'note:updated', { note: view });
+    return view;
+  },
+
+  async unlock(userId, noteId, password) {
+    const existing = ensureOwnership(await noteRepository.findById(noteId), userId);
+    if (!existing.locked) {
+      throw new AppError('This note is not locked', 400, 'NOTE_NOT_LOCKED');
+    }
+    const hash = await noteRepository.lockHashForUser(existing.id, userId);
+    const valid = hash ? await bcrypt.compare(password, hash) : false;
+    if (!valid) {
+      throw new AppError('Incorrect note password', 401, 'INVALID_LOCK_PASSWORD');
+    }
+    await noteRepository.updateForUser(existing.id, userId, {
+      lock_password_hash: null,
+      updated_at: existing.updated_at,
+    });
+    const note = await this.get(userId, existing.id);
+    logger.info({ event: 'note.unlocked', userId, noteId: existing.id }, 'note unlocked');
+    emitToUser(userId, 'note:updated', { note });
+    return note;
+  },
+
+  async exportDocx(userId, noteId) {
+    const existing = ensureOwnership(await noteRepository.findById(noteId), userId);
+    if (existing.locked) {
+      throw new AppError('Unlock this note before exporting it.', 423, 'NOTE_LOCKED');
+    }
+    const buffer = buildDocxBuffer({ title: existing.title || 'Untitled note', html: existing.content || '' });
+    return { buffer, title: existing.title || 'Untitled note' };
   },
 
   async listVersions(userId, noteId) {

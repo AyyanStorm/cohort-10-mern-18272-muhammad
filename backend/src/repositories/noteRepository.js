@@ -9,6 +9,7 @@ const COLUMNS = [
   'notes.folder_id',
   'notes.is_pinned',
   'notes.is_favorite',
+  'notes.lock_password_hash',
   'notes.archived_at',
   'notes.deleted_at',
   'notes.created_at',
@@ -31,8 +32,13 @@ function escapeLike(value) {
 
 function toNote(row) {
   if (!row) return null;
-  const { is_pinned, is_favorite, ...rest } = row;
-  return { ...rest, pinned: Boolean(is_pinned), favorite: Boolean(is_favorite) };
+  const { is_pinned, is_favorite, lock_password_hash, ...rest } = row;
+  return {
+    ...rest,
+    pinned: Boolean(is_pinned),
+    favorite: Boolean(is_favorite),
+    locked: Boolean(lock_password_hash),
+  };
 }
 
 function applyFilters(query, { search, from, to, tag, category, view = 'all' }, userId) {
@@ -187,6 +193,11 @@ export const noteRepository = {
   async hashForUser(id, userId) {
     const row = await db('notes').select('content_hash').where({ id, user_id: userId }).first();
     return row?.content_hash ?? null;
+  },
+
+  async lockHashForUser(id, userId) {
+    const row = await db('notes').select('lock_password_hash').where({ id, user_id: userId }).first();
+    return row?.lock_password_hash ?? null;
   },
 
   /**

@@ -45,6 +45,20 @@ export const CopyIcon = (props) => (
   </Svg>
 );
 
+export const LockIcon = (props) => (
+  <Svg {...props}>
+    <rect x="5" y="10" width="14" height="10" rx="2" />
+    <path d="M8 10V7a4 4 0 0 1 8 0v3" />
+  </Svg>
+);
+
+export const TemplateIcon = (props) => (
+  <Svg {...props}>
+    <rect x="4" y="4" width="16" height="16" rx="2" />
+    <path d="M4 9h16M9 9v11" />
+  </Svg>
+);
+
 export const SearchIcon = (props) => (
   <Svg {...props}>
     <circle cx="11" cy="11" r="7" />
