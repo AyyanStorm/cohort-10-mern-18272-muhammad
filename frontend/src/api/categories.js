@@ -5,13 +5,17 @@ export async function listCategories() {
   return response.data.data.categories ?? [];
 }
 
-export async function createCategory(name) {
-  const response = await apiClient.post('/categories', { name });
+export async function createCategory(name, parentId = undefined) {
+  const payload = { name };
+  if (parentId !== undefined) payload.parentId = parentId;
+  const response = await apiClient.post('/categories', payload);
   return response.data.data.category;
 }
 
-export async function renameCategory(id, name) {
-  const response = await apiClient.patch(`/categories/${id}`, { name });
+export async function renameCategory(id, name, parentId = undefined) {
+  const payload = { name };
+  if (parentId !== undefined) payload.parentId = parentId;
+  const response = await apiClient.patch(`/categories/${id}`, payload);
   return response.data.data.category;
 }
 

@@ -46,6 +46,17 @@ export const listNotesQuerySchema = Joi.object({
   limit: Joi.number().integer().min(1).max(50).default(20),
 });
 
+export const bulkNoteSchema = Joi.object({
+  ids: Joi.array().items(Joi.number().integer().min(1)).min(1).max(100).unique().required(),
+  action: Joi.string().valid('move', 'archive', 'unarchive', 'trash', 'restore').required(),
+  folderId: Joi.number().integer().min(1).allow(null),
+}).custom((value, helpers) => {
+  if (value.action === 'move' && value.folderId === undefined) {
+    return helpers.message('A folderId is required to move notes');
+  }
+  return value;
+});
+
 export const importPayloadSchema = Joi.array()
   .items(
     Joi.object({

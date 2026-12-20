@@ -5,6 +5,7 @@ function toCategory(row) {
   return {
     id: row.id,
     name: row.name,
+    parentId: row.parent_id ?? null,
     noteCount: Number(row.note_count ?? 0),
   };
 }
@@ -17,6 +18,7 @@ export const categoryRepository = {
       .select(
         'folders.id',
         'folders.name',
+        'folders.parent_id',
         db('notes')
           .count('notes.id')
           .whereRaw('notes.folder_id = folders.id')
@@ -34,6 +36,7 @@ export const categoryRepository = {
       .select(
         'folders.id',
         'folders.name',
+        'folders.parent_id',
         db('notes')
           .count('notes.id')
           .whereRaw('notes.folder_id = folders.id')
@@ -47,21 +50,32 @@ export const categoryRepository = {
   },
 
   async findByNameForUser(userId, name) {
-    const row = await db('folders').select('id', 'name').where({ user_id: userId, name }).first();
+    const row = await db('folders')
+      .select('id', 'name', 'parent_id')
+      .where({ user_id: userId, name })
+      .first();
     if (!row) return null;
-    return { id: row.id, name: row.name, noteCount: 0 };
+    return { id: row.id, name: row.name, parentId: row.parent_id ?? null, noteCount: 0 };
   },
 
-  async create(userId, name) {
-    const [id] = await db('folders').insert({ user_id: userId, name });
-    return { id, name, noteCount: 0 };
+  async create(userId, name, parentId = null) {
+    const [id] = await db('folders').insert({ user_id: userId, name, parent_id: parentId });
+    return { id, name, parentId: parentId ?? null, noteCount: 0 };
+  },
+
+  async update(userId, categoryId, patch) {
+    const data = {};
+    if (patch.name !== undefined) data.name = patch.name;
+    if (patch.parentId !== undefined) data.parent_id = patch.parentId;
+    if (Object.keys(data).length === 0) return false;
+    const affected = await db('folders')
+      .where({ id: categoryId, user_id: userId })
+      .update(data);
+    return affected === 1;
   },
 
   async rename(userId, categoryId, name) {
-    const affected = await db('folders')
-      .where({ id: categoryId, user_id: userId })
-      .update({ name });
-    return affected === 1;
+    return this.update(userId, categoryId, { name });
   },
 
   async remove(userId, categoryId) {

@@ -1,8 +1,12 @@
+import { useMemo, useState } from 'react';
+
 import {
   ArchiveIcon,
   BellIcon,
   CalendarIcon,
   CheckSquareIcon,
+  ChevronDownIcon,
+  ChevronRightIcon,
   CloseIcon,
   ClockIcon,
   FileTextIcon,
@@ -14,6 +18,7 @@ import {
   TagIcon,
   TrashIcon,
 } from './Icons.jsx';
+import { buildFolderTree } from '../utils/folders.js';
 
 function Count({ value }) {
   return <span className="nav-item__count">{value ?? 0}</span>;
@@ -43,6 +48,61 @@ export default function Sidebar({
   function choose(action) {
     action();
     onClose();
+  }
+
+  const [collapsed, setCollapsed] = useState(() => new Set());
+  const folderTree = useMemo(() => buildFolderTree(categories), [categories]);
+
+  function toggleFolder(folderId) {
+    setCollapsed((previous) => {
+      const next = new Set(previous);
+      if (next.has(folderId)) next.delete(folderId);
+      else next.add(folderId);
+      return next;
+    });
+  }
+
+  function renderFolders(nodes, depth = 0) {
+    return nodes.map((category) => {
+      const active = section === 'all' && activeCategoryId === category.id;
+      const hasChildren = category.children.length > 0;
+      const isCollapsed = collapsed.has(category.id);
+      return (
+        <li key={category.id}>
+          <div className="sidebar-folder-row" style={{ paddingLeft: `${depth * 14}px` }}>
+            {hasChildren ? (
+              <button
+                type="button"
+                className="sidebar-folder-toggle"
+                aria-label={`${isCollapsed ? 'Expand' : 'Collapse'} ${category.name}`}
+                aria-expanded={!isCollapsed}
+                onClick={() => toggleFolder(category.id)}
+              >
+                {isCollapsed ? <ChevronRightIcon size={14} /> : <ChevronDownIcon size={14} />}
+              </button>
+            ) : (
+              <span className="sidebar-folder-toggle sidebar-folder-toggle--spacer" aria-hidden="true" />
+            )}
+            <button
+              type="button"
+              className={`nav-item nav-item--sub${active ? ' nav-item--active' : ''}`}
+              aria-current={active ? 'page' : undefined}
+              aria-pressed={active}
+              onClick={() => choose(() => onSelectCategory(category.id))}
+            >
+              <FolderIcon size={16} />
+              <span className="nav-item__label">{category.name}</span>
+              <Count value={category.noteCount} />
+            </button>
+          </div>
+          {hasChildren && !isCollapsed && (
+            <ul className="sidebar-nav__list sidebar-nav__list--nested">
+              {renderFolders(category.children, depth + 1)}
+            </ul>
+          )}
+        </li>
+      );
+    });
   }
 
   const allNotesActive =
@@ -188,26 +248,7 @@ export default function Sidebar({
           {categories.length === 0 ? (
             <p className="sidebar-nav__empty">No categories yet</p>
           ) : (
-            <ul className="sidebar-nav__list">
-              {categories.map((category) => {
-                const active = section === 'all' && activeCategoryId === category.id;
-                return (
-                  <li key={category.id}>
-                    <button
-                      type="button"
-                      className={`nav-item nav-item--sub${active ? ' nav-item--active' : ''}`}
-                      aria-current={active ? 'page' : undefined}
-                      aria-pressed={active}
-                      onClick={() => choose(() => onSelectCategory(category.id))}
-                    >
-                      <FolderIcon size={16} />
-                      <span className="nav-item__label">{category.name}</span>
-                      <Count value={category.noteCount} />
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
+            <ul className="sidebar-nav__list">{renderFolders(folderTree)}</ul>
           )}
         </div>
 

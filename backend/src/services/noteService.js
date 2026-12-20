@@ -4,6 +4,7 @@ import { logger } from '../config/logger.js';
 import aiRepository, { toAiSuggestions } from '../repositories/aiRepository.js';
 import attachmentRepository from '../repositories/attachmentRepository.js';
 import attachmentService from './attachmentService.js';
+import categoryRepository from '../repositories/categoryRepository.js';
 import noteRepository from '../repositories/noteRepository.js';
 import tagRepository from '../repositories/tagRepository.js';
 import taskRepository from '../repositories/taskRepository.js';
@@ -359,6 +360,61 @@ export const noteService = {
     if (attachmentFiles.length > 0) await attachmentService.removeFilesForNote(existing.id);
     logger.info({ event: 'note.deleted', userId, noteId: existing.id }, 'note permanently deleted');
     emitToUser(userId, 'note:deleted', { id: existing.id });
+  },
+
+  async bulk(userId, { ids, action, folderId }) {
+    const includeDeleted = action === 'restore';
+    const notes = await noteRepository.findByIdsForUser(userId, ids, { includeDeleted });
+    const ownedIds = notes.map((note) => note.id);
+    if (ownedIds.length === 0) return { updated: 0, ids: [] };
+
+    let targetFolderId = null;
+    if (action === 'move' && folderId !== null && folderId !== undefined) {
+      const folder = await categoryRepository.findByIdForUser(userId, folderId);
+      if (!folder) {
+        throw new AppError('Category not found', 404, 'CATEGORY_NOT_FOUND');
+      }
+      targetFolderId = folder.id;
+    }
+
+    const now = new Date();
+    let updated = 0;
+
+    await db.transaction(async (trx) => {
+      const scoped = () =>
+        trx('notes').where('user_id', userId).whereIn('id', ownedIds);
+
+      if (action === 'move') {
+        updated = await scoped()
+          .whereNull('deleted_at')
+          .update({ folder_id: targetFolderId });
+      } else if (action === 'archive') {
+        updated = await scoped()
+          .whereNull('deleted_at')
+          .whereNull('archived_at')
+          .update({ archived_at: now, updated_at: trx.raw('updated_at') });
+      } else if (action === 'unarchive') {
+        updated = await scoped()
+          .whereNull('deleted_at')
+          .whereNotNull('archived_at')
+          .update({ archived_at: null, updated_at: trx.raw('updated_at') });
+      } else if (action === 'trash') {
+        updated = await scoped()
+          .whereNull('deleted_at')
+          .update({ deleted_at: now, updated_at: trx.raw('updated_at') });
+      } else if (action === 'restore') {
+        updated = await scoped()
+          .whereNotNull('deleted_at')
+          .update({ deleted_at: null, updated_at: trx.raw('updated_at') });
+      }
+    });
+
+    logger.info(
+      { event: 'note.bulk', userId, action, count: updated },
+      'notes bulk updated',
+    );
+    if (updated > 0) emitToUser(userId, 'note:bulk_updated', { action, ids: ownedIds });
+    return { updated, ids: ownedIds };
   },
 
   async counts(userId) {

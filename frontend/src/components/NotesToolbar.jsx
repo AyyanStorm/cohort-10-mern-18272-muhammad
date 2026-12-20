@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 import {
   CheckIcon,
+  CheckSquareIcon,
   ChevronDownIcon,
   CloseIcon,
   FilterIcon,
@@ -9,6 +10,7 @@ import {
   ListIcon,
   SortIcon,
 } from './Icons.jsx';
+import { folderOptionList } from '../utils/folders.js';
 
 export const SORT_OPTIONS = [
   { value: 'updated', label: 'Recently updated' },
@@ -50,6 +52,8 @@ export default function NotesToolbar({
   view,
   onViewChange,
   onOpenChange,
+  selectionMode = false,
+  onToggleSelectionMode,
 }) {
   const [panel, setPanel] = useState(null);
   const [draft, setDraft] = useState(EMPTY_DRAFT);
@@ -66,6 +70,11 @@ export default function NotesToolbar({
     Boolean(filters.from),
     Boolean(filters.to),
   ].filter(Boolean).length;
+
+  const categoryOptions = useMemo(
+    () => folderOptionList(categories, { includeAll: true }),
+    [categories],
+  );
 
   useEffect(() => {
     onOpenChange?.(Boolean(panel));
@@ -175,6 +184,25 @@ export default function NotesToolbar({
       </div>
 
       <div className="notes-toolbar__actions">
+        {onToggleSelectionMode && (
+          <button
+            type="button"
+            className={`toolbar-control toolbar-control--select${
+              selectionMode ? ' toolbar-control--active' : ''
+            }`}
+            aria-label={selectionMode ? 'Done selecting notes' : 'Select notes'}
+            aria-pressed={selectionMode}
+            title={selectionMode ? 'Done selecting' : 'Select notes'}
+            onClick={() => {
+              setPanel(null);
+              onToggleSelectionMode();
+            }}
+          >
+            <CheckSquareIcon size={17} />
+            <span className="toolbar-control__label">{selectionMode ? 'Done' : 'Select'}</span>
+          </button>
+        )}
+
         <div className="toolbar-menu">
           <button
             ref={sortTriggerRef}
@@ -321,9 +349,9 @@ export default function NotesToolbar({
                     }
                   >
                     <option value="">All categories</option>
-                    {categories.map((category) => (
+                    {categoryOptions.map((category) => (
                       <option key={category.id} value={category.id}>
-                        {category.name}
+                        {category.label}
                       </option>
                     ))}
                   </select>

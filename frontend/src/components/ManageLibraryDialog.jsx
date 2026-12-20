@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
 
 import Modal from './Modal.jsx';
@@ -10,16 +10,18 @@ import {
 } from '../api/categories.js';
 import { createTag, deleteTag, renameTag } from '../api/tags.js';
 import { getErrorMessage } from '../utils/errors.js';
+import { buildFolderTree, flattenFolderTree, folderOptionList } from '../utils/folders.js';
 
 const COPY = {
   category: {
     title: 'Manage categories',
-    description: 'Group notes with a category. Renaming keeps every note attached.',
+    description:
+      'Group notes with a category. Nest categories under a parent and rename or move them without losing notes.',
     addPlaceholder: 'New category name',
     addLabel: 'Add category',
     deleteTitle: 'Delete category?',
     deleteMessage: (name) =>
-      `“${name}” will be removed. Its notes stay in your workspace, uncategorised.`,
+      `“${name}” will be removed. Its notes stay in your workspace, uncategorised; any subcategories move to the top level.`,
     maxLength: 100,
   },
   tag: {
@@ -43,11 +45,29 @@ export default function ManageLibraryDialog({
 }) {
   const copy = COPY[kind];
   const [newName, setNewName] = useState('');
+  const [newParentId, setNewParentId] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [editingId, setEditingId] = useState(null);
   const [editName, setEditName] = useState('');
+  const [editParentId, setEditParentId] = useState('');
   const [pendingDelete, setPendingDelete] = useState(null);
+
+  const displayItems = useMemo(
+    () => (kind === 'category' ? flattenFolderTree(buildFolderTree(items)) : items),
+    [kind, items],
+  );
+  const newParentOptions = useMemo(
+    () => (kind === 'category' ? folderOptionList(items) : []),
+    [kind, items],
+  );
+  const editParentOptions = useMemo(
+    () =>
+      kind === 'category' && editingId
+        ? folderOptionList(items, { excludeId: editingId })
+        : [],
+    [kind, items, editingId],
+  );
 
   async function handleAdd(event) {
     event.preventDefault();
@@ -56,9 +76,13 @@ export default function ManageLibraryDialog({
     setBusy(true);
     setError('');
     try {
-      if (kind === 'category') await createCategory(name);
-      else await createTag(name);
+      if (kind === 'category') {
+        await createCategory(name, newParentId ? Number(newParentId) : null);
+      } else {
+        await createTag(name);
+      }
       setNewName('');
+      setNewParentId('');
       toast.success(kind === 'category' ? 'Category added' : 'Tag added');
       await onChanged?.();
     } catch (err) {
@@ -73,23 +97,35 @@ export default function ManageLibraryDialog({
     setPendingDelete(null);
     setEditingId(item.id);
     setEditName(item.name);
+    setEditParentId(
+      kind === 'category' && item.parentId != null ? String(item.parentId) : '',
+    );
   }
 
   async function saveRename(event, item) {
     event.preventDefault();
     const name = editName.trim();
     if (!name || busy) return;
-    if (name === item.name) {
+    const nextParentId = kind === 'category' ? (editParentId ? Number(editParentId) : null) : undefined;
+    const parentChanged =
+      kind === 'category' && nextParentId !== (item.parentId ?? null);
+    if (name === item.name && !parentChanged) {
       setEditingId(null);
       return;
     }
     setBusy(true);
     setError('');
     try {
-      if (kind === 'category') await renameCategory(item.id, name);
+      if (kind === 'category') await renameCategory(item.id, name, nextParentId ?? null);
       else await renameTag(item.id, name);
       setEditingId(null);
-      toast.success(kind === 'category' ? 'Category renamed' : 'Tag renamed');
+      toast.success(
+        kind === 'category'
+          ? parentChanged
+            ? 'Category updated'
+            : 'Category renamed'
+          : 'Tag renamed',
+      );
       await onChanged?.();
     } catch (err) {
       setError(getErrorMessage(err, `Could not rename the ${kind}`));
@@ -148,6 +184,22 @@ export default function ManageLibraryDialog({
               if (error) setError('');
             }}
           />
+          {kind === 'category' && (
+            <select
+              className="manage-library__parent-select"
+              aria-label="Parent category"
+              value={newParentId}
+              onChange={(event) => setNewParentId(event.target.value)}
+              disabled={busy}
+            >
+              <option value="">No parent (top level)</option>
+              {newParentOptions.map((option) => (
+                <option key={option.id} value={String(option.id)}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          )}
           <button type="submit" disabled={busy || !newName.trim()}>
             <PlusIcon size={16} />
             {copy.addLabel}
@@ -160,14 +212,22 @@ export default function ManageLibraryDialog({
           </p>
         )}
 
-        {items.length === 0 ? (
+        {displayItems.length === 0 ? (
           <p className="muted manage-library__empty">
             No {kind === 'category' ? 'categories' : 'tags'} yet.
           </p>
         ) : (
           <ul className="manage-library__list">
-            {items.map((item) => (
-              <li key={item.id} className="manage-library__item">
+            {displayItems.map((item) => (
+              <li
+                key={item.id}
+                className="manage-library__item"
+                style={
+                  kind === 'category' && item.depth
+                    ? { marginLeft: `${item.depth * 18}px` }
+                    : undefined
+                }
+              >
                 {editingId === item.id ? (
                   <form
                     className="manage-library__rename"
@@ -187,6 +247,22 @@ export default function ManageLibraryDialog({
                         }
                       }}
                     />
+                    {kind === 'category' && (
+                      <select
+                        className="manage-library__parent-select"
+                        aria-label={`Move ${item.name} to`}
+                        value={editParentId}
+                        onChange={(event) => setEditParentId(event.target.value)}
+                        disabled={busy}
+                      >
+                        <option value="">No parent (top level)</option>
+                        {editParentOptions.map((option) => (
+                          <option key={option.id} value={String(option.id)}>
+                            {option.label}
+                          </option>
+                        ))}
+                      </select>
+                    )}
                     <button type="submit" disabled={busy || !editName.trim()}>
                       Save
                     </button>
@@ -197,7 +273,9 @@ export default function ManageLibraryDialog({
                 ) : (
                   <>
                     <div className="manage-library__row">
-                      <span className="manage-library__name">{item.name}</span>
+                      <span className="manage-library__name" title={item.path}>
+                        {item.name}
+                      </span>
                       {item.noteCount !== undefined && (
                         <span className="manage-library__count">
                           {item.noteCount} {item.noteCount === 1 ? 'note' : 'notes'}

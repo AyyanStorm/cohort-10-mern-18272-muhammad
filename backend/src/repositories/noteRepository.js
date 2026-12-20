@@ -237,13 +237,15 @@ export const noteRepository = {
       .limit(limit);
   },
 
-  async findByIdsForUser(userId, ids) {
+  async findByIdsForUser(userId, ids, { includeDeleted = false } = {}) {
     if (ids.length === 0) return [];
 
     const rows = [];
     for (let index = 0; index < ids.length; index += 1000) {
       const slice = ids.slice(index, index + 1000);
-      const chunk = await db('notes').select(COLUMNS).where('user_id', userId).whereIn('id', slice);
+      const query = db('notes').select(COLUMNS).where('user_id', userId).whereIn('id', slice);
+      if (!includeDeleted) query.whereNull('deleted_at');
+      const chunk = await query;
       rows.push(...chunk);
     }
     const normalized = rows

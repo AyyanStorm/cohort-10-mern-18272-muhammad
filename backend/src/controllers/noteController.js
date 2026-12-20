@@ -42,6 +42,11 @@ export const noteController = {
     res.json({ success: true, data: { note } });
   }),
 
+  bulk: asyncHandler(async (req, res) => {
+    const data = await noteService.bulk(req.user.id, req.body);
+    res.json({ success: true, data });
+  }),
+
   permanentRemove: asyncHandler(async (req, res) => {
     await noteService.permanentRemove(req.user.id, parseId(req.params.id));
     res.status(204).end();

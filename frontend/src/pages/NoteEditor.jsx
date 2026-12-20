@@ -40,6 +40,7 @@ import {
 import { getErrorMessage } from '../utils/errors.js';
 import { clearDraft, readDraft, writeDraft } from '../utils/drafts.js';
 import { formatDate, htmlToText } from '../utils/format.js';
+import { folderOptionList } from '../utils/folders.js';
 import { isTypingTarget } from '../utils/keyboard.js';
 import {
   buildNoteHtml,
@@ -603,10 +604,15 @@ export default function NoteEditor() {
     (aiSuggestions?.tags?.length ?? 0) > 0 ||
     Boolean(aiSuggestions?.folder);
 
-  const categoryNames = useMemo(() => {
-    const names = categories.map((category) => category.name).filter(Boolean);
-    if (folder && !names.includes(folder)) names.push(folder);
-    return names;
+  const categoryOptions = useMemo(() => {
+    const options = folderOptionList(categories, { includeAll: true }).map((option) => ({
+      name: option.name,
+      label: option.label,
+    }));
+    if (folder && !options.some((option) => option.name === folder)) {
+      options.push({ name: folder, label: folder });
+    }
+    return options;
   }, [categories, folder]);
 
   const plainText = useMemo(() => htmlToText(content).trim(), [content]);
@@ -1079,9 +1085,9 @@ export default function NoteEditor() {
             }}
           >
             <option value="">No category</option>
-            {categoryNames.map((name) => (
-              <option key={name} value={name}>
-                {name}
+            {categoryOptions.map((option) => (
+              <option key={option.name} value={option.name}>
+                {option.label}
               </option>
             ))}
             <option value="__new__">+ New category…</option>
