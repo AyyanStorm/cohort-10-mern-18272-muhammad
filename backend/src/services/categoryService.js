@@ -96,7 +96,10 @@ export const categoryService = {
     return { categories: await categoryRepository.listForUser(userId) };
   },
 
-  async create(userId, { name, parentId = null }) {
+  async create(
+    userId,
+    { name, parentId = null, color = null, icon = null, pinned = false, favorite = false },
+  ) {
     const clean = cleanName(name);
     const nextParentId = parentId ?? null;
     const existing = await categoryRepository.findByNameForUser(userId, clean);
@@ -108,7 +111,12 @@ export const categoryService = {
     assertPlacement(rows, { parentId: nextParentId });
 
     try {
-      const category = await categoryRepository.create(userId, clean, nextParentId);
+      const category = await categoryRepository.create(userId, clean, nextParentId, {
+        color,
+        icon,
+        pinned,
+        favorite,
+      });
       logger.info(
         { event: 'category.created', userId, categoryId: category.id, parentId: nextParentId },
         'category created',
@@ -131,8 +139,19 @@ export const categoryService = {
     const nextName = payload.name !== undefined ? cleanName(payload.name) : category.name;
     const nextParentId =
       payload.parentId !== undefined ? payload.parentId : category.parentId ?? null;
+    const nextColor = payload.color !== undefined ? payload.color : category.color ?? null;
+    const nextIcon = payload.icon !== undefined ? payload.icon : category.icon ?? null;
+    const nextPinned =
+      payload.pinned !== undefined ? Boolean(payload.pinned) : Boolean(category.pinned);
+    const nextFavorite =
+      payload.favorite !== undefined ? Boolean(payload.favorite) : Boolean(category.favorite);
     const changingParent = nextParentId !== (category.parentId ?? null);
     const changingName = nextName !== category.name;
+    const changingAppearance =
+      nextColor !== (category.color ?? null) ||
+      nextIcon !== (category.icon ?? null) ||
+      nextPinned !== Boolean(category.pinned) ||
+      nextFavorite !== Boolean(category.favorite);
 
     if (changingName) {
       const clash = await categoryRepository.findByNameForUser(userId, nextName);
@@ -149,6 +168,10 @@ export const categoryService = {
     const patch = {};
     if (changingName) patch.name = nextName;
     if (changingParent) patch.parentId = nextParentId;
+    if (nextColor !== (category.color ?? null)) patch.color = nextColor;
+    if (nextIcon !== (category.icon ?? null)) patch.icon = nextIcon;
+    if (nextPinned !== Boolean(category.pinned)) patch.pinned = nextPinned;
+    if (nextFavorite !== Boolean(category.favorite)) patch.favorite = nextFavorite;
     if (Object.keys(patch).length === 0) {
       return { category };
     }
@@ -164,13 +187,21 @@ export const categoryService = {
 
     logger.info(
       { event: 'category.updated', userId, categoryId },
-      changingParent ? 'category moved' : 'category renamed',
+      changingParent
+        ? 'category moved'
+        : changingAppearance
+          ? 'category customized'
+          : 'category renamed',
     );
     return {
       category: {
         ...category,
         name: nextName,
         parentId: nextParentId,
+        color: nextColor,
+        icon: nextIcon,
+        pinned: nextPinned,
+        favorite: nextFavorite,
       },
     };
   },

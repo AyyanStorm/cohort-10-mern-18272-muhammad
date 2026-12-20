@@ -2,7 +2,16 @@ import { useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
 
 import Modal from './Modal.jsx';
-import { CloseIcon, PencilIcon, PlusIcon, TrashIcon } from './Icons.jsx';
+import {
+  CloseIcon,
+  FolderIcon,
+  PencilIcon,
+  PinIcon,
+  PlusIcon,
+  StarIcon,
+  TagIcon,
+  TrashIcon,
+} from './Icons.jsx';
 import {
   createCategory,
   deleteCategory,
@@ -11,12 +20,29 @@ import {
 import { createTag, deleteTag, renameTag } from '../api/tags.js';
 import { getErrorMessage } from '../utils/errors.js';
 import { buildFolderTree, flattenFolderTree, folderOptionList } from '../utils/folders.js';
+import {
+  CUSTOMIZATION_COLORS,
+  FOLDER_ICONS,
+  folderIconStyle,
+  isPresetFolderIcon,
+  safeColor,
+  safeIcon,
+} from '../utils/customization.js';
+import FolderGlyph from './FolderGlyph.jsx';
+
+function IconMark({ icon, color }) {
+  const safe = safeIcon(icon);
+  const style = folderIconStyle(color);
+  if (!safe) return <FolderIcon size={16} style={style} />;
+  if (isPresetFolderIcon(safe)) return <FolderGlyph name={safe} size={16} style={style} />;
+  return <span className="manage-library__emoji">{safe}</span>;
+}
 
 const COPY = {
   category: {
     title: 'Manage categories',
     description:
-      'Group notes with a category. Nest categories under a parent and rename or move them without losing notes.',
+      'Group notes with a category. Nest categories under a parent, add a colour or emoji, and pin or favourite the ones you use most.',
     addPlaceholder: 'New category name',
     addLabel: 'Add category',
     deleteTitle: 'Delete category?',
@@ -26,7 +52,7 @@ const COPY = {
   },
   tag: {
     title: 'Manage tags',
-    description: 'Tags can be attached to any number of notes from the editor.',
+    description: 'Tags can be attached to any number of notes from the editor. Give them a colour so they stand out.',
     addPlaceholder: 'New tag name',
     addLabel: 'Add tag',
     deleteTitle: 'Delete tag?',
@@ -51,6 +77,10 @@ export default function ManageLibraryDialog({
   const [editingId, setEditingId] = useState(null);
   const [editName, setEditName] = useState('');
   const [editParentId, setEditParentId] = useState('');
+  const [editColor, setEditColor] = useState(null);
+  const [editIcon, setEditIcon] = useState(null);
+  const [editPinned, setEditPinned] = useState(false);
+  const [editFavorite, setEditFavorite] = useState(false);
   const [pendingDelete, setPendingDelete] = useState(null);
 
   const displayItems = useMemo(
@@ -100,6 +130,10 @@ export default function ManageLibraryDialog({
     setEditParentId(
       kind === 'category' && item.parentId != null ? String(item.parentId) : '',
     );
+    setEditColor(safeColor(item.color));
+    setEditIcon(kind === 'category' ? safeIcon(item.icon) : null);
+    setEditPinned(kind === 'category' && Boolean(item.pinned));
+    setEditFavorite(kind === 'category' && Boolean(item.favorite));
   }
 
   async function saveRename(event, item) {
@@ -109,26 +143,57 @@ export default function ManageLibraryDialog({
     const nextParentId = kind === 'category' ? (editParentId ? Number(editParentId) : null) : undefined;
     const parentChanged =
       kind === 'category' && nextParentId !== (item.parentId ?? null);
-    if (name === item.name && !parentChanged) {
+    const nextColor = safeColor(editColor);
+    const rawIcon = kind === 'category' ? editIcon : null;
+    if (rawIcon != null && rawIcon !== '' && safeIcon(rawIcon) === null) {
+      setError('Choose an icon from the list or enter a single emoji');
+      return;
+    }
+    const nextIcon = kind === 'category' ? safeIcon(rawIcon) : null;
+    const nextPinned = kind === 'category' && Boolean(editPinned);
+    const nextFavorite = kind === 'category' && Boolean(editFavorite);
+    const appearanceChanged =
+      nextColor !== (safeColor(item.color) ?? null) ||
+      (kind === 'category' &&
+        (nextIcon !== (safeIcon(item.icon) ?? null) ||
+          nextPinned !== Boolean(item.pinned) ||
+          nextFavorite !== Boolean(item.favorite)));
+    if (name === item.name && !parentChanged && !appearanceChanged) {
       setEditingId(null);
       return;
     }
     setBusy(true);
     setError('');
     try {
-      if (kind === 'category') await renameCategory(item.id, name, nextParentId ?? null);
-      else await renameTag(item.id, name);
+      if (kind === 'category') {
+        if (appearanceChanged) {
+          await renameCategory(item.id, name, nextParentId ?? null, {
+            color: nextColor,
+            icon: nextIcon,
+            pinned: nextPinned,
+            favorite: nextFavorite,
+          });
+        } else {
+          await renameCategory(item.id, name, nextParentId ?? null);
+        }
+      } else if (appearanceChanged) {
+        await renameTag(item.id, name, nextColor);
+      } else {
+        await renameTag(item.id, name);
+      }
       setEditingId(null);
       toast.success(
         kind === 'category'
-          ? parentChanged
+          ? parentChanged || appearanceChanged
             ? 'Category updated'
             : 'Category renamed'
-          : 'Tag renamed',
+          : appearanceChanged
+            ? 'Tag updated'
+            : 'Tag renamed',
       );
       await onChanged?.();
     } catch (err) {
-      setError(getErrorMessage(err, `Could not rename the ${kind}`));
+      setError(getErrorMessage(err, `Could not update the ${kind}`));
     } finally {
       setBusy(false);
     }
@@ -230,52 +295,190 @@ export default function ManageLibraryDialog({
               >
                 {editingId === item.id ? (
                   <form
-                    className="manage-library__rename"
+                    className="manage-library__rename manage-library__rename--edit"
                     onSubmit={(event) => saveRename(event, item)}
                   >
-                    <input
-                      type="text"
-                      value={editName}
-                      maxLength={copy.maxLength}
-                      aria-label={`Rename ${item.name}`}
-                      autoFocus
-                      onChange={(event) => setEditName(event.target.value)}
-                      onKeyDown={(event) => {
-                        if (event.key === 'Escape') {
-                          event.preventDefault();
-                          setEditingId(null);
-                        }
-                      }}
-                    />
-                    {kind === 'category' && (
-                      <select
-                        className="manage-library__parent-select"
-                        aria-label={`Move ${item.name} to`}
-                        value={editParentId}
-                        onChange={(event) => setEditParentId(event.target.value)}
-                        disabled={busy}
-                      >
-                        <option value="">No parent (top level)</option>
-                        {editParentOptions.map((option) => (
-                          <option key={option.id} value={String(option.id)}>
-                            {option.label}
-                          </option>
-                        ))}
-                      </select>
-                    )}
-                    <button type="submit" disabled={busy || !editName.trim()}>
-                      Save
-                    </button>
-                    <button type="button" className="ghost" onClick={() => setEditingId(null)}>
-                      Cancel
-                    </button>
+                    <div className="manage-library__edit-main">
+                      <input
+                        type="text"
+                        value={editName}
+                        maxLength={copy.maxLength}
+                        aria-label={`Rename ${item.name}`}
+                        autoFocus
+                        onChange={(event) => setEditName(event.target.value)}
+                        onKeyDown={(event) => {
+                          if (event.key === 'Escape') {
+                            event.preventDefault();
+                            setEditingId(null);
+                          }
+                        }}
+                      />
+                      {kind === 'category' && (
+                        <select
+                          className="manage-library__parent-select"
+                          aria-label={`Move ${item.name} to`}
+                          value={editParentId}
+                          onChange={(event) => setEditParentId(event.target.value)}
+                          disabled={busy}
+                        >
+                          <option value="">No parent (top level)</option>
+                          {editParentOptions.map((option) => (
+                            <option key={option.id} value={String(option.id)}>
+                              {option.label}
+                            </option>
+                          ))}
+                        </select>
+                      )}
+                      <button type="submit" disabled={busy || !editName.trim()}>
+                        Save
+                      </button>
+                      <button type="button" className="ghost" onClick={() => setEditingId(null)}>
+                        Cancel
+                      </button>
+                    </div>
+
+                    <div className="manage-library__appearance">
+                      <div className="manage-library__field">
+                        <span className="manage-library__field-label">Colour</span>
+                        <div
+                          className="swatch-picker"
+                          role="group"
+                          aria-label={`Colour for ${item.name}`}
+                        >
+                          <button
+                            type="button"
+                            className={`swatch swatch--none${
+                              editColor === null ? ' swatch--selected' : ''
+                            }`}
+                            aria-label={`No colour for ${item.name}`}
+                            aria-pressed={editColor === null}
+                            onClick={() => setEditColor(null)}
+                          />
+                          {CUSTOMIZATION_COLORS.map((color) => (
+                            <button
+                              key={color.value}
+                              type="button"
+                              className={`swatch${
+                                editColor === color.value ? ' swatch--selected' : ''
+                              }`}
+                              style={{ backgroundColor: color.value }}
+                              aria-label={`${color.label} colour for ${item.name}`}
+                              aria-pressed={editColor === color.value}
+                              onClick={() => setEditColor(color.value)}
+                            />
+                          ))}
+                        </div>
+                      </div>
+
+                      {kind === 'category' && (
+                        <div className="manage-library__field">
+                          <span className="manage-library__field-label">Icon</span>
+                          <div
+                            className="icon-picker"
+                            role="group"
+                            aria-label={`Icon for ${item.name}`}
+                          >
+                            <button
+                              type="button"
+                              className={`icon-choice icon-choice--none${
+                                editIcon === null ? ' icon-choice--selected' : ''
+                              }`}
+                              aria-label={`No icon for ${item.name}`}
+                              aria-pressed={editIcon === null}
+                              onClick={() => setEditIcon(null)}
+                            >
+                              None
+                            </button>
+                            {FOLDER_ICONS.map((icon) => (
+                              <button
+                                key={icon.value}
+                                type="button"
+                                className={`icon-choice${
+                                  editIcon === icon.value ? ' icon-choice--selected' : ''
+                                }`}
+                                aria-label={`${icon.label} icon for ${item.name}`}
+                                aria-pressed={editIcon === icon.value}
+                                onClick={() => setEditIcon(icon.value)}
+                              >
+                                <FolderGlyph name={icon.value} size={16} />
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      {kind === 'category' && (
+                        <div className="manage-library__field">
+                          <label
+                            className="manage-library__field-label"
+                            htmlFor={`folder-emoji-${item.id}`}
+                          >
+                            Emoji
+                          </label>
+                          <input
+                            id={`folder-emoji-${item.id}`}
+                            type="text"
+                            className="manage-library__emoji-input"
+                            value={editIcon && !isPresetFolderIcon(editIcon) ? editIcon : ''}
+                            maxLength={16}
+                            placeholder="Or type one emoji"
+                            aria-label={`Custom emoji for ${item.name}`}
+                            onChange={(event) => {
+                              const value = event.target.value;
+                              setEditIcon(value ? value : null);
+                              if (error) setError('');
+                            }}
+                          />
+                        </div>
+                      )}
+
+                      {kind === 'category' && (
+                        <div className="manage-library__toggles">
+                          <label className="manage-library__toggle">
+                            <input
+                              type="checkbox"
+                              checked={editPinned}
+                              onChange={(event) => setEditPinned(event.target.checked)}
+                            />
+                            Pin folder
+                          </label>
+                          <label className="manage-library__toggle">
+                            <input
+                              type="checkbox"
+                              checked={editFavorite}
+                              onChange={(event) => setEditFavorite(event.target.checked)}
+                            />
+                            Favorite
+                          </label>
+                        </div>
+                      )}
+                    </div>
                   </form>
                 ) : (
                   <>
                     <div className="manage-library__row">
+                      <span className="manage-library__leading" aria-hidden="true">
+                        {kind === 'category' ? (
+                          <IconMark icon={item.icon} color={item.color} />
+                        ) : (
+                          <TagIcon size={16} style={folderIconStyle(item.color)} />
+                        )}
+                      </span>
                       <span className="manage-library__name" title={item.path}>
                         {item.name}
                       </span>
+                      {kind === 'category' && item.pinned && (
+                        <span className="manage-library__flag" title="Pinned">
+                          <PinIcon size={13} filled />
+                          <span className="visually-hidden">Pinned</span>
+                        </span>
+                      )}
+                      {kind === 'category' && item.favorite && (
+                        <span className="manage-library__flag" title="Favorite">
+                          <StarIcon size={13} filled />
+                          <span className="visually-hidden">Favorite</span>
+                        </span>
+                      )}
                       {item.noteCount !== undefined && (
                         <span className="manage-library__count">
                           {item.noteCount} {item.noteCount === 1 ? 'note' : 'notes'}
@@ -286,7 +489,7 @@ export default function ManageLibraryDialog({
                           type="button"
                           className="icon-action"
                           aria-label={`Rename ${item.name}`}
-                          title="Rename"
+                          title="Edit"
                           onClick={() => startRename(item)}
                           disabled={busy}
                         >

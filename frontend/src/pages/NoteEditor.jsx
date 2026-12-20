@@ -41,6 +41,7 @@ import { getErrorMessage } from '../utils/errors.js';
 import { clearDraft, readDraft, writeDraft } from '../utils/drafts.js';
 import { formatDate, htmlToText } from '../utils/format.js';
 import { folderOptionList } from '../utils/folders.js';
+import { tagChipStyle } from '../utils/customization.js';
 import { isTypingTarget } from '../utils/keyboard.js';
 import {
   buildNoteHtml,
@@ -1165,7 +1166,11 @@ export default function NoteEditor() {
             {tags.length > 0 && (
               <ul className="chip-list" aria-label="Tags on this note">
                 {tags.map((tag) => (
-                  <li className="chip chip--removable" key={tag.id}>
+                  <li
+                    className="chip chip--removable"
+                    key={tag.id}
+                    style={tagChipStyle(tag.color)}
+                  >
                     <span>{tag.name}</span>
                     <button
                       type="button"

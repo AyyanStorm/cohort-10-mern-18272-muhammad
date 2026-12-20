@@ -2,11 +2,13 @@ import { db } from '../config/db.js';
 
 function toTag(row) {
   if (!row) return null;
-  return {
+  const tag = {
     id: row.id,
     name: row.name,
     noteCount: Number(row.note_count ?? 0),
   };
+  if (row.color) tag.color = row.color;
+  return tag;
 }
 
 export const tagRepository = {
@@ -17,12 +19,13 @@ export const tagRepository = {
       .select(
         'tags.id',
         'tags.name',
+        'tags.color',
         db.raw(
           'COUNT(CASE WHEN notes.deleted_at IS NULL AND notes.archived_at IS NULL THEN note_tags.note_id END) AS note_count',
         ),
       )
       .where('tags.user_id', userId)
-      .groupBy('tags.id', 'tags.name')
+      .groupBy('tags.id', 'tags.name', 'tags.color')
       .orderBy('tags.name', 'asc');
     return rows.map(toTag);
   },
@@ -34,30 +37,42 @@ export const tagRepository = {
       .select(
         'tags.id',
         'tags.name',
+        'tags.color',
         db.raw(
           'COUNT(CASE WHEN notes.deleted_at IS NULL AND notes.archived_at IS NULL THEN note_tags.note_id END) AS note_count',
         ),
       )
       .where({ 'tags.id': tagId, 'tags.user_id': userId })
-      .groupBy('tags.id', 'tags.name')
+      .groupBy('tags.id', 'tags.name', 'tags.color')
       .first();
     return toTag(row);
   },
 
   // The column collation is case-insensitive, so "Work" finds "work" too.
   async findByNameForUser(userId, name) {
-    const row = await db('tags').select('id', 'name').where({ user_id: userId, name }).first();
+    const row = await db('tags')
+      .select('id', 'name', 'color')
+      .where({ user_id: userId, name })
+      .first();
     return toTag(row);
   },
 
-  async create(userId, name) {
-    const [id] = await db('tags').insert({ user_id: userId, name });
-    return { id, name, noteCount: 0 };
+  async create(userId, name, color = null) {
+    const [id] = await db('tags').insert({ user_id: userId, name, color });
+    return { id, name, noteCount: 0, ...(color ? { color } : {}) };
+  },
+
+  async update(userId, tagId, patch) {
+    const data = {};
+    if (patch.name !== undefined) data.name = patch.name;
+    if (patch.color !== undefined) data.color = patch.color;
+    if (Object.keys(data).length === 0) return false;
+    const affected = await db('tags').where({ id: tagId, user_id: userId }).update(data);
+    return affected === 1;
   },
 
   async rename(userId, tagId, name) {
-    const affected = await db('tags').where({ id: tagId, user_id: userId }).update({ name });
-    return affected === 1;
+    return this.update(userId, tagId, { name });
   },
 
   // note_tags.tag_id is ON DELETE CASCADE, so the links disappear with the tag.
@@ -68,10 +83,14 @@ export const tagRepository = {
   async tagsForNote(noteId) {
     const rows = await db('note_tags')
       .join('tags', 'tags.id', 'note_tags.tag_id')
-      .select('tags.id', 'tags.name')
+      .select('tags.id', 'tags.name', 'tags.color')
       .where('note_tags.note_id', noteId)
       .orderBy('tags.name', 'asc');
-    return rows.map((row) => ({ id: row.id, name: row.name }));
+    return rows.map((row) => ({
+      id: row.id,
+      name: row.name,
+      ...(row.color ? { color: row.color } : {}),
+    }));
   },
 
   async attach(noteId, tagId) {

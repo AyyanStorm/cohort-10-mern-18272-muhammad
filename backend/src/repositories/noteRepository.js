@@ -147,14 +147,18 @@ async function attachTags(rows) {
   const ids = [...new Set(rows.map((row) => row.id))];
   const links = await db('note_tags')
     .join('tags', 'tags.id', 'note_tags.tag_id')
-    .select('note_tags.note_id', 'tags.id', 'tags.name')
+    .select('note_tags.note_id', 'tags.id', 'tags.name', 'tags.color')
     .whereIn('note_tags.note_id', ids)
     .orderBy('tags.name', 'asc');
 
   const byNote = new Map();
   for (const link of links) {
     const list = byNote.get(link.note_id) ?? [];
-    list.push({ id: link.id, name: link.name });
+    list.push({
+      id: link.id,
+      name: link.name,
+      ...(link.color ? { color: link.color } : {}),
+    });
     byNote.set(link.note_id, list);
   }
 

@@ -18,10 +18,53 @@ import {
   TagIcon,
   TrashIcon,
 } from './Icons.jsx';
-import { buildFolderTree } from '../utils/folders.js';
+import { buildFolderTree, flattenFolderTree } from '../utils/folders.js';
+import {
+  folderIconStyle,
+  isPresetFolderIcon,
+  safeColor,
+  safeIcon,
+} from '../utils/customization.js';
+import FolderGlyph from './FolderGlyph.jsx';
 
 function Count({ value }) {
   return <span className="nav-item__count">{value ?? 0}</span>;
+}
+
+function FolderMark({ folder }) {
+  const icon = safeIcon(folder.icon);
+  const style = folderIconStyle(safeColor(folder.color));
+  if (icon && isPresetFolderIcon(icon)) {
+    return <FolderGlyph name={icon} size={16} style={style} />;
+  }
+  if (icon) {
+    return (
+      <span className="sidebar-folder-emoji" aria-hidden="true">
+        {icon}
+      </span>
+    );
+  }
+  return <FolderIcon size={16} style={style} />;
+}
+
+function FolderFlags({ folder }) {
+  if (!folder.pinned && !folder.favorite) return null;
+  return (
+    <span className="sidebar-folder-flags">
+      {folder.pinned && (
+        <span className="sidebar-folder-flag" title="Pinned">
+          <PinIcon size={12} filled />
+          <span className="visually-hidden">Pinned</span>
+        </span>
+      )}
+      {folder.favorite && (
+        <span className="sidebar-folder-flag" title="Favorite">
+          <StarIcon size={12} filled />
+          <span className="visually-hidden">Favorite</span>
+        </span>
+      )}
+    </span>
+  );
 }
 
 export default function Sidebar({
@@ -52,6 +95,10 @@ export default function Sidebar({
 
   const [collapsed, setCollapsed] = useState(() => new Set());
   const folderTree = useMemo(() => buildFolderTree(categories), [categories]);
+  const pinnedFolders = useMemo(
+    () => flattenFolderTree(folderTree).filter((folder) => folder.pinned),
+    [folderTree],
+  );
 
   function toggleFolder(folderId) {
     setCollapsed((previous) => {
@@ -90,8 +137,9 @@ export default function Sidebar({
               aria-pressed={active}
               onClick={() => choose(() => onSelectCategory(category.id))}
             >
-              <FolderIcon size={16} />
+              <FolderMark folder={category} />
               <span className="nav-item__label">{category.name}</span>
+              <FolderFlags folder={category} />
               <Count value={category.noteCount} />
             </button>
           </div>
@@ -229,6 +277,40 @@ export default function Sidebar({
       <nav className="sidebar-nav" aria-label="Organization">
         <p className="sidebar-nav__heading">Organization</p>
 
+        {pinnedFolders.length > 0 && (
+          <div className="sidebar-nav__group sidebar-nav__quick-access">
+            <div className="sidebar-nav__group-head">
+              <span className="sidebar-nav__group-label">
+                <PinIcon size={15} />
+                Pinned folders
+              </span>
+            </div>
+            <ul className="sidebar-nav__list">
+              {pinnedFolders.map((folder) => {
+                const active = section === 'all' && activeCategoryId === folder.id;
+                return (
+                  <li key={folder.id}>
+                    <button
+                      type="button"
+                      className={`nav-item nav-item--sub${
+                        active ? ' nav-item--active' : ''
+                      }`}
+                      aria-current={active ? 'page' : undefined}
+                      aria-pressed={active}
+                      title={folder.path}
+                      onClick={() => choose(() => onSelectCategory(folder.id))}
+                    >
+                      <FolderMark folder={folder} />
+                      <span className="nav-item__label">{folder.name}</span>
+                      <Count value={folder.noteCount} />
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        )}
+
         <div className="sidebar-nav__group">
           <div className="sidebar-nav__group-head">
             <span className="sidebar-nav__group-label">
@@ -283,7 +365,7 @@ export default function Sidebar({
                       aria-pressed={active}
                       onClick={() => choose(() => onSelectTag(tag.id))}
                     >
-                      <TagIcon size={16} />
+                      <TagIcon size={16} style={folderIconStyle(safeColor(tag.color))} />
                       <span className="nav-item__label">{tag.name}</span>
                       <Count value={tag.noteCount} />
                     </button>

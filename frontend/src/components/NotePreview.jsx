@@ -5,6 +5,7 @@ import Modal from './Modal.jsx';
 import { formatDate, htmlToText } from '../utils/format.js';
 import { renderEquationsInHtml } from '../utils/equations.js';
 import { sanitizePreviewHtml } from '../utils/noteHtml.js';
+import { tagChipStyle } from '../utils/customization.js';
 
 function CloseIcon() {
   return (
@@ -86,7 +87,11 @@ export default function NotePreview({
           <time dateTime={note.updated_at}>{formatDate(note.updated_at)}</time>
         )}
         {tags.map((tag) => (
-          <span className="chip chip--note" key={tag.id ?? tag.name}>
+          <span
+            className="chip chip--note"
+            key={tag.id ?? tag.name}
+            style={tagChipStyle(tag.color)}
+          >
             {tag.name}
           </span>
         ))}

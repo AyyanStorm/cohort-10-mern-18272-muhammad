@@ -34,7 +34,7 @@ export const tagService = {
     return { tags: await tagRepository.listForUser(userId) };
   },
 
-  async create(userId, { name }) {
+  async create(userId, { name, color = null }) {
     const clean = cleanName(name);
 
     const existing = await tagRepository.findByNameForUser(userId, clean);
@@ -43,7 +43,7 @@ export const tagService = {
     }
 
     try {
-      const tag = await tagRepository.create(userId, clean);
+      const tag = await tagRepository.create(userId, clean, color);
       logger.info({ event: 'tag.created', userId, tagId: tag.id }, 'tag created');
       return { tag };
     } catch (error) {
@@ -54,20 +54,34 @@ export const tagService = {
     }
   },
 
-  async rename(userId, tagId, { name }) {
-    const clean = cleanName(name);
+  async rename(userId, tagId, payload) {
     const tag = await tagRepository.findByIdForUser(userId, tagId);
     if (!tag) {
       throw new AppError('Tag not found', 404, 'TAG_NOT_FOUND');
     }
 
-    const clash = await tagRepository.findByNameForUser(userId, clean);
-    if (clash && clash.id !== tag.id) {
-      throw new AppError('You already have a tag with that name', 409, 'TAG_EXISTS');
+    const nextName = payload.name !== undefined ? cleanName(payload.name) : tag.name;
+    const nextColor = payload.color !== undefined ? payload.color : tag.color ?? null;
+    const changingName = nextName !== tag.name;
+    const changingColor = nextColor !== (tag.color ?? null);
+
+    if (changingName) {
+      const clash = await tagRepository.findByNameForUser(userId, nextName);
+      if (clash && clash.id !== tag.id) {
+        throw new AppError('You already have a tag with that name', 409, 'TAG_EXISTS');
+      }
     }
 
+    if (!changingName && !changingColor) {
+      return { tag };
+    }
+
+    const patch = {};
+    if (changingName) patch.name = nextName;
+    if (changingColor) patch.color = nextColor;
+
     try {
-      await tagRepository.rename(userId, tagId, clean);
+      await tagRepository.update(userId, tagId, patch);
     } catch (error) {
       if (isDuplicate(error)) {
         throw new AppError('You already have a tag with that name', 409, 'TAG_EXISTS');
@@ -75,8 +89,13 @@ export const tagService = {
       throw error;
     }
 
-    logger.info({ event: 'tag.renamed', userId, tagId }, 'tag renamed');
-    return { tag: { ...tag, name: clean } };
+    logger.info(
+      { event: 'tag.updated', userId, tagId },
+      changingColor ? 'tag customized' : 'tag renamed',
+    );
+    const updated = { id: tag.id, name: nextName, noteCount: tag.noteCount };
+    if (nextColor) updated.color = nextColor;
+    return { tag: updated };
   },
 
   async remove(userId, tagId) {
