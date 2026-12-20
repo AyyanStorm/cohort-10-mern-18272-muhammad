@@ -7,6 +7,17 @@ import { NotificationProvider } from './context/NotificationContext.jsx';
 import { SocketProvider } from './context/SocketContext.jsx';
 import { WorkspaceProvider } from './context/WorkspaceContext.jsx';
 import Dashboard from './pages/Dashboard.jsx';
+import Forbidden from './pages/Forbidden.jsx';
+import AdminLayout, { RequirePermission } from './pages/admin/AdminLayout.jsx';
+import AdminOverview from './pages/admin/AdminOverview.jsx';
+import AdminUsers from './pages/admin/AdminUsers.jsx';
+import AdminUserDetail from './pages/admin/AdminUserDetail.jsx';
+import AdminReports from './pages/admin/AdminReports.jsx';
+import AdminShares from './pages/admin/AdminShares.jsx';
+import AdminAudit from './pages/admin/AdminAudit.jsx';
+import AdminAnnouncements from './pages/admin/AdminAnnouncements.jsx';
+import AdminSettings from './pages/admin/AdminSettings.jsx';
+import AdminSupport from './pages/admin/AdminSupport.jsx';
 import Calendar from './pages/Calendar.jsx';
 import ForgotPassword from './pages/ForgotPassword.jsx';
 import Inbox from './pages/Inbox.jsx';
@@ -42,6 +53,20 @@ export default function App() {
               <NotificationProvider>
               <Routes>
               <Route path="/s/:token" element={<PublicShare />} />
+              <Route path="/forbidden" element={<Protected><Forbidden /></Protected>} />
+              <Route path="/admin" element={<Protected><AdminLayout /></Protected>}>
+                <Route index element={<span />} />
+                <Route path="overview" element={<RequirePermission permission="stats:read"><AdminOverview /></RequirePermission>} />
+                <Route path="users" element={<RequirePermission permission="users:read_basic"><AdminUsers /></RequirePermission>} />
+                <Route path="users/:id" element={<RequirePermission permission="users:read_basic"><AdminUserDetail /></RequirePermission>} />
+                <Route path="reports" element={<RequirePermission permission="reports:read"><AdminReports /></RequirePermission>} />
+                <Route path="shares" element={<RequirePermission permission="shares:revoke_any"><AdminShares /></RequirePermission>} />
+                <Route path="audit" element={<RequirePermission permission="auditlog:read_own"><AdminAudit /></RequirePermission>} />
+                <Route path="announcements" element={<RequirePermission permission="announcements:manage"><AdminAnnouncements /></RequirePermission>} />
+                <Route path="settings" element={<RequirePermission permission="settings:manage"><AdminSettings /></RequirePermission>} />
+                <Route path="support" element={<RequirePermission permission="support_access:request"><AdminSupport /></RequirePermission>} />
+                <Route path="*" element={<Forbidden />} />
+              </Route>
               <Route path="/login" element={<Login />} />
               <Route path="/signup" element={<Signup />} />
               <Route path="/forgot" element={<ForgotPassword />} />
