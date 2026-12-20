@@ -98,7 +98,7 @@ export const categoryService = {
 
   async create(
     userId,
-    { name, parentId = null, color = null, icon = null, pinned = false, favorite = false },
+    { name, parentId = null, color = null, icon = null, cover = null, pinned = false, favorite = false },
   ) {
     const clean = cleanName(name);
     const nextParentId = parentId ?? null;
@@ -114,6 +114,7 @@ export const categoryService = {
       const category = await categoryRepository.create(userId, clean, nextParentId, {
         color,
         icon,
+        cover,
         pinned,
         favorite,
       });
@@ -141,6 +142,7 @@ export const categoryService = {
       payload.parentId !== undefined ? payload.parentId : category.parentId ?? null;
     const nextColor = payload.color !== undefined ? payload.color : category.color ?? null;
     const nextIcon = payload.icon !== undefined ? payload.icon : category.icon ?? null;
+    const nextCover = payload.cover !== undefined ? payload.cover : category.cover ?? null;
     const nextPinned =
       payload.pinned !== undefined ? Boolean(payload.pinned) : Boolean(category.pinned);
     const nextFavorite =
@@ -150,6 +152,7 @@ export const categoryService = {
     const changingAppearance =
       nextColor !== (category.color ?? null) ||
       nextIcon !== (category.icon ?? null) ||
+      nextCover !== (category.cover ?? null) ||
       nextPinned !== Boolean(category.pinned) ||
       nextFavorite !== Boolean(category.favorite);
 
@@ -170,6 +173,7 @@ export const categoryService = {
     if (changingParent) patch.parentId = nextParentId;
     if (nextColor !== (category.color ?? null)) patch.color = nextColor;
     if (nextIcon !== (category.icon ?? null)) patch.icon = nextIcon;
+    if (nextCover !== (category.cover ?? null)) patch.cover = nextCover;
     if (nextPinned !== Boolean(category.pinned)) patch.pinned = nextPinned;
     if (nextFavorite !== Boolean(category.favorite)) patch.favorite = nextFavorite;
     if (Object.keys(patch).length === 0) {
@@ -200,6 +204,7 @@ export const categoryService = {
         parentId: nextParentId,
         color: nextColor,
         icon: nextIcon,
+        cover: nextCover,
         pinned: nextPinned,
         favorite: nextFavorite,
       },

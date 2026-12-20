@@ -10,6 +10,7 @@ function toCategory(row) {
     parentId: row.parent_id ?? null,
     color: row.color ?? null,
     icon: row.icon ?? null,
+    cover: row.cover ?? null,
     pinned: Boolean(row.pinned),
     favorite: Boolean(row.favorite),
     noteCount: Number(row.note_count ?? 0),
@@ -22,6 +23,7 @@ const CATEGORY_COLUMNS = [
   'folders.parent_id',
   'folders.color',
   'folders.icon',
+  'folders.cover',
   'folders.pinned',
   'folders.favorite',
 ];
@@ -65,7 +67,7 @@ export const categoryRepository = {
 
   async findByNameForUser(userId, name) {
     const query = db('folders')
-      .select('id', 'name', 'parent_id', 'color', 'icon', 'pinned', 'favorite')
+      .select('id', 'name', 'parent_id', 'color', 'icon', 'cover', 'pinned', 'favorite')
       .where({ user_id: userId, name });
     scopeWorkspace(query, 'folders');
     const row = await query.first();
@@ -77,7 +79,7 @@ export const categoryRepository = {
     userId,
     name,
     parentId = null,
-    { color = null, icon = null, pinned = false, favorite = false } = {},
+    { color = null, icon = null, cover = null, pinned = false, favorite = false } = {},
   ) {
     const [id] = await db('folders').insert({
       user_id: userId,
@@ -86,6 +88,7 @@ export const categoryRepository = {
       parent_id: parentId,
       color,
       icon,
+      cover,
       pinned,
       favorite,
     });
@@ -95,6 +98,7 @@ export const categoryRepository = {
       parentId: parentId ?? null,
       color: color ?? null,
       icon: icon ?? null,
+      cover: cover ?? null,
       pinned: Boolean(pinned),
       favorite: Boolean(favorite),
       noteCount: 0,
@@ -107,6 +111,7 @@ export const categoryRepository = {
     if (patch.parentId !== undefined) data.parent_id = patch.parentId;
     if (patch.color !== undefined) data.color = patch.color;
     if (patch.icon !== undefined) data.icon = patch.icon;
+    if (patch.cover !== undefined) data.cover = patch.cover;
     if (patch.pinned !== undefined) data.pinned = patch.pinned;
     if (patch.favorite !== undefined) data.favorite = patch.favorite;
     if (Object.keys(data).length === 0) return false;

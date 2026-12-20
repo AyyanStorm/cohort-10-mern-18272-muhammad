@@ -42,4 +42,15 @@ export function isValidFolderIcon(value) {
   return EMOJI_SEQUENCE.test(trimmed);
 }
 
-export default { CUSTOMIZATION_COLORS, FOLDER_ICON_KEYS, isValidFolderIcon };
+export const NOTEBOOK_COVERS = [
+  'ember',
+  'amber',
+  'moss',
+  'teal',
+  'sky',
+  'violet',
+  'rose',
+  'slate',
+];
+
+export default { CUSTOMIZATION_COLORS, FOLDER_ICON_KEYS, NOTEBOOK_COVERS, isValidFolderIcon };
