@@ -2,7 +2,7 @@
   "name": "notes-app-frontend",
   "version": "1.0.0",
   "private": true,
-  "description": "Notes app frontend \u2014 React 19 + Vite",
+  "description": "Notes app frontend — React 19 + Vite",
   "type": "module",
   "engines": {
     "node": ">=20.19"
@@ -18,10 +18,16 @@
     "test:coverage": "jest --coverage"
   },
   "dependencies": {
+    "@tiptap/extension-code-block-lowlight": "3.35.2",
+    "@tiptap/extension-highlight": "3.35.2",
     "@tiptap/extension-list": "^3.35.2",
+    "@tiptap/extension-table": "3.35.2",
+    "@tiptap/extension-text-style": "3.35.2",
     "@tiptap/react": "^3.35.2",
     "@tiptap/starter-kit": "^3.35.2",
     "axios": "^1.22.0",
+    "katex": "0.16.21",
+    "lowlight": "3.3.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-hot-toast": "^2.6.1",

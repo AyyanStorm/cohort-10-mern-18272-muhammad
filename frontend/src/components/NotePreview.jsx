@@ -1,8 +1,9 @@
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 
 import Modal from './Modal.jsx';
 import { formatDate, htmlToText } from '../utils/format.js';
+import { renderEquationsInHtml } from '../utils/equations.js';
 import { sanitizePreviewHtml } from '../utils/noteHtml.js';
 
 function CloseIcon() {
@@ -40,6 +41,10 @@ export default function NotePreview({
   const category = note?.category || note?.folder || '';
   const hasText = Boolean(htmlToText(note?.content));
   const cleanContent = sanitizePreviewHtml(note?.content || '');
+  const renderedContent = useMemo(
+    () => renderEquationsInHtml(cleanContent),
+    [cleanContent],
+  );
 
   // A long press opens this dialog while the finger is still down. When that
   // finger lifts, mobile browsers fire a compatibility click on whatever is
@@ -91,7 +96,7 @@ export default function NotePreview({
         <div
           className="note-preview__content"
           // Sanitized locally by sanitizePreviewHtml and by the backend on save.
-          dangerouslySetInnerHTML={{ __html: cleanContent }}
+          dangerouslySetInnerHTML={{ __html: renderedContent }}
         />
       ) : (
         <p className="note-preview__empty muted">
