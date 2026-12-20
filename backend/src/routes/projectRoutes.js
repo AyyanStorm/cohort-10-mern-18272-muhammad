@@ -7,12 +7,15 @@ import validate from '../middlewares/validate.js';
 import {
   createColumnSchema,
   createProjectSchema,
+  createProjectViewSchema,
   moveTaskSchema,
   updateColumnSchema,
   updateProjectSchema,
+  updateProjectViewSchema,
   validateColumnIdParam,
   validateProjectIdParam,
   validateTaskIdParam,
+  validateViewIdParam,
 } from '../validators/project.js';
 
 const router = Router();
@@ -29,6 +32,11 @@ router.post('/:id/duplicate', writeLimiter, validateProjectIdParam, projectContr
 
 router.get('/:id/tasks', validateProjectIdParam, projectController.tasks);
 router.post('/:id/tasks/:taskId/move', writeLimiter, validateProjectIdParam, validateTaskIdParam, validate(moveTaskSchema), projectController.moveTask);
+
+router.get('/:id/views', validateProjectIdParam, projectController.listViews);
+router.post('/:id/views', writeLimiter, validateProjectIdParam, validate(createProjectViewSchema), projectController.createView);
+router.patch('/:id/views/:viewId', writeLimiter, validateProjectIdParam, validateViewIdParam, validate(updateProjectViewSchema), projectController.updateView);
+router.delete('/:id/views/:viewId', writeLimiter, validateProjectIdParam, validateViewIdParam, projectController.removeView);
 
 router.post('/:id/columns', writeLimiter, validateProjectIdParam, validate(createColumnSchema), projectController.createColumn);
 router.patch('/:id/columns/:columnId', writeLimiter, validateProjectIdParam, validateColumnIdParam, validate(updateColumnSchema), projectController.updateColumn);

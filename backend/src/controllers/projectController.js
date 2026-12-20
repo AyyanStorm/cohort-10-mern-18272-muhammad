@@ -41,6 +41,18 @@ export const projectController = {
   moveTask: asyncHandler(async (req, res) => {
     res.json({ success: true, data: await projectService.moveTask(req.user.id, req.projectId, req.taskId, req.body) });
   }),
+  listViews: asyncHandler(async (req, res) => {
+    res.json({ success: true, data: await projectService.listViews(req.user.id, req.projectId) });
+  }),
+  createView: asyncHandler(async (req, res) => {
+    res.status(201).json({ success: true, data: await projectService.createView(req.user.id, req.projectId, req.body) });
+  }),
+  updateView: asyncHandler(async (req, res) => {
+    res.json({ success: true, data: await projectService.updateView(req.user.id, req.projectId, req.viewId, req.body) });
+  }),
+  removeView: asyncHandler(async (req, res) => {
+    res.json({ success: true, data: await projectService.removeView(req.user.id, req.projectId, req.viewId) });
+  }),
 };
 
 export default projectController;

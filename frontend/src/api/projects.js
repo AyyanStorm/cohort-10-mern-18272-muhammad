@@ -64,3 +64,23 @@ export async function moveProjectTask(id, taskId, columnId) {
   const response = await apiClient.post(`/projects/${id}/tasks/${taskId}/move`, { columnId });
   return response.data.data;
 }
+
+export async function listProjectViews(id) {
+  const response = await apiClient.get(`/projects/${id}/views`);
+  return response.data.data.views ?? [];
+}
+
+export async function createProjectView(id, payload) {
+  const response = await apiClient.post(`/projects/${id}/views`, payload);
+  return response.data.data.view;
+}
+
+export async function updateProjectView(id, viewId, payload) {
+  const response = await apiClient.patch(`/projects/${id}/views/${viewId}`, payload);
+  return response.data.data.view;
+}
+
+export async function deleteProjectView(id, viewId) {
+  const response = await apiClient.delete(`/projects/${id}/views/${viewId}`);
+  return response.data.data;
+}

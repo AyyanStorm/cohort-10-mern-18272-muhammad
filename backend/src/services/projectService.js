@@ -11,6 +11,15 @@ const DEFAULT_COLUMNS = [
   { name: 'Completed', position: 3, isDone: true },
 ];
 const MAX_COLUMNS = 20;
+const MAX_VIEWS = 20;
+const VIEW_TYPES = ['list', 'table', 'timeline', 'calendar', 'gantt'];
+const DEFAULT_VIEWS = [
+  { name: 'Table', type: 'table', isDefault: true },
+  { name: 'List', type: 'list' },
+  { name: 'Timeline', type: 'timeline' },
+  { name: 'Calendar', type: 'calendar' },
+  { name: 'Gantt', type: 'gantt' },
+];
 const MAX_PROJECTS = 100;
 
 function ensureProject(project) {
@@ -32,11 +41,13 @@ function cleanDate(value) {
 
 async function detail(userId, projectId) {
   const project = ensureProject(await projectRepository.findByIdForUser(projectId, userId));
-  const [columns, activity] = await Promise.all([
+  const [columns, views, activity, overview] = await Promise.all([
     projectRepository.listColumns(projectId, userId),
+    projectRepository.listViews(projectId, userId),
     projectRepository.listActivity(projectId, userId),
+    projectRepository.getOverview(projectId, userId),
   ]);
-  return { project, columns, activity };
+  return { project, columns, views, activity, overview };
 }
 
 async function listTasks(userId, projectId, query = {}) {
@@ -69,6 +80,9 @@ async function create(userId, payload) {
   });
   for (const column of DEFAULT_COLUMNS) {
     await projectRepository.createColumn({ projectId: project.id, userId, ...column });
+  }
+  for (const view of DEFAULT_VIEWS) {
+    await projectRepository.createView({ projectId: project.id, userId, ...view });
   }
   await projectRepository.recordActivity(project.id, userId, 'project.created', project.name);
   logger.info({ event: 'project.created', userId, projectId: project.id }, 'project created');
@@ -128,6 +142,9 @@ async function duplicate(userId, projectId) {
       position: column.position,
       isDone: column.isDone,
     });
+  }
+  for (const view of DEFAULT_VIEWS) {
+    await projectRepository.createView({ projectId: copy.id, userId, ...view });
   }
   await projectRepository.recordActivity(copy.id, userId, 'project.duplicated', project.name);
   return detail(userId, copy.id);
@@ -202,6 +219,64 @@ async function moveTask(userId, projectId, taskId, payload) {
   return { task: updated, column };
 }
 
+
+function cleanViewPayload(payload) {
+  const name = String(payload.name ?? '').trim().slice(0, 80);
+  if (!name) throw new AppError('View name is required', 400, 'VALIDATION_ERROR');
+  const type = payload.type ?? 'table';
+  if (!VIEW_TYPES.includes(type)) throw new AppError('Unsupported view type', 400, 'VALIDATION_ERROR');
+  return { name, type, config: payload.config && typeof payload.config === 'object' ? payload.config : {} };
+}
+
+async function listViews(userId, projectId) {
+  ensureProject(await projectRepository.findByIdForUser(projectId, userId));
+  return { views: await projectRepository.listViews(projectId, userId) };
+}
+
+async function createView(userId, projectId, payload) {
+  ensureProject(await projectRepository.findByIdForUser(projectId, userId));
+  const views = await projectRepository.listViews(projectId, userId);
+  if (views.length >= MAX_VIEWS) throw new AppError(`A project can have up to ${MAX_VIEWS} views`, 400, 'VIEW_LIMIT');
+  const cleaned = cleanViewPayload(payload);
+  if (payload.isDefault) await projectRepository.clearDefaultViews(projectId, userId);
+  const view = await projectRepository.createView({ projectId, userId, ...cleaned, isDefault: Boolean(payload.isDefault) });
+  await projectRepository.recordActivity(projectId, userId, 'view.created', view.name);
+  return { view };
+}
+
+async function updateView(userId, projectId, viewId, payload) {
+  ensureProject(await projectRepository.findByIdForUser(projectId, userId));
+  const existing = await projectRepository.findViewById(viewId, userId, projectId);
+  if (!existing) throw new AppError('View not found', 404, 'VIEW_NOT_FOUND');
+  const patch = {};
+  if (payload.name !== undefined || payload.type !== undefined) {
+    const cleaned = cleanViewPayload({ ...existing, ...payload });
+    patch.name = cleaned.name;
+    patch.type = cleaned.type;
+  }
+  if (payload.config !== undefined) patch.config = payload.config && typeof payload.config === 'object' ? payload.config : {};
+  if (payload.isDefault !== undefined) {
+    patch.isDefault = Boolean(payload.isDefault);
+    if (patch.isDefault) await projectRepository.clearDefaultViews(projectId, userId);
+  }
+  if (payload.position !== undefined) patch.position = payload.position;
+  if (Object.keys(patch).length === 0) throw new AppError('No fields to update', 400, 'NO_FIELDS');
+  const view = await projectRepository.updateView(viewId, userId, projectId, patch);
+  await projectRepository.recordActivity(projectId, userId, 'view.updated', view.name);
+  return { view };
+}
+
+async function removeView(userId, projectId, viewId) {
+  ensureProject(await projectRepository.findByIdForUser(projectId, userId));
+  const existing = await projectRepository.findViewById(viewId, userId, projectId);
+  if (!existing) throw new AppError('View not found', 404, 'VIEW_NOT_FOUND');
+  const views = await projectRepository.listViews(projectId, userId);
+  if (views.length <= 1) throw new AppError('A project needs at least one saved view', 400, 'LAST_VIEW');
+  await projectRepository.removeView(viewId, userId, projectId);
+  await projectRepository.recordActivity(projectId, userId, 'view.deleted', existing.name);
+  return { id: viewId };
+}
+
 export const projectService = {
   list: async (userId, query = {}) => ({ projects: await projectRepository.listForUser(userId, { archived: query.archived === 'true' }) }),
   get: detail,
@@ -216,6 +291,10 @@ export const projectService = {
   updateColumn,
   removeColumn,
   moveTask,
+  listViews,
+  createView,
+  updateView,
+  removeView,
 };
 
 export default projectService;
