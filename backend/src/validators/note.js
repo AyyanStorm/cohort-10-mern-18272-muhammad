@@ -1,10 +1,13 @@
 import Joi from 'joi';
 
+import { NOTEBOOK_COVERS } from '../utils/customization.js';
+
 // A note may be saved before it has a title: people paste content first, and the
 // AI title suggestion only exists after the first save. At least one of
 // title/content must be non-empty so we never store a completely blank note.
 const title = Joi.string().trim().max(255).allow('');
 const content = Joi.string().allow('', null).max(200_000);
+const noteColor = Joi.string().valid(...NOTEBOOK_COVERS).allow(null);
 
 function requireSomething(value, helpers) {
   const hasTitle = (value.title ?? '').trim() !== '';
@@ -20,6 +23,7 @@ export const createNoteSchema = Joi.object({
   content: content.default(''),
   folder: Joi.string().trim().max(100).allow('').default(''),
   category: Joi.string().trim().max(100).allow(''),
+  color: noteColor.default(null),
   pinned: Joi.boolean().default(false),
   favorite: Joi.boolean().default(false),
 }).custom(requireSomething);
@@ -29,6 +33,7 @@ export const updateNoteSchema = Joi.object({
   content,
   folder: Joi.string().trim().max(100).allow(''),
   category: Joi.string().trim().max(100).allow(''),
+  color: noteColor,
   pinned: Joi.boolean(),
   favorite: Joi.boolean(),
   archived: Joi.boolean(),
