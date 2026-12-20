@@ -2,7 +2,7 @@ import { db } from '../config/db.js';
 import eventRepository from '../repositories/eventRepository.js';
 import { AppError } from '../utils/AppError.js';
 import { isValidTimeZone } from '../utils/time.js';
-import { EVENT_COLORS } from '../validators/event.js';
+import { EVENT_COLORS, EVENT_RECURRENCE_RULES } from '../validators/event.js';
 
 function parseDate(value, field) {
   const date = new Date(value);
@@ -62,19 +62,89 @@ function ensureEvent(event) {
   return event;
 }
 
+
+function normalizeRecurrenceRule(value) {
+  if (value === undefined || value === null || value === '') return 'none';
+  if (!EVENT_RECURRENCE_RULES.includes(value)) {
+    throw new AppError('Choose a valid recurrence rule', 400, 'INVALID_RECURRENCE');
+  }
+  return value;
+}
+
+function normalizeRecurrenceUntil(value) {
+  if (value === undefined || value === null || value === '') return null;
+  const text = String(value).slice(0, 10);
+  const date = new Date(`${text}T00:00:00Z`);
+  if (Number.isNaN(date.getTime())) throw new AppError('Recurrence end date is invalid', 400, 'INVALID_RECURRENCE');
+  return text;
+}
+
+function normalizeReminderMinutes(value) {
+  if (value === undefined) return undefined;
+  if (value === null || value === '') return null;
+  const minutes = Number(value);
+  if (!Number.isInteger(minutes) || minutes < 0 || minutes > 10080) {
+    throw new AppError('Reminder must be between 0 and 10080 minutes', 400, 'INVALID_REMINDER');
+  }
+  return minutes;
+}
+
+function addOccurrence(date, rule) {
+  const next = new Date(date.getTime());
+  if (rule === 'daily') next.setUTCDate(next.getUTCDate() + 1);
+  else if (rule === 'weekly') next.setUTCDate(next.getUTCDate() + 7);
+  else if (rule === 'monthly') next.setUTCMonth(next.getUTCMonth() + 1);
+  return next;
+}
+
+function expandRecurring(events, from, to) {
+  if (!from || !to) return events;
+  const expanded = [];
+  for (const event of events) {
+    const rule = event.recurrenceRule && event.recurrenceRule !== 'none' ? event.recurrenceRule : null;
+    if (!rule) {
+      expanded.push(event);
+      continue;
+    }
+    const baseStart = new Date(event.startAt);
+    const baseEnd = new Date(event.endAt);
+    const duration = baseEnd.getTime() - baseStart.getTime();
+    const until = event.recurrenceUntil ? new Date(`${event.recurrenceUntil}T23:59:59Z`) : null;
+    let occurrenceStart = new Date(baseStart.getTime());
+    let guard = 0;
+    while (occurrenceStart < to && guard < 400 && (!until || occurrenceStart <= until)) {
+      guard += 1;
+      const occurrenceEnd = new Date(occurrenceStart.getTime() + duration);
+      if (occurrenceEnd > from) {
+        const key = `${event.id}:${occurrenceStart.toISOString()}`;
+        expanded.push({
+          ...event,
+          occurrenceId: key,
+          occurrenceStartAt: occurrenceStart.toISOString(),
+          occurrenceEndAt: occurrenceEnd.toISOString(),
+          startAt: occurrenceStart.toISOString(),
+          endAt: occurrenceEnd.toISOString(),
+        });
+      }
+      occurrenceStart = addOccurrence(occurrenceStart, rule);
+    }
+  }
+  return expanded.sort((a, b) => new Date(a.startAt) - new Date(b.startAt) || Number(a.id) - Number(b.id));
+}
+
 async function list(userId, query = {}) {
   const from = query.from ? parseDate(query.from, 'from') : null;
   const to = query.to ? parseDate(query.to, 'to') : null;
   if (from && to && to <= from) {
     throw new AppError('The range end must be after its start', 400, 'INVALID_EVENT_RANGE');
   }
-  return {
-    events: await eventRepository.listForUser(userId, {
-      from,
-      to,
-      limit: query.limit ?? 200,
-    }),
-  };
+  const rows = await eventRepository.listForUser(userId, {
+    from,
+    to,
+    limit: Math.min(1000, Math.max(500, Number(query.limit) || 200)),
+  });
+  const events = expandRecurring(rows, from, to).slice(0, query.limit ?? 200);
+  return { events };
 }
 
 async function upcoming(userId, query = {}) {
@@ -112,6 +182,9 @@ async function create(userId, payload) {
     allDay: Boolean(payload.all_day),
     timezone,
     color,
+    recurrenceRule: normalizeRecurrenceRule(payload.recurrence_rule),
+    recurrenceUntil: normalizeRecurrenceUntil(payload.recurrence_until),
+    reminderMinutes: normalizeReminderMinutes(payload.reminder_minutes) ?? null,
   });
   return get(userId, id);
 }
@@ -125,6 +198,9 @@ async function update(userId, id, payload) {
   if (payload.timezone !== undefined) patch.timezone = normalizeTimezone(payload.timezone);
   if (payload.color !== undefined) patch.color = normalizeColor(payload.color);
   if (payload.all_day !== undefined) patch.all_day = Boolean(payload.all_day);
+  if (payload.recurrence_rule !== undefined) patch.recurrence_rule = normalizeRecurrenceRule(payload.recurrence_rule);
+  if (payload.recurrence_until !== undefined) patch.recurrence_until = normalizeRecurrenceUntil(payload.recurrence_until);
+  if (payload.reminder_minutes !== undefined) patch.reminder_minutes = normalizeReminderMinutes(payload.reminder_minutes);
 
   const startAt =
     payload.start_at !== undefined ? parseDate(payload.start_at, 'Start time') : new Date(existing.startAt);

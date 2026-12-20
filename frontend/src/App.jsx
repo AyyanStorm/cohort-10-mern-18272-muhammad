@@ -16,6 +16,7 @@ import Notifications from './pages/Notifications.jsx';
 import Profile from './pages/Profile.jsx';
 import Projects from './pages/Projects.jsx';
 import Knowledge from './pages/Knowledge.jsx';
+import Productivity from './pages/Productivity.jsx';
 import KnowledgeGraph from './pages/KnowledgeGraph.jsx';
 import Canvas from './pages/Canvas.jsx';
 import ResetPassword from './pages/ResetPassword.jsx';
@@ -84,6 +85,14 @@ export default function App() {
                 element={
                   <Protected>
                     <Canvas />
+                  </Protected>
+                }
+              />
+              <Route
+                path="/productivity"
+                element={
+                  <Protected>
+                    <Productivity />
                   </Protected>
                 }
               />

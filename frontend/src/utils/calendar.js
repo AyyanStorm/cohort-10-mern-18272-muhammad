@@ -166,3 +166,33 @@ export function formFromEvent(event) {
     allDay: Boolean(event.allDay),
   };
 }
+
+/** Shift an event to another local date while preserving its time-of-day and duration. */
+export function shiftEventToDate(event, targetKey) {
+  const currentKey = eventDateKey(event);
+  const from = parseDateKey(currentKey);
+  const to = parseDateKey(targetKey);
+  if (!from || !to) return null;
+  const fromUtc = Date.UTC(from.year, from.month - 1, from.day);
+  const toUtc = Date.UTC(to.year, to.month - 1, to.day);
+  const deltaMs = toUtc - fromUtc;
+  return {
+    start_at: new Date(new Date(event.startAt).getTime() + deltaMs).toISOString(),
+    end_at: new Date(new Date(event.endAt).getTime() + deltaMs).toISOString(),
+  };
+}
+
+export function weekRangeIso(dateKeyValue) {
+  const parsed = parseDateKey(dateKeyValue) || parseDateKey(todayDateKey());
+  const base = new Date(parsed.year, parsed.month - 1, parsed.day);
+  const start = new Date(base.getFullYear(), base.getMonth(), base.getDate() - base.getDay());
+  const end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 7);
+  return { from: new Date(start.getTime() - 86400000).toISOString(), to: new Date(end.getTime() + 86400000).toISOString() };
+}
+
+export function yearRangeIso(year) {
+  return {
+    from: new Date(Date.UTC(year, 0, 1) - 3 * 86400000).toISOString(),
+    to: new Date(Date.UTC(year + 1, 1, 8)).toISOString(),
+  };
+}
