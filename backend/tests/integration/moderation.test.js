@@ -18,7 +18,6 @@ async function makeRole(role) {
 describe('moderation: public reports, note share links and admin revocation', function () {
   let user;
   let moderator;
-  let admin;
   let note;
   let share;
 
@@ -28,7 +27,6 @@ describe('moderation: public reports, note share links and admin revocation', fu
     publicReportLimiter.resetStore();
     user = await createUserAndToken(app);
     moderator = await makeRole('moderator');
-    admin = await makeRole('admin');
     const noteRes = await request(app).post('/api/notes').set(authHeader(user.token)).send({ title: 'Shared guide', content: '<p>Public content here</p>' }).expect(201);
     note = noteRes.body.data.note ?? noteRes.body.data;
     const shareRes = await request(app).post(`/api/notes/${note.id}/share`).set(authHeader(user.token));
