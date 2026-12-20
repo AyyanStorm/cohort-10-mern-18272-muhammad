@@ -5,7 +5,7 @@ import noteController from '../controllers/noteController.js';
 import tagController from '../controllers/tagController.js';
 import authMiddleware from '../middlewares/auth.js';
 import { writeLimiter } from '../middlewares/rateLimit.js';
-import jsonUpload, { imageUpload } from '../middlewares/upload.js';
+import jsonUpload, { imageUpload, fileUpload } from '../middlewares/upload.js';
 import validate, { validateIdParam } from '../middlewares/validate.js';
 import { aiAcceptSchema } from '../validators/ai.js';
 import { createNoteSchema, listNotesQuerySchema, updateNoteSchema } from '../validators/note.js';
@@ -40,6 +40,9 @@ router.post(
 );
 router.delete('/:id/permanent', writeLimiter, validateIdParam, noteController.permanentRemove);
 router.post('/:id/attachments', writeLimiter, validateIdParam, imageUpload.single('image'), attachmentController.upload);
+router.get('/:id/attachments', validateIdParam, attachmentController.list);
+router.post('/:id/files', writeLimiter, validateIdParam, fileUpload.single('file'), attachmentController.uploadFile);
+router.delete('/:id/files/:attachmentId', writeLimiter, validateIdParam, attachmentController.remove);
 router.post('/:id/tags', writeLimiter, validateIdParam, validate(noteTagSchema), tagController.attachToNote);
 router.delete('/:id/tags/:tagId', writeLimiter, validateIdParam, tagController.detachFromNote);
 router.post('/:id/ai/accept', writeLimiter, validateIdParam, validate(aiAcceptSchema), noteController.acceptAi);

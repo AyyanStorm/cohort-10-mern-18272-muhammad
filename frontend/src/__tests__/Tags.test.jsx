@@ -32,6 +32,9 @@ jest.mock('../api/notes.js', () => ({
     archive: 0,
     trash: 0,
   }),
+  listNoteAttachments: jest.fn().mockResolvedValue([]),
+  uploadNoteFile: jest.fn(),
+  deleteNoteAttachment: jest.fn(),
 }));
 jest.mock('../api/categories.js', () => ({
   listCategories: jest.fn().mockResolvedValue([]),

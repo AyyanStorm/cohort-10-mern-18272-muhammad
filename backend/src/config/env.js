@@ -57,7 +57,10 @@ const env = {
   noteWriteRateLimit: readNumber(process.env.NOTE_WRITE_RATE_LIMIT, 60),
   // Where uploaded note images are stored (files are written with random names).
   uploadDir: process.env.UPLOAD_DIR || path.resolve(process.cwd(), 'uploads'),
+  // Q3 storage provider; only the local disk provider ships today.
+  storageProvider: process.env.STORAGE_PROVIDER || 'local',
   maxAttachmentBytes: 5 * 1024 * 1024,
+  maxFileAttachmentBytes: 15 * 1024 * 1024,
   // Password reset emails. Without SMTP_URL the mailer logs the link instead of
   // sending it (development), and never fails the request.
   mailer: {
@@ -79,6 +82,10 @@ const env = {
 // built-in fallback is used. Any other environment must supply its own secret.
 if (!process.env.JWT_SECRET && !['development', 'test'].includes(nodeEnv)) {
   throw new Error('JWT_SECRET must be set unless NODE_ENV is development or test');
+}
+
+if (env.storageProvider !== 'local') {
+  throw new Error(`Unsupported STORAGE_PROVIDER "${env.storageProvider}" (supported: local)`);
 }
 
 export default env;

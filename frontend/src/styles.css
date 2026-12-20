@@ -7880,3 +7880,90 @@ button.note-card__body:active:not(:disabled) {
     grid-template-columns: 1fr;
   }
 }
+
+
+/* P1.6 — general note file attachments */
+.note-attachments {
+  margin-top: 18px;
+  padding: 18px 20px;
+}
+.note-attachments__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.note-attachments__hint {
+  margin: 4px 0 0;
+  font-size: 0.875rem;
+}
+.note-attachments__list {
+  list-style: none;
+  margin: 14px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.note-attachment {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-secondary);
+}
+.note-attachment__meta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.note-attachment__meta strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.note-attachment__meta span {
+  font-size: 0.8125rem;
+  text-transform: capitalize;
+}
+.note-attachment__download,
+.note-attachment__delete {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  color: var(--text-secondary);
+}
+.note-attachment__download:hover,
+.note-attachment__delete:hover {
+  color: var(--accent-primary);
+}
+@media (max-width: 640px) {
+  .note-attachments {
+    padding: 14px;
+  }
+  .note-attachment {
+    flex-wrap: wrap;
+  }
+  .note-attachment__meta {
+    flex-basis: calc(100% - 40px);
+  }
+}
+
+
+@media (max-width: 640px) {
+  .editor-header {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .editor-header__actions {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    width: 100%;
+    min-width: 0;
+  }
+}
