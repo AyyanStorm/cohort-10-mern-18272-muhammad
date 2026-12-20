@@ -26,6 +26,7 @@ import ConfirmDialog from '../components/ConfirmDialog.jsx';
 import DailyDashboard from '../components/DailyDashboard.jsx';
 import EmptyState from '../components/EmptyState.jsx';
 import FolderBreadcrumbs from '../components/FolderBreadcrumbs.jsx';
+import { notebookCoverStyle, safeCover } from '../utils/customization.js';
 import Logo from '../components/Logo.jsx';
 import ManageLibraryDialog from '../components/ManageLibraryDialog.jsx';
 import NoteCard from '../components/NoteCard.jsx';
@@ -1479,6 +1480,21 @@ export default function Dashboard() {
             onSelect={handleBreadcrumbSelect}
             onAll={() => handleSelectSection('all')}
           />
+
+          {activeCategory && safeCover(activeCategory.cover) && (
+            <div
+              className="notebook-cover-banner"
+              style={notebookCoverStyle(activeCategory.cover)}
+              data-testid="notebook-cover-banner"
+            >
+              <span className="notebook-cover-banner__eyebrow">Notebook cover</span>
+              <strong className="notebook-cover-banner__title">{activeCategory.name}</strong>
+              <span className="notebook-cover-banner__meta">
+                {activeCategory.noteCount ?? 0}{' '}
+                {(activeCategory.noteCount ?? 0) === 1 ? 'note' : 'notes'}
+              </span>
+            </div>
+          )}
 
           {selectionMode && (
             <NotesBulkBar

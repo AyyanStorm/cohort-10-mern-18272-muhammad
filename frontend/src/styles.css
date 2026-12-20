@@ -11358,3 +11358,79 @@ button.note-card__body:active:not(:disabled) {
 .note-card--dragging {
   opacity: 0.45;
 }
+
+/* Notebook covers */
+.notebook-cover-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px 12px;
+  margin: 10px 0 2px;
+  padding: 10px 14px;
+  border: 1px solid var(--border-primary);
+  border-left-width: 4px;
+  border-radius: 10px;
+}
+
+.notebook-cover-banner__eyebrow {
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.8;
+}
+
+.notebook-cover-banner__title {
+  font-size: 14px;
+}
+
+.notebook-cover-banner__meta {
+  margin-left: auto;
+  font-size: 12px;
+  opacity: 0.8;
+}
+
+.cover-picker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.cover-swatch {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 2px solid var(--border-primary);
+  border-radius: 7px;
+  cursor: pointer;
+}
+
+.cover-swatch--none {
+  width: auto;
+  padding: 0 10px;
+  background: var(--surface-elevated);
+  color: var(--text-secondary);
+  font-size: 12px;
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+.cover-swatch--selected {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 2px;
+}
+
+.notebook-cover-preview {
+  width: 42px;
+  height: 26px;
+  border: 1px solid var(--border-primary);
+  border-radius: 5px;
+}
+
+.manage-library__cover-chip {
+  width: 10px;
+  height: 22px;
+  flex: none;
+  border: 1px solid var(--border-primary);
+  border-radius: 3px;
+}

@@ -23,9 +23,12 @@ import { buildFolderTree, flattenFolderTree, folderOptionList } from '../utils/f
 import {
   CUSTOMIZATION_COLORS,
   FOLDER_ICONS,
+  NOTEBOOK_COVERS,
   folderIconStyle,
   isPresetFolderIcon,
+  notebookCoverStyle,
   safeColor,
+  safeCover,
   safeIcon,
 } from '../utils/customization.js';
 import FolderGlyph from './FolderGlyph.jsx';
@@ -81,6 +84,7 @@ export default function ManageLibraryDialog({
   const [editParentId, setEditParentId] = useState('');
   const [editColor, setEditColor] = useState(null);
   const [editIcon, setEditIcon] = useState(null);
+  const [editCover, setEditCover] = useState(null);
   const [editPinned, setEditPinned] = useState(false);
   const [editFavorite, setEditFavorite] = useState(false);
   const [pendingDelete, setPendingDelete] = useState(null);
@@ -134,6 +138,7 @@ export default function ManageLibraryDialog({
     setEditParentId(item.parentId != null ? String(item.parentId) : '');
     setEditColor(safeColor(item.color));
     setEditIcon(kind === 'category' ? safeIcon(item.icon) : null);
+    setEditCover(kind === 'category' ? safeCover(item.cover) : null);
     setEditPinned(kind === 'category' && Boolean(item.pinned));
     setEditFavorite(kind === 'category' && Boolean(item.favorite));
   }
@@ -151,12 +156,16 @@ export default function ManageLibraryDialog({
       return;
     }
     const nextIcon = kind === 'category' ? safeIcon(rawIcon) : null;
+    const nextCover = kind === 'category' ? safeCover(editCover) : null;
+    const coverChanged =
+      kind === 'category' && nextCover !== (safeCover(item.cover) ?? null);
     const nextPinned = kind === 'category' && Boolean(editPinned);
     const nextFavorite = kind === 'category' && Boolean(editFavorite);
     const appearanceChanged =
       nextColor !== (safeColor(item.color) ?? null) ||
       (kind === 'category' &&
         (nextIcon !== (safeIcon(item.icon) ?? null) ||
+          coverChanged ||
           nextPinned !== Boolean(item.pinned) ||
           nextFavorite !== Boolean(item.favorite)));
     if (name === item.name && !parentChanged && !appearanceChanged) {
@@ -168,12 +177,14 @@ export default function ManageLibraryDialog({
     try {
       if (kind === 'category') {
         if (appearanceChanged) {
-          await renameCategory(item.id, name, nextParentId ?? null, {
+          const appearance = {
             color: nextColor,
             icon: nextIcon,
             pinned: nextPinned,
             favorite: nextFavorite,
-          });
+          };
+          if (coverChanged) appearance.cover = nextCover;
+          await renameCategory(item.id, name, nextParentId ?? null, appearance);
         } else {
           await renameCategory(item.id, name, nextParentId ?? null);
         }
@@ -369,6 +380,49 @@ export default function ManageLibraryDialog({
 
                       {kind === 'category' && (
                         <div className="manage-library__field">
+                          <span className="manage-library__field-label">Cover</span>
+                          <div
+                            className="cover-picker"
+                            role="group"
+                            aria-label={`Cover for ${item.name}`}
+                          >
+                            <button
+                              type="button"
+                              className={`cover-swatch cover-swatch--none${
+                                editCover === null ? ' cover-swatch--selected' : ''
+                              }`}
+                              aria-label={`No cover for ${item.name}`}
+                              aria-pressed={editCover === null}
+                              onClick={() => setEditCover(null)}
+                            >
+                              None
+                            </button>
+                            {NOTEBOOK_COVERS.map((cover) => (
+                              <button
+                                key={cover.value}
+                                type="button"
+                                className={`cover-swatch${
+                                  editCover === cover.value ? ' cover-swatch--selected' : ''
+                                }`}
+                                style={notebookCoverStyle(cover.value)}
+                                aria-label={`${cover.label} cover for ${item.name}`}
+                                aria-pressed={editCover === cover.value}
+                                onClick={() => setEditCover(cover.value)}
+                              />
+                            ))}
+                            {editCover && (
+                              <span
+                                className="notebook-cover-preview"
+                                style={notebookCoverStyle(editCover)}
+                                aria-hidden="true"
+                              />
+                            )}
+                          </div>
+                        </div>
+                      )}
+
+                      {kind === 'category' && (
+                        <div className="manage-library__field">
                           <span className="manage-library__field-label">Icon</span>
                           <div
                             className="icon-picker"
@@ -461,6 +515,14 @@ export default function ManageLibraryDialog({
                           <TagIcon size={16} style={folderIconStyle(item.color)} />
                         )}
                       </span>
+                      {kind === 'category' && item.cover && (
+                        <span
+                          className="manage-library__cover-chip"
+                          style={notebookCoverStyle(item.cover)}
+                          title="Notebook cover"
+                          aria-hidden="true"
+                        />
+                      )}
                       <span className="manage-library__name" title={item.path}>
                         {item.name}
                       </span>
