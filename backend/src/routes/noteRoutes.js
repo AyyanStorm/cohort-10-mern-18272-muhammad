@@ -12,6 +12,7 @@ import {
   bulkNoteSchema,
   createNoteSchema,
   listNotesQuerySchema,
+  reorderNotesSchema,
   updateNoteSchema,
 } from '../validators/note.js';
 import { noteLockSchema } from '../validators/template.js';
@@ -28,6 +29,12 @@ router.post('/', writeLimiter, validate(createNoteSchema), noteController.create
 router.get('/export', noteController.exportNotes);
 router.post('/import', writeLimiter, jsonUpload.single('file'), noteController.importNotes);
 router.post('/bulk', writeLimiter, validate(bulkNoteSchema), noteController.bulk);
+router.post(
+  '/reorder',
+  writeLimiter,
+  validate(reorderNotesSchema),
+  noteController.reorder,
+);
 router.get('/counts', noteController.counts);
 router.get('/:id', validateIdParam, noteController.get);
 router.put('/:id', writeLimiter, validateIdParam, validate(updateNoteSchema), noteController.update);

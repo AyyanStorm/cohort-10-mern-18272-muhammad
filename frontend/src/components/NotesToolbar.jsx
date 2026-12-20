@@ -21,6 +21,9 @@ export const SORT_OPTIONS = [
   { value: 'oldest', label: 'Oldest first' },
   { value: 'title', label: 'Title A–Z' },
   { value: 'title_desc', label: 'Title Z–A' },
+  { value: 'size_desc', label: 'Largest first' },
+  { value: 'size_asc', label: 'Smallest first' },
+  { value: 'custom', label: 'Custom order' },
 ];
 
 export const SORT_LABELS = Object.fromEntries(SORT_OPTIONS.map((item) => [item.value, item.label]));
@@ -31,6 +34,9 @@ export const SORT_SHORT_LABELS = {
   oldest: 'Oldest',
   title: 'A–Z',
   title_desc: 'Z–A',
+  size_desc: 'Largest',
+  size_asc: 'Smallest',
+  custom: 'Custom',
 };
 
 const EMPTY_DRAFT = {

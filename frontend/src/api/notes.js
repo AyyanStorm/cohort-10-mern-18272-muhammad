@@ -31,6 +31,11 @@ export async function bulkNotes({ ids, action, folderId }) {
   return response.data.data;
 }
 
+export async function reorderNotes(ids) {
+  const response = await apiClient.post('/notes/reorder', { ids });
+  return response.data.data;
+}
+
 export async function restoreNote(id) {
   const response = await apiClient.post(`/notes/${id}/restore`);
   return response.data.data.note;

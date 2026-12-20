@@ -45,6 +45,16 @@ export default function FilterMenu({
   onToChange,
   onOpenChange,
 }) {
+  const sortOptions = [
+    { value: 'newest', label: 'Newest first' },
+    { value: 'oldest', label: 'Oldest first' },
+    { value: 'updated', label: 'Recently updated' },
+    { value: 'title', label: 'Title A–Z' },
+    { value: 'title_desc', label: 'Title Z–A' },
+    { value: 'size_desc', label: 'Largest first' },
+    { value: 'size_asc', label: 'Smallest first' },
+    { value: 'custom', label: 'Custom order' },
+  ];
   const [open, setOpen] = useState(false);
   const menuRef = useRef(null);
   const triggerRef = useRef(null);
@@ -140,10 +150,11 @@ export default function FilterMenu({
               value={sort}
               onChange={(event) => onSortChange(event.target.value)}
             >
-              <option value="newest">Newest first</option>
-              <option value="oldest">Oldest first</option>
-              <option value="updated">Recently updated</option>
-              <option value="title">Title A–Z</option>
+              {sortOptions.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
             </select>
           </div>
 

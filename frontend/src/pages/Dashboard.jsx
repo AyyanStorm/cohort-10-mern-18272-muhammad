@@ -7,6 +7,7 @@ import {
   deleteNote,
   getNoteCounts,
   permanentlyDeleteNote,
+  reorderNotes,
   restoreNote,
   updateNote,
 } from '../api/notes.js';
@@ -121,12 +122,19 @@ function compareBySort(a, b, sort) {
       sensitivity: 'base',
     });
   }
+  if (sort === 'size_desc' || sort === 'size_asc') {
+    const diff = String(a.content ?? '').length - String(b.content ?? '').length;
+    return sort === 'size_asc' ? diff : -diff;
+  }
+  if (sort === 'custom') {
+    return (a.sort_order ?? 0) - (b.sort_order ?? 0) || a.id - b.id;
+  }
   return noteTime(b.updated_at) - noteTime(a.updated_at);
 }
 
 function orderNotes(notes, sort, pinnedFirst) {
   return [...notes].sort((a, b) => {
-    if (pinnedFirst && Boolean(b.pinned) !== Boolean(a.pinned)) {
+    if (sort !== 'custom' && pinnedFirst && Boolean(b.pinned) !== Boolean(a.pinned)) {
       return Number(Boolean(b.pinned)) - Number(Boolean(a.pinned));
     }
     return compareBySort(a, b, sort) || b.id - a.id;
@@ -164,6 +172,7 @@ export default function Dashboard() {
   const [selectedIds, setSelectedIds] = useState(() => new Set());
   const [bulkBusy, setBulkBusy] = useState(false);
   const [pendingBulkTrash, setPendingBulkTrash] = useState(false);
+  const [dragNoteId, setDragNoteId] = useState(null);
   const [notesView, setNotesView] = useState(() => {
     try {
       return window.localStorage.getItem('notes-view') === 'list' ? 'list' : 'grid';
@@ -222,6 +231,38 @@ export default function Dashboard() {
     loadMore,
     reload,
   } = useNotes(query);
+
+  async function persistCustomOrder(ordered) {
+    const normalized = ordered.map((item, index) => ({ ...item, sort_order: index }));
+    setNotes(normalized);
+    try {
+      await reorderNotes(normalized.map((item) => item.id));
+    } catch (error) {
+      toast.error(getErrorMessage(error, 'Could not save the custom order'));
+      reload();
+    }
+  }
+
+  function handleDropNote(sourceId, targetId) {
+    setDragNoteId(null);
+    if (!sourceId || sourceId === targetId) return;
+    const current = [...notes];
+    const from = current.findIndex((item) => item.id === sourceId);
+    const to = current.findIndex((item) => item.id === targetId);
+    if (from === -1 || to === -1) return;
+    const [moved] = current.splice(from, 1);
+    current.splice(to, 0, moved);
+    persistCustomOrder(current);
+  }
+
+  function moveNoteBy(noteId, delta) {
+    const current = [...notes];
+    const index = current.findIndex((item) => item.id === noteId);
+    const target = index + delta;
+    if (index === -1 || target < 0 || target >= current.length) return;
+    [current[index], current[target]] = [current[target], current[index]];
+    persistCustomOrder(current);
+  }
 
   const previewNote = useMemo(
     () => (previewRequest ? notes.find((note) => note.id === previewRequest.id) ?? null : null),
@@ -654,7 +695,7 @@ export default function Dashboard() {
   useEffect(() => {
     if (!socket) return undefined;
 
-    const pinnedFirst = ACTIVE_VIEWS.has(section);
+    const pinnedFirst = ACTIVE_VIEWS.has(section) && filters.sort !== 'custom';
 
     const onCreated = ({ note }) => {
       if (!note || section === 'viewed' || !matchesSection(note)) return;
@@ -784,7 +825,7 @@ export default function Dashboard() {
       if (remove) return current.filter((note) => note.id !== updated.id);
       if (!current.some((note) => note.id === updated.id)) return current;
       const next = current.map((note) => (note.id === updated.id ? updated : note));
-      return orderNotes(next, filters.sort, ACTIVE_VIEWS.has(section));
+      return orderNotes(next, filters.sort, ACTIVE_VIEWS.has(section) && filters.sort !== 'custom');
     });
   }
 
@@ -1493,10 +1534,25 @@ export default function Dashboard() {
             <div
               className={`notes-grid ${notesView === 'list' ? 'notes-grid--list' : 'notes-grid--grid'}`}
             >
-              {notes.map((note) => (
+              {notes.map((note, index) => (
                 <NoteCard
                   key={note.id}
                   note={note}
+                  draggable={filters.sort === 'custom' && !selectionMode && section !== 'trash'}
+                  dragging={dragNoteId === note.id}
+                  onDragStart={(id) => setDragNoteId(id)}
+                  onDragEnd={() => setDragNoteId(null)}
+                  onDropNote={(targetId) => handleDropNote(dragNoteId, targetId)}
+                  onMoveUp={
+                    filters.sort === 'custom' && index > 0
+                      ? () => moveNoteBy(note.id, -1)
+                      : undefined
+                  }
+                  onMoveDown={
+                    filters.sort === 'custom' && index < notes.length - 1
+                      ? () => moveNoteBy(note.id, 1)
+                      : undefined
+                  }
                   onOpen={section === 'trash' ? undefined : (id) => navigate(`/notes/${id}`)}
                   onPreview={(selected, meta) =>
                     setPreviewRequest({ id: selected.id, pointerId: meta?.pointerId ?? null })
