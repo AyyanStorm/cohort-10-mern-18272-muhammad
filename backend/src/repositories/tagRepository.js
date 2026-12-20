@@ -10,6 +10,7 @@ function toTag(row) {
     noteCount: Number(row.note_count ?? 0),
   };
   if (row.color) tag.color = row.color;
+  if (row.parent_id != null) tag.parentId = row.parent_id;
   return tag;
 }
 
@@ -22,6 +23,7 @@ export const tagRepository = {
         'tags.id',
         'tags.name',
         'tags.color',
+        'tags.parent_id',
         db.raw(
           'COUNT(CASE WHEN notes.deleted_at IS NULL AND notes.archived_at IS NULL THEN note_tags.note_id END) AS note_count',
         ),
@@ -29,7 +31,7 @@ export const tagRepository = {
       .where('tags.user_id', userId);
     scopeWorkspace(query, 'tags');
     const rows = await query
-      .groupBy('tags.id', 'tags.name', 'tags.color')
+      .groupBy('tags.id', 'tags.name', 'tags.color', 'tags.parent_id')
       .orderBy('tags.name', 'asc');
     return rows.map(toTag);
   },
@@ -42,40 +44,51 @@ export const tagRepository = {
         'tags.id',
         'tags.name',
         'tags.color',
+        'tags.parent_id',
         db.raw(
           'COUNT(CASE WHEN notes.deleted_at IS NULL AND notes.archived_at IS NULL THEN note_tags.note_id END) AS note_count',
         ),
       )
       .where({ 'tags.id': tagId, 'tags.user_id': userId });
     scopeWorkspace(query, 'tags');
-    const row = await query.groupBy('tags.id', 'tags.name', 'tags.color').first();
+    const row = await query
+      .groupBy('tags.id', 'tags.name', 'tags.color', 'tags.parent_id')
+      .first();
     return toTag(row);
   },
 
   // The column collation is case-insensitive, so "Work" finds "work" too.
   async findByNameForUser(userId, name) {
     const query = db('tags')
-      .select('id', 'name', 'color')
+      .select('id', 'name', 'color', 'parent_id')
       .where({ user_id: userId, name });
     scopeWorkspace(query, 'tags');
     const row = await query.first();
     return toTag(row);
   },
 
-  async create(userId, name, color = null) {
+  async create(userId, name, color = null, parentId = null) {
     const [id] = await db('tags').insert({
       user_id: userId,
       workspace_id: currentWorkspaceId(),
       name,
       color,
+      parent_id: parentId ?? null,
     });
-    return { id, name, noteCount: 0, ...(color ? { color } : {}) };
+    return {
+      id,
+      name,
+      noteCount: 0,
+      ...(color ? { color } : {}),
+      ...(parentId != null ? { parentId } : {}),
+    };
   },
 
   async update(userId, tagId, patch) {
     const data = {};
     if (patch.name !== undefined) data.name = patch.name;
     if (patch.color !== undefined) data.color = patch.color;
+    if (patch.parentId !== undefined) data.parent_id = patch.parentId;
     if (Object.keys(data).length === 0) return false;
     const query = db('tags').where({ id: tagId, user_id: userId });
     scopeWorkspace(query, 'tags');

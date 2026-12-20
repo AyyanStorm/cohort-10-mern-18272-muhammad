@@ -5,16 +5,18 @@ export async function listTags() {
   return response.data.data;
 }
 
-export async function createTag(name, color = undefined) {
+export async function createTag(name, color = undefined, parentId = undefined) {
   const payload = { name };
   if (color !== undefined) payload.color = color;
+  if (parentId !== undefined) payload.parentId = parentId;
   const response = await apiClient.post('/tags', payload);
   return response.data.data.tag;
 }
 
-export async function renameTag(id, name, color = undefined) {
+export async function renameTag(id, name, color = undefined, parentId = undefined) {
   const payload = { name };
   if (color !== undefined) payload.color = color;
+  if (parentId !== undefined) payload.parentId = parentId;
   const response = await apiClient.patch(`/tags/${id}`, payload);
   return response.data.data.tag;
 }

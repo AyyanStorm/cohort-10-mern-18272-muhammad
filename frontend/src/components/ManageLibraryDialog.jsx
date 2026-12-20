@@ -52,11 +52,13 @@ const COPY = {
   },
   tag: {
     title: 'Manage tags',
-    description: 'Tags can be attached to any number of notes from the editor. Give them a colour so they stand out.',
+    description:
+      'Tags can be attached to any number of notes from the editor. Nest them under a parent and give them a colour so they stand out.',
     addPlaceholder: 'New tag name',
     addLabel: 'Add tag',
     deleteTitle: 'Delete tag?',
-    deleteMessage: (name) => `“${name}” will be removed from every note that has it.`,
+    deleteMessage: (name) =>
+      `“${name}” will be removed from every note that has it; any subtags move to the top level.`,
     maxLength: 50,
   },
 };
@@ -84,19 +86,19 @@ export default function ManageLibraryDialog({
   const [pendingDelete, setPendingDelete] = useState(null);
 
   const displayItems = useMemo(
-    () => (kind === 'category' ? flattenFolderTree(buildFolderTree(items)) : items),
-    [kind, items],
+    () => flattenFolderTree(buildFolderTree(items)),
+    [items],
   );
   const newParentOptions = useMemo(
-    () => (kind === 'category' ? folderOptionList(items) : []),
-    [kind, items],
+    () => folderOptionList(items),
+    [items],
   );
   const editParentOptions = useMemo(
     () =>
-      kind === 'category' && editingId
+      editingId
         ? folderOptionList(items, { excludeId: editingId })
         : [],
-    [kind, items, editingId],
+    [items, editingId],
   );
 
   async function handleAdd(event) {
@@ -108,6 +110,8 @@ export default function ManageLibraryDialog({
     try {
       if (kind === 'category') {
         await createCategory(name, newParentId ? Number(newParentId) : null);
+      } else if (newParentId) {
+        await createTag(name, undefined, Number(newParentId));
       } else {
         await createTag(name);
       }
@@ -127,9 +131,7 @@ export default function ManageLibraryDialog({
     setPendingDelete(null);
     setEditingId(item.id);
     setEditName(item.name);
-    setEditParentId(
-      kind === 'category' && item.parentId != null ? String(item.parentId) : '',
-    );
+    setEditParentId(item.parentId != null ? String(item.parentId) : '');
     setEditColor(safeColor(item.color));
     setEditIcon(kind === 'category' ? safeIcon(item.icon) : null);
     setEditPinned(kind === 'category' && Boolean(item.pinned));
@@ -140,9 +142,8 @@ export default function ManageLibraryDialog({
     event.preventDefault();
     const name = editName.trim();
     if (!name || busy) return;
-    const nextParentId = kind === 'category' ? (editParentId ? Number(editParentId) : null) : undefined;
-    const parentChanged =
-      kind === 'category' && nextParentId !== (item.parentId ?? null);
+    const nextParentId = editParentId ? Number(editParentId) : null;
+    const parentChanged = nextParentId !== (item.parentId ?? null);
     const nextColor = safeColor(editColor);
     const rawIcon = kind === 'category' ? editIcon : null;
     if (rawIcon != null && rawIcon !== '' && safeIcon(rawIcon) === null) {
@@ -176,6 +177,10 @@ export default function ManageLibraryDialog({
         } else {
           await renameCategory(item.id, name, nextParentId ?? null);
         }
+      } else if (parentChanged && appearanceChanged) {
+        await renameTag(item.id, name, nextColor, nextParentId);
+      } else if (parentChanged) {
+        await renameTag(item.id, name, undefined, nextParentId);
       } else if (appearanceChanged) {
         await renameTag(item.id, name, nextColor);
       } else {
@@ -187,7 +192,7 @@ export default function ManageLibraryDialog({
           ? parentChanged || appearanceChanged
             ? 'Category updated'
             : 'Category renamed'
-          : appearanceChanged
+          : parentChanged || appearanceChanged
             ? 'Tag updated'
             : 'Tag renamed',
       );
@@ -249,22 +254,20 @@ export default function ManageLibraryDialog({
               if (error) setError('');
             }}
           />
-          {kind === 'category' && (
-            <select
-              className="manage-library__parent-select"
-              aria-label="Parent category"
-              value={newParentId}
-              onChange={(event) => setNewParentId(event.target.value)}
-              disabled={busy}
-            >
-              <option value="">No parent (top level)</option>
-              {newParentOptions.map((option) => (
-                <option key={option.id} value={String(option.id)}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          )}
+          <select
+            className="manage-library__parent-select"
+            aria-label={kind === 'category' ? 'Parent category' : 'Parent tag'}
+            value={newParentId}
+            onChange={(event) => setNewParentId(event.target.value)}
+            disabled={busy}
+          >
+            <option value="">No parent (top level)</option>
+            {newParentOptions.map((option) => (
+              <option key={option.id} value={String(option.id)}>
+                {option.label}
+              </option>
+            ))}
+          </select>
           <button type="submit" disabled={busy || !newName.trim()}>
             <PlusIcon size={16} />
             {copy.addLabel}
@@ -287,11 +290,7 @@ export default function ManageLibraryDialog({
               <li
                 key={item.id}
                 className="manage-library__item"
-                style={
-                  kind === 'category' && item.depth
-                    ? { marginLeft: `${item.depth * 18}px` }
-                    : undefined
-                }
+                style={item.depth ? { marginLeft: `${item.depth * 18}px` } : undefined}
               >
                 {editingId === item.id ? (
                   <form
@@ -313,22 +312,20 @@ export default function ManageLibraryDialog({
                           }
                         }}
                       />
-                      {kind === 'category' && (
-                        <select
-                          className="manage-library__parent-select"
-                          aria-label={`Move ${item.name} to`}
-                          value={editParentId}
-                          onChange={(event) => setEditParentId(event.target.value)}
-                          disabled={busy}
-                        >
-                          <option value="">No parent (top level)</option>
-                          {editParentOptions.map((option) => (
-                            <option key={option.id} value={String(option.id)}>
-                              {option.label}
-                            </option>
-                          ))}
-                        </select>
-                      )}
+                      <select
+                        className="manage-library__parent-select"
+                        aria-label={`Move ${item.name} to`}
+                        value={editParentId}
+                        onChange={(event) => setEditParentId(event.target.value)}
+                        disabled={busy}
+                      >
+                        <option value="">No parent (top level)</option>
+                        {editParentOptions.map((option) => (
+                          <option key={option.id} value={String(option.id)}>
+                            {option.label}
+                          </option>
+                        ))}
+                      </select>
                       <button type="submit" disabled={busy || !editName.trim()}>
                         Save
                       </button>
