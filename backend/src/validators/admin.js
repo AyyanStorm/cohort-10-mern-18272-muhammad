@@ -70,3 +70,34 @@ export default {
   deleteUserSchema,
   idParam,
 };
+
+export const settingsUpdateSchema = Joi.object({
+  registration_open: Joi.boolean(),
+  ai_global_enabled: Joi.boolean(),
+  default_ai_daily_limit: Joi.number().integer().min(0).max(100000),
+  maintenance_mode: Joi.boolean(),
+  support_access_disabled: Joi.boolean(),
+  password: Joi.string().max(200).allow('', null).default(''),
+}).min(1);
+
+export const announcementCreateSchema = Joi.object({
+  message: Joi.string().trim().min(1).max(1000).required(),
+  type: Joi.string().valid('info', 'warning', 'maintenance').default('info'),
+  startsAt: Joi.date().iso().allow(null),
+  endsAt: Joi.date().iso().allow(null),
+  active: Joi.boolean().default(true),
+});
+
+export const announcementUpdateSchema = Joi.object({
+  message: Joi.string().trim().min(1).max(1000),
+  type: Joi.string().valid('info', 'warning', 'maintenance'),
+  startsAt: Joi.date().iso().allow(null),
+  endsAt: Joi.date().iso().allow(null),
+  active: Joi.boolean(),
+}).min(1);
+
+export const jobsQuerySchema = Joi.object({
+  status: Joi.string().valid('queued', 'running', 'done', 'failed').default('failed'),
+  page: Joi.number().integer().min(1).default(1),
+  limit: Joi.number().integer().min(1).max(100).default(25),
+}).options({ noDefaults: true });

@@ -10,6 +10,7 @@ import { pingDatabase } from './config/db.js';
 import env from './config/env.js';
 import { logger } from './config/logger.js';
 import { errorHandler, notFound } from './middlewares/errorHandler.js';
+import maintenanceMiddleware from './middlewares/maintenance.js';
 import apiRoutes from './routes/index.js';
 
 function socketOrigin() {
@@ -91,6 +92,7 @@ export function createApp() {
     }
   });
 
+  app.use(maintenanceMiddleware);
   app.use('/api', apiRoutes);
 
   app.use(notFound);

@@ -11,6 +11,7 @@ import { signAccessToken } from '../utils/jwt.js';
 import { hashPassword, verifyPassword } from '../utils/password.js';
 import { createResetToken, hashResetToken } from '../utils/resetToken.js';
 import mailer from './mailer.js';
+import settingsService from './settingsService.js';
 
 function toPublicUser(user) {
   if (!user) return null;
@@ -26,6 +27,7 @@ function toPublicUser(user) {
 
 export const authService = {
   async signup({ name, email, password }) {
+    await settingsService.assertRegistrationOpen();
     const existing = await userRepository.findByEmail(email);
     if (existing) {
       throw new AppError('Email is already registered', 409, 'EMAIL_IN_USE');

@@ -1,12 +1,13 @@
 import { Router } from 'express';
 
 import adminAuditController from '../controllers/adminAuditController.js';
+import { adminOpsController } from '../controllers/adminOpsController.js';
 import adminUserController from '../controllers/adminUserController.js';
 import authMiddleware from '../middlewares/auth.js';
 import { requireAuth, requirePermission } from '../middlewares/rbac.js';
 import { adminRateLimiter } from '../middlewares/rateLimit.js';
 import validate from '../middlewares/validate.js';
-import { auditLogQuerySchema, changeRoleSchema, deleteUserSchema, flagsSchema, idParam, limitsSchema, listUsersQuerySchema, suspendUserSchema } from '../validators/admin.js';
+import { announcementCreateSchema, announcementUpdateSchema, auditLogQuerySchema, changeRoleSchema, deleteUserSchema, flagsSchema, idParam, jobsQuerySchema, limitsSchema, listUsersQuerySchema, settingsUpdateSchema, suspendUserSchema } from '../validators/admin.js';
 
 const router = Router();
 router.use(authMiddleware, requireAuth, adminRateLimiter);
@@ -27,3 +28,16 @@ router.patch('/users/:id/limits', requirePermission('users:set_quota'), idParam(
 router.patch('/users/:id/flags', requirePermission('users:set_feature_flags'), idParam(), validate(flagsSchema), adminUserController.setFlags);
 router.delete('/users/:id', requirePermission('users:delete'), idParam(), validate(deleteUserSchema), adminUserController.remove);
 router.post('/users/:id/restore', requirePermission('users:delete'), idParam(), adminUserController.restore);
+
+router.get('/stats', requirePermission('stats:read'), adminOpsController.stats);
+router.get('/jobs', requirePermission('jobs:read'), validate(jobsQuerySchema, 'query'), adminOpsController.jobs);
+router.post('/jobs/:id/retry', requirePermission('jobs:read'), idParam('job'), adminOpsController.retryJob);
+router.delete('/jobs/:id', requirePermission('jobs:read'), idParam('job'), adminOpsController.discardJob);
+
+router.get('/announcements', requirePermission('announcements:manage'), adminOpsController.listAnnouncements);
+router.post('/announcements', requirePermission('announcements:manage'), validate(announcementCreateSchema), adminOpsController.createAnnouncement);
+router.patch('/announcements/:id', requirePermission('announcements:manage'), idParam('announcement'), validate(announcementUpdateSchema), adminOpsController.updateAnnouncement);
+router.delete('/announcements/:id', requirePermission('announcements:manage'), idParam('announcement'), adminOpsController.removeAnnouncement);
+
+router.get('/settings', requirePermission('settings:manage'), adminOpsController.getSettings);
+router.patch('/settings', requirePermission('settings:manage'), validate(settingsUpdateSchema), adminOpsController.updateSettings);
