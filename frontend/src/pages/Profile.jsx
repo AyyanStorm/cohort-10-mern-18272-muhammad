@@ -528,7 +528,7 @@ export default function Profile() {
   }
 
   return (
-    <main className="shell">
+    <main id="main-content" className="shell">
       <header className="app-header">
         <div>
           <p className="eyebrow">Profile</p>

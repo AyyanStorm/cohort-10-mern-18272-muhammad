@@ -2,11 +2,13 @@ import Modal from './Modal.jsx';
 import { CloseIcon, KeyboardIcon } from './Icons.jsx';
 
 const SHORTCUTS = [
+  { keys: ['Ctrl/⌘', 'K'], label: 'Open the command palette' },
   { keys: ['N'], label: 'Create a new note' },
   { keys: ['/'], label: 'Focus search' },
-  { keys: ['Esc'], label: 'Close a dialog, menu or drawer' },
+  { keys: ['Esc'], label: 'Close a dialog, menu or drawer / leave focus mode' },
   { keys: ['Ctrl/⌘', 'S'], label: 'Save the current note' },
   { keys: ['Ctrl/⌘', 'Enter'], label: 'Save the current note' },
+  { keys: ['Ctrl/⌘', 'Shift', 'F'], label: 'Toggle distraction-free focus mode in the editor' },
   { keys: ['?'], label: 'Open this shortcuts panel' },
 ];
 

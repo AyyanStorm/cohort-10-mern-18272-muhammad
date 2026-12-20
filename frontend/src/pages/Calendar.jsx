@@ -89,6 +89,15 @@ export default function Calendar() {
     };
   }, [range, reloadToken]);
 
+  useEffect(() => {
+    const onQuickAddCreated = (event) => {
+      if (event.detail?.type && event.detail.type !== 'event') return;
+      setReloadToken((token) => token + 1);
+    };
+    window.addEventListener('memospace:quick-add-created', onQuickAddCreated);
+    return () => window.removeEventListener('memospace:quick-add-created', onQuickAddCreated);
+  }, []);
+
   const cells = useMemo(
     () => buildMonthGrid(cursor.getFullYear(), cursor.getMonth()),
     [cursor],
@@ -228,7 +237,7 @@ export default function Calendar() {
   }
 
   return (
-    <main className="shell shell--dashboard calendar-shell">
+    <main id="main-content" className="shell shell--dashboard calendar-shell">
       <header className="app-header">
         <div className="app-header__top">
           <div className="app-header__brand">

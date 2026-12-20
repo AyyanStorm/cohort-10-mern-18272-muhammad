@@ -307,3 +307,34 @@ export const RepeatIcon = (props) => (
     <path d="M21 13v2a3 3 0 0 1-3 3H3" />
   </Svg>
 );
+
+export const CommandIcon = (props) => (
+  <Svg {...props}>
+    <path d="M9 6V5a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3V6Z" />
+  </Svg>
+);
+
+export const MaximizeIcon = (props) => (
+  <Svg {...props}>
+    <path d="M8 3H3v5M16 3h5v5M21 16v5h-5M3 16v5h5" />
+  </Svg>
+);
+
+export const MinimizeIcon = (props) => (
+  <Svg {...props}>
+    <path d="M3 8h5V3M21 8h-5V3M16 21v-5h5M8 21v-5H3" />
+  </Svg>
+);
+
+export const SunIcon = (props) => (
+  <Svg {...props}>
+    <circle cx="12" cy="12" r="4" />
+    <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
+  </Svg>
+);
+
+export const MoonIcon = (props) => (
+  <Svg {...props}>
+    <path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z" />
+  </Svg>
+);

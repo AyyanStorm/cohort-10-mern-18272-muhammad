@@ -1,6 +1,7 @@
 import { Navigate, useLocation } from 'react-router-dom';
 
 import { useAuth } from '../context/AuthContext.jsx';
+import AppChrome from './AppChrome.jsx';
 import FullPageLoader from './FullPageLoader.jsx';
 
 export default function ProtectedRoute({ children }) {
@@ -15,5 +16,10 @@ export default function ProtectedRoute({ children }) {
     return <Navigate to="/login" replace state={{ from: location.pathname }} />;
   }
 
-  return children;
+  return (
+    <>
+      {children}
+      <AppChrome />
+    </>
+  );
 }
