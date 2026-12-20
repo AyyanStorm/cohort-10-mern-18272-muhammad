@@ -12,6 +12,7 @@ import {
   CommandIcon,
   FileTextIcon,
   FolderIcon,
+  InboxIcon,
   KeyboardIcon,
   PencilIcon,
   PinIcon,
@@ -83,6 +84,8 @@ export default function Sidebar({
   onManageCategories,
   onManageTags,
   onOpenShortcuts,
+  onOpenInbox,
+  inboxCount,
   onOpenTasks,
   onOpenCalendar,
   tasksCount,
@@ -178,6 +181,15 @@ export default function Sidebar({
       <nav className="sidebar-nav" aria-label="Main">
         <p className="sidebar-nav__heading">Main</p>
         <ul className="sidebar-nav__list">
+          {onOpenInbox && (
+            <li>
+              <button type="button" className="nav-item" onClick={() => choose(onOpenInbox)}>
+                <InboxIcon size={18} />
+                <span className="nav-item__label">Inbox</span>
+                <Count value={inboxCount} />
+              </button>
+            </li>
+          )}
           {onOpenTasks && (
             <li>
               <button

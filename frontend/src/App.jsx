@@ -8,6 +8,7 @@ import { SocketProvider } from './context/SocketContext.jsx';
 import Dashboard from './pages/Dashboard.jsx';
 import Calendar from './pages/Calendar.jsx';
 import ForgotPassword from './pages/ForgotPassword.jsx';
+import Inbox from './pages/Inbox.jsx';
 import Login from './pages/Login.jsx';
 import NoteEditor from './pages/NoteEditor.jsx';
 import Notifications from './pages/Notifications.jsx';
@@ -77,6 +78,14 @@ export default function App() {
                 element={
                   <Protected>
                     <Profile />
+                  </Protected>
+                }
+              />
+              <Route
+                path="/inbox"
+                element={
+                  <Protected>
+                    <Inbox />
                   </Protected>
                 }
               />

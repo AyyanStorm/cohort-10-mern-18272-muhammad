@@ -4,6 +4,8 @@ import attachmentRoutes from './attachmentRoutes.js';
 import authRoutes from './authRoutes.js';
 import categoryRoutes from './categoryRoutes.js';
 import eventRoutes from './eventRoutes.js';
+import goalRoutes from './goalRoutes.js';
+import inboxRoutes from './inboxRoutes.js';
 import noteRoutes from './noteRoutes.js';
 import searchRoutes from './searchRoutes.js';
 import notificationRoutes from './notificationRoutes.js';
@@ -26,6 +28,8 @@ router.use('/tasks', taskRoutes);
 router.use('/notifications', notificationRoutes);
 router.use('/reminders', reminderRoutes);
 router.use('/events', eventRoutes);
+router.use('/inbox', inboxRoutes);
+router.use('/goals', goalRoutes);
 router.use('/templates', templateRoutes);
 
 export default router;

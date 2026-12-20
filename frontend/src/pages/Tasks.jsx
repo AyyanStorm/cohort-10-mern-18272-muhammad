@@ -799,6 +799,7 @@ export default function Tasks() {
           onSelectStatus={selectStatus}
           onNavigateNotes={() => navigate('/')}
           onNavigateCalendar={() => navigate('/calendar')}
+          onNavigateInbox={() => navigate('/inbox')}
           onNavigateNotifications={() => navigate('/notifications')}
           unreadCount={unreadCount}
           onOpenShortcuts={() => setShortcutsOpen(true)}
