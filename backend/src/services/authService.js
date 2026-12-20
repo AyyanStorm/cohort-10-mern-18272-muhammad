@@ -2,6 +2,7 @@ import { logger } from '../config/logger.js';
 import env from '../config/env.js';
 import passwordResetTokenRepository from '../repositories/passwordResetTokenRepository.js';
 import tokenRepository from '../repositories/tokenRepository.js';
+import { invalidateUserAuthCache } from '../middlewares/authCache.js';
 import { isSuspensionActive } from './accessControl.js';
 import userRepository from '../repositories/userRepository.js';
 import { AppError } from '../utils/AppError.js';
@@ -137,6 +138,7 @@ export const authService = {
       await passwordResetTokenRepository.invalidateForUser(row.user_id, trx);
     });
 
+    invalidateUserAuthCache(row.user_id);
     logger.info({ event: 'auth.password_reset', userId: row.user_id }, 'password reset completed');
     return { message: 'Password updated. Log in with your new password.' };
   },
