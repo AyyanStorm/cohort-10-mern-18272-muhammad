@@ -14,7 +14,11 @@ import {
   listCollections,
   listWikiNotes,
   setNoteProperties,
+  linkNoteEntity,
+  unlinkNoteEntity,
 } from '../api/knowledge.js';
+import { listProjects } from '../api/projects.js';
+import { listTasks } from '../api/tasks.js';
 import Logo from '../components/Logo.jsx';
 import WorkspaceSwitcher from '../components/WorkspaceSwitcher.jsx';
 import { FileTextIcon, PlusIcon, TrashIcon } from '../components/Icons.jsx';
@@ -44,7 +48,7 @@ export default function Knowledge() {
   const [notes, setNotes] = useState([]);
   const [wiki, setWiki] = useState([]);
   const [selectedNoteId, setSelectedNoteId] = useState('');
-  const [links, setLinks] = useState({ outgoing: [], backlinks: [], related: [] });
+  const [links, setLinks] = useState({ outgoing: [], backlinks: [], related: [], entityLinks: [] });
   const [propertiesText, setPropertiesText] = useState('');
   const [wikiForm, setWikiForm] = useState({ title: '', content: '' });
   const [collections, setCollections] = useState([]);
@@ -52,14 +56,22 @@ export default function Knowledge() {
   const [collectionType, setCollectionType] = useState('wiki');
   const [collectionNotes, setCollectionNotes] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [entityType, setEntityType] = useState('project');
+  const [entityTarget, setEntityTarget] = useState('');
+  const [projects, setProjects] = useState([]);
+  const [taskOptions, setTaskOptions] = useState([]);
 
   const loadBase = useCallback(async () => {
     try {
-      const [noteList, wikiList, collectionList] = await Promise.all([
+      const [noteList, wikiList, collectionList, projectList, taskList] = await Promise.all([
         listNotes({ limit: 50, sort: 'updated' }),
         listWikiNotes(),
         listCollections(),
+        listProjects(),
+        listTasks({ limit: 100 }),
       ]);
+      setProjects(projectList);
+      setTaskOptions(taskList?.tasks ?? []);
       setNotes(Array.isArray(noteList) ? noteList : noteList?.notes ?? []);
       setWiki(wikiList);
       setCollections(collectionList);
@@ -180,7 +192,11 @@ export default function Knowledge() {
           <FileTextIcon size={18} /><span>Notes</span>
         </button>
         <div className="brand"><Logo /><span className="brand__name">Knowledge</span></div>
-        <div className="header-actions"><WorkspaceSwitcher variant="compact" /></div>
+        <div className="header-actions">
+          <button type="button" className="btn btn--ghost" onClick={() => navigate('/knowledge/graph')}>Note graph</button>
+          <button type="button" className="btn btn--ghost" onClick={() => navigate('/knowledge/canvas')}>Canvas</button>
+          <WorkspaceSwitcher variant="compact" />
+        </div>
       </header>
 
       <div className="knowledge-grid">
@@ -224,6 +240,49 @@ export default function Knowledge() {
               <LinkList title="Links to" items={links.outgoing} empty="No outgoing links. Use [[Note title]] in the note body." onOpen={(id) => navigate(`/notes/${id}`)} />
               <LinkList title="Backlinks" items={links.backlinks} empty="No notes link here yet." onOpen={(id) => navigate(`/notes/${id}`)} />
               <LinkList title="Related notes" items={links.related} empty="No related notes by shared tags yet." onOpen={(id) => navigate(`/notes/${id}`)} />
+            </div>
+          )}
+          {selectedNoteId && (
+            <div className="knowledge-entity-links">
+              <h3>Linked projects and tasks</h3>
+              <div className="knowledge-form knowledge-form--row">
+                <select value={entityType} onChange={(event) => { setEntityType(event.target.value); setEntityTarget(''); }} aria-label="Entity link type">
+                  <option value="project">Project</option>
+                  <option value="task">Task</option>
+                </select>
+                <select value={entityTarget} onChange={(event) => setEntityTarget(event.target.value)} aria-label="Entity link target">
+                  <option value="">Choose {entityType}…</option>
+                  {(entityType === 'project' ? projects : taskOptions).map((item) => <option key={item.id} value={String(item.id)}>{item.name || item.title}</option>)}
+                </select>
+                <button type="button" className="btn btn--primary" disabled={!entityTarget} onClick={async () => {
+                  try {
+                    const link = await linkNoteEntity(Number(selectedNoteId), { target_type: entityType, target_id: Number(entityTarget) });
+                    setLinks((current) => ({ ...current, entityLinks: [...(current.entityLinks ?? []), link] }));
+                    setEntityTarget('');
+                    toast.success('Link added');
+                  } catch (err) {
+                    toast.error(getErrorMessage(err, 'Could not add the link'));
+                  }
+                }}>Link</button>
+              </div>
+              <ul className="knowledge-collection-list">
+                {(links.entityLinks ?? []).map((link) => {
+                  const target = link.target_type === 'project' ? projects.find((item) => item.id === link.target_id) : taskOptions.find((item) => item.id === link.target_id);
+                  return (
+                    <li key={link.id}>
+                      <span>{link.target_type === 'project' ? 'Project' : 'Task'}: {target?.name || target?.title || `#${link.target_id}`}</span>
+                      <button type="button" className="project-column__delete" aria-label="Remove entity link" onClick={async () => {
+                        try {
+                          await unlinkNoteEntity(Number(selectedNoteId), link.id);
+                          setLinks((current) => ({ ...current, entityLinks: (current.entityLinks ?? []).filter((item) => item.id !== link.id) }));
+                        } catch (err) {
+                          toast.error(getErrorMessage(err, 'Could not remove the link'));
+                        }
+                      }}><TrashIcon size={13} /></button>
+                    </li>
+                  );
+                })}
+              </ul>
             </div>
           )}
         </section>

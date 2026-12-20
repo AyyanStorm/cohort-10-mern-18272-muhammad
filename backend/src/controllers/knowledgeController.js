@@ -8,6 +8,15 @@ export const knowledgeController = {
   syncLinks: asyncHandler(async (req, res) => {
     res.json({ success: true, data: await knowledgeService.syncLinks(req.user.id, req.noteId) });
   }),
+  graph: asyncHandler(async (req, res) => {
+    res.json({ success: true, data: await knowledgeService.graph(req.user.id, req.query) });
+  }),
+  linkEntity: asyncHandler(async (req, res) => {
+    res.status(201).json({ success: true, data: await knowledgeService.linkEntity(req.user.id, req.noteId, req.body) });
+  }),
+  unlinkEntity: asyncHandler(async (req, res) => {
+    res.json({ success: true, data: await knowledgeService.unlinkEntity(req.user.id, req.noteId, req.linkId) });
+  }),
   periodic: asyncHandler(async (req, res) => {
     const data = await knowledgeService.periodic(req.user.id, req.body);
     res.status(data.created ? 201 : 200).json({ success: true, data });
