@@ -92,13 +92,11 @@ export async function up(knex) {
   }
 
   // Names only need to be unique inside a workspace, not across the whole user.
+  // Add the replacement first: on `tags` the old unique index is the only one
+  // supporting the user_id foreign key, so dropping it before another
+  // user_id-leading index exists fails (and leaves the old per-user rule in force).
   for (const [tableName, [oldIndex, newIndex]] of Object.entries(UNIQUE_INDEXES)) {
     if (!(await knex.schema.hasTable(tableName))) continue;
-    try {
-      await knex.raw('ALTER TABLE ?? DROP INDEX ??', [tableName, oldIndex]);
-    } catch {
-      // Index may not exist or already changed.
-    }
     try {
       await knex.raw(
         'ALTER TABLE ?? ADD UNIQUE KEY ?? (user_id, workspace_id, name)',
@@ -106,6 +104,11 @@ export async function up(knex) {
       );
     } catch {
       // New unique index already exists.
+    }
+    try {
+      await knex.raw('ALTER TABLE ?? DROP INDEX ??', [tableName, oldIndex]);
+    } catch {
+      // Index may not exist or already changed.
     }
   }
 
@@ -143,14 +146,14 @@ export async function down(knex) {
   for (const [tableName, [oldIndex, newIndex]] of Object.entries(UNIQUE_INDEXES)) {
     if (!(await knex.schema.hasTable(tableName))) continue;
     try {
-      await knex.raw('ALTER TABLE ?? DROP INDEX ??', [tableName, newIndex]);
-    } catch {
-      // Index may already be gone.
-    }
-    try {
       await knex.raw('ALTER TABLE ?? ADD UNIQUE KEY ?? (user_id, name)', [tableName, oldIndex]);
     } catch {
       // Pre-existing index could not be recreated (e.g. duplicate names).
+    }
+    try {
+      await knex.raw('ALTER TABLE ?? DROP INDEX ??', [tableName, newIndex]);
+    } catch {
+      // Index may already be gone.
     }
   }
   for (const tableName of SCOPED_TABLES) {
