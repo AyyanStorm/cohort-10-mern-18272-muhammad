@@ -88,7 +88,7 @@ function AudioAttachmentExtras({ attachment }) {
 
   return (
     <div className="note-audio-extra">
-      <audio ref={audioRef} controls src={attachment.url} className="note-audio-player" />
+      <audio ref={audioRef} controls src={`${attachment.url}?inline=1`} className="note-audio-player" />
       <div className="note-audio-controls">
         <span className="muted">Speed</span>
         {[1, 1.25, 1.5, 2].map((value) => (
