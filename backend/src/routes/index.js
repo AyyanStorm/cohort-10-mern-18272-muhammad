@@ -9,6 +9,7 @@ import inboxRoutes from './inboxRoutes.js';
 import noteRoutes from './noteRoutes.js';
 import searchRoutes from './searchRoutes.js';
 import notificationRoutes from './notificationRoutes.js';
+import projectRoutes from './projectRoutes.js';
 import quickLinkRoutes from './quickLinkRoutes.js';
 import reminderRoutes from './reminderRoutes.js';
 import tagRoutes from './tagRoutes.js';
@@ -35,5 +36,6 @@ router.use('/goals', goalRoutes);
 router.use('/templates', templateRoutes);
 router.use('/workspaces', workspaceRoutes);
 router.use('/quick-links', quickLinkRoutes);
+router.use('/projects', projectRoutes);
 
 export default router;

@@ -9,6 +9,7 @@ import {
   CloseIcon,
   CommandIcon,
   FileTextIcon,
+  FolderIcon,
   InboxIcon,
   KeyboardIcon,
   TrashIcon,
@@ -28,6 +29,7 @@ export default function TaskSidebar({
   onSelectSection,
   onSelectStatus,
   onNavigateNotes,
+  onNavigateProjects,
   onNavigateCalendar,
   onNavigateInbox,
   onNavigateNotifications,
@@ -74,6 +76,14 @@ export default function TaskSidebar({
               <span className="nav-item__label">Notes</span>
             </button>
           </li>
+          {onNavigateProjects && (
+            <li>
+              <button type="button" className="nav-item" onClick={() => choose(onNavigateProjects)}>
+                <FolderIcon size={18} />
+                <span className="nav-item__label">Projects</span>
+              </button>
+            </li>
+          )}
           {onNavigateCalendar && (
             <li>
               <button

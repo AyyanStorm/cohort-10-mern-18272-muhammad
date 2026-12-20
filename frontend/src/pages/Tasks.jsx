@@ -800,6 +800,7 @@ export default function Tasks() {
           onSelectSection={selectSection}
           onSelectStatus={selectStatus}
           onNavigateNotes={() => navigate('/')}
+          onNavigateProjects={() => navigate('/projects')}
           onNavigateCalendar={() => navigate('/calendar')}
           onNavigateInbox={() => navigate('/inbox')}
           onNavigateNotifications={() => navigate('/notifications')}

@@ -6,6 +6,8 @@ const TASK_COLUMNS = [
   'tasks.id',
   'tasks.user_id',
   'tasks.note_id',
+  'tasks.project_id',
+  'tasks.board_column_id',
   'tasks.category_id',
   'tasks.title',
   'tasks.description',
@@ -116,8 +118,11 @@ async function hydrate(rows, trx = db) {
     else if (subtasks.length > 0) {
       completionPercentage = Math.round((completedSubtaskCount / subtasks.length) * 100);
     }
+    const { project_id, board_column_id, ...base } = row;
     return {
-      ...row,
+      ...base,
+      ...(project_id != null ? { project_id } : {}),
+      ...(board_column_id != null ? { board_column_id } : {}),
       priority: row.priority ?? 'none',
       progress,
       completion_percentage: completionPercentage,
@@ -150,6 +155,8 @@ function applyFilters(query, filters, userId) {
     tag,
     task_category: taskCategory,
     task_tag: taskTag,
+    project_id: projectId,
+    board_column_id: boardColumnId,
   } = filters;
 
   if (view === 'trash') {
@@ -172,6 +179,8 @@ function applyFilters(query, filters, userId) {
     }
   }
 
+  if (projectId) query.andWhere('tasks.project_id', projectId);
+  if (boardColumnId) query.andWhere('tasks.board_column_id', boardColumnId);
   if (status) query.andWhere('tasks.status', status);
   if (priority) {
     if (priority === 'none') query.whereNull('tasks.priority');
@@ -332,6 +341,8 @@ export const taskRepository = {
       user_id: data.userId,
       workspace_id: currentWorkspaceId(),
       note_id: data.noteId ?? null,
+      project_id: data.projectId ?? null,
+      board_column_id: data.columnId ?? null,
       category_id: data.categoryId ?? null,
       title: data.title,
       description: data.description ?? null,

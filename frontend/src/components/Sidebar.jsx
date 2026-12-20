@@ -91,6 +91,7 @@ export default function Sidebar({
   onOpenInbox,
   inboxCount,
   onOpenTasks,
+  onOpenProjects,
   onOpenCalendar,
   tasksCount,
   onNavigateNotifications,
@@ -260,6 +261,18 @@ export default function Sidebar({
                 <CheckSquareIcon size={18} />
                 <span className="nav-item__label">Tasks</span>
                 <Count value={tasksCount} />
+              </button>
+            </li>
+          )}
+          {onOpenProjects && (
+            <li>
+              <button
+                type="button"
+                className="nav-item"
+                onClick={() => choose(onOpenProjects)}
+              >
+                <FolderIcon size={18} />
+                <span className="nav-item__label">Projects</span>
               </button>
             </li>
           )}
