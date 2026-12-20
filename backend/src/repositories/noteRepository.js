@@ -27,6 +27,7 @@ const COLUMNS = [
   'notes.folder_id',
   'notes.is_pinned',
   'notes.is_favorite',
+  'notes.color',
   'notes.sort_order',
   'notes.lock_password_hash',
   'notes.archived_at',
@@ -296,6 +297,7 @@ export const noteRepository = {
     content,
     folderId = null,
     contentHash = null,
+    color = null,
     pinned = false,
     favorite = false,
   }) {
@@ -309,6 +311,7 @@ export const noteRepository = {
       content,
       folder_id: folderId,
       content_hash: contentHash,
+      color,
       is_pinned: pinned ? 1 : 0,
       is_favorite: favorite ? 1 : 0,
       sort_order: Number(maxRow?.max_order ?? -1) + 1,

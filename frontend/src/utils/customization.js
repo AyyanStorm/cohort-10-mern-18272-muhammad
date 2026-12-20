@@ -87,6 +87,12 @@ export function notebookCoverStyle(value) {
   return { backgroundColor: cover.bg, borderColor: cover.border, color: cover.text };
 }
 
+export function noteColorStyle(value) {
+  const cover = NOTEBOOK_COVERS.find((item) => item.value === value);
+  if (!cover) return undefined;
+  return { backgroundColor: cover.bg, borderColor: cover.border };
+}
+
 export function folderIconStyle(color) {
   const safe = safeColor(color);
   return safe ? { color: safe } : undefined;

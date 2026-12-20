@@ -11434,3 +11434,57 @@ button.note-card__body:active:not(:disabled) {
   border: 1px solid var(--border-primary);
   border-radius: 3px;
 }
+
+/* Note colours */
+.note-card[data-note-color] {
+  border-color: var(--border-primary);
+}
+
+.note-card[data-note-color] .note-card__preview {
+  color: var(--text-secondary);
+}
+
+.note-card__color-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  padding: 8px 6px 4px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.note-card__color-label {
+  width: 100%;
+  margin-bottom: 2px;
+  color: var(--text-muted);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.note-card__color-option {
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 1px solid var(--border-primary);
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+.note-card__color-none {
+  padding: 2px 7px;
+  border: 1px solid var(--border-primary);
+  border-radius: 5px;
+  background: var(--surface-elevated);
+  color: var(--text-secondary);
+  font-size: 11px;
+  text-transform: none;
+  letter-spacing: normal;
+  cursor: pointer;
+}
+
+.note-card__color-option--selected {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 1px;
+}

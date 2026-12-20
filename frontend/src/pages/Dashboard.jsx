@@ -846,6 +846,21 @@ export default function Dashboard() {
     }
   }
 
+  async function handleNoteColor(note, color) {
+    if (busyNoteIds.has(note.id)) return;
+    setNoteBusy(note.id, true);
+    try {
+      const changed = await updateNote(note.id, { color });
+      const updated = { ...note, ...changed };
+      toast.success(color ? 'Note colour updated' : 'Note colour cleared');
+      applyNoteUpdate(updated);
+    } catch (err) {
+      toast.error(getErrorMessage(err, 'Could not update the note colour'));
+    } finally {
+      setNoteBusy(note.id, false);
+    }
+  }
+
   async function handleToggleFavorite(note) {
     if (busyNoteIds.has(note.id)) return;
     setNoteBusy(note.id, true);
@@ -1574,6 +1589,7 @@ export default function Dashboard() {
                     setPreviewRequest({ id: selected.id, pointerId: meta?.pointerId ?? null })
                   }
                   onTogglePin={handleTogglePin}
+                  onColorChange={section === 'trash' || section === 'archive' ? undefined : handleNoteColor}
                   onToggleFavorite={handleToggleFavorite}
                   onArchive={handleArchive}
                   onUnarchive={handleUnarchive}

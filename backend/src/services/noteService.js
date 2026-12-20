@@ -111,7 +111,7 @@ export const noteService = {
     };
   },
 
-  async create(userId, { title, content, folder, category, pinned = false, favorite = false }) {
+  async create(userId, { title, content, folder, category, color = null, pinned = false, favorite = false }) {
     const rawFolder = folder !== undefined ? folder : category;
     const folderName = typeof rawFolder === 'string' ? rawFolder.trim() : '';
     const folderId = folderName ? await aiRepository.ensureFolder(userId, folderName) : null;
@@ -125,6 +125,7 @@ export const noteService = {
       content: cleanContent,
       folderId,
       contentHash: contentHash(cleanTitle, cleanContent),
+      color,
       pinned: Boolean(pinned),
       favorite: Boolean(favorite),
     });
@@ -164,6 +165,7 @@ export const noteService = {
     }
     if (payload.pinned !== undefined) patch.is_pinned = payload.pinned ? 1 : 0;
     if (payload.favorite !== undefined) patch.is_favorite = payload.favorite ? 1 : 0;
+    if (payload.color !== undefined) patch.color = payload.color;
     if (payload.archived !== undefined) {
       patch.archived_at = payload.archived ? new Date() : null;
     }

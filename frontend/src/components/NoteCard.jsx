@@ -17,7 +17,11 @@ import {
   TrashIcon,
 } from './Icons.jsx';
 import { formatDate, htmlToText } from '../utils/format.js';
-import { tagChipStyle } from '../utils/customization.js';
+import {
+  NOTEBOOK_COVERS,
+  noteColorStyle,
+  tagChipStyle,
+} from '../utils/customization.js';
 
 export const NOTE_LONG_PRESS_MS = 500;
 const LONG_PRESS_MOVE_TOLERANCE = 10;
@@ -47,6 +51,7 @@ export default function NoteCard({
   onDropNote,
   onMoveUp,
   onMoveDown,
+  onColorChange,
 }) {
   const isLocked = Boolean(note.locked);
   const preview = isLocked ? 'Locked note — unlock to view the body.' : htmlToText(note.content).slice(0, 140);
@@ -273,6 +278,8 @@ export default function NoteCard({
         selectable ? ' note-card--selectable' : ''
       }${selected ? ' note-card--selected' : ''}${dragging ? ' note-card--dragging' : ''}`}
       draggable={draggable}
+      style={noteColorStyle(note.color)}
+      data-note-color={note.color || undefined}
       onDragStart={(event) => {
         if (!draggable) return;
         event.dataTransfer?.setData('text/plain', String(note.id));
@@ -386,6 +393,41 @@ export default function NoteCard({
                     </button>
                   );
                 })}
+                {onColorChange && !isTrashed && !isArchived && (
+                  <div className="note-card__color-row" role="group" aria-label="Note colour">
+                    <span className="note-card__color-label">Note colour</span>
+                    <button
+                      type="button"
+                      className={`note-card__color-none${
+                        !note.color ? ' note-card__color-option--selected' : ''
+                      }`}
+                      aria-label="No colour"
+                      aria-pressed={!note.color}
+                      onClick={() => {
+                        setMenuOpen(false);
+                        onColorChange(note, null);
+                      }}
+                    >
+                      None
+                    </button>
+                    {NOTEBOOK_COVERS.map((cover) => (
+                      <button
+                        key={cover.value}
+                        type="button"
+                        className={`note-card__color-option${
+                          note.color === cover.value ? ' note-card__color-option--selected' : ''
+                        }`}
+                        style={noteColorStyle(cover.value)}
+                        aria-label={`${cover.label} colour`}
+                        aria-pressed={note.color === cover.value}
+                        onClick={() => {
+                          setMenuOpen(false);
+                          onColorChange(note, cover.value);
+                        }}
+                      />
+                    ))}
+                  </div>
+                )}
               </div>
             )}
           </div>
