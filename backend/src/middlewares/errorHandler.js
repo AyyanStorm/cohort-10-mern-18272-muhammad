@@ -50,6 +50,10 @@ export function errorHandler(error, req, res, next) {
     },
   };
 
+  if (isAppError && error.details) {
+    payload.error.details = error.details;
+  }
+
   if (!env.isProduction && statusCode >= 500 && error.stack) {
     payload.error.stack = error.stack;
   }

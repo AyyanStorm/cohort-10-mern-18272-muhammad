@@ -1,8 +1,8 @@
 import { db } from '../config/db.js';
 
-const PUBLIC_COLUMNS = ['id', 'name', 'email', 'created_at', 'updated_at'];
+const PUBLIC_COLUMNS = ['id', 'name', 'email', 'role', 'status', 'created_at', 'updated_at'];
 // Profile responses also carry the AI preference; auth responses keep their shape.
-const PROFILE_COLUMNS = [...PUBLIC_COLUMNS, 'ai_suggestions_enabled'];
+const PROFILE_COLUMNS = [...PUBLIC_COLUMNS, 'ai_suggestions_enabled', 'suspended_until', 'suspended_reason', 'ai_daily_limit', 'storage_limit_mb'];
 
 export const userRepository = {
   async create({ name, email, passwordHash }) {
@@ -25,7 +25,10 @@ export const userRepository = {
   // Auth middleware needs the token version to reject JWTs issued before a
   // password reset; kept separate so it never leaks into API responses.
   async findAuthById(id) {
-    return db('users').select(['id', 'token_version']).where({ id }).first();
+    return db('users')
+      .select(['id', 'name', 'email', 'token_version', 'role', 'status', 'suspended_until', 'suspended_reason', 'deleted_at'])
+      .where({ id })
+      .first();
   },
 
   // Password reset: new hash and a version bump in one statement, so every JWT
@@ -64,6 +67,10 @@ export const userRepository = {
       await db('users').where({ id: userId }).update(values);
     }
     return this.findProfileById(userId);
+  },
+
+  async touchLastLogin(id) {
+    await db('users').where({ id }).update({ last_login_at: db.fn.now() });
   },
 
   async updatePreferences(id, patch) {

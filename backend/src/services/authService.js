@@ -2,6 +2,7 @@ import { logger } from '../config/logger.js';
 import env from '../config/env.js';
 import passwordResetTokenRepository from '../repositories/passwordResetTokenRepository.js';
 import tokenRepository from '../repositories/tokenRepository.js';
+import { isSuspensionActive } from './accessControl.js';
 import userRepository from '../repositories/userRepository.js';
 import { AppError } from '../utils/AppError.js';
 import { signAccessToken } from '../utils/jwt.js';
@@ -15,6 +16,8 @@ function toPublicUser(user) {
     id: user.id,
     name: user.name,
     email: user.email,
+    role: user.role || 'user',
+    status: user.status || 'active',
     created_at: user.created_at,
   };
 }
@@ -44,6 +47,19 @@ export const authService = {
       throw new AppError('Invalid email or password', 401, 'INVALID_CREDENTIALS');
     }
 
+    if (user.status === 'deleted' || user.deleted_at) {
+      throw new AppError('This account has been deleted.', 403, 'ACCOUNT_DELETED');
+    }
+    if (isSuspensionActive(user)) {
+      const until = user.suspended_until ? new Date(user.suspended_until).toISOString() : null;
+      const reason = user.suspended_reason || 'No reason provided';
+      const message = until
+        ? `Your account is suspended until ${until.slice(0, 10)}. Reason: ${reason}. Contact support.`
+        : `Your account is suspended. Reason: ${reason}. Contact support.`;
+      throw new AppError(message, 403, 'ACCOUNT_SUSPENDED', true, { until, reason });
+    }
+
+    await userRepository.touchLastLogin(user.id);
     const { token, jti } = signAccessToken(user);
     logger.info({ event: 'auth.login', userId: user.id, jti }, 'user logged in');
 

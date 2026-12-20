@@ -1,15 +1,13 @@
+import { getAuthAccount } from './authCache.js';
 import tokenRepository from '../repositories/tokenRepository.js';
-import userRepository from '../repositories/userRepository.js';
 import workspaceService from '../services/workspaceService.js';
+import { isSuspensionActive } from '../services/accessControl.js';
 import { AppError } from '../utils/AppError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { verifyAccessToken } from '../utils/jwt.js';
 import { runWithWorkspace } from '../utils/workspaceContext.js';
 
 export const authMiddleware = asyncHandler(async (req, res, next) => {
-  // Cookie first (the browser attaches it automatically), header second so
-  // existing API clients and the integration tests keep working until the
-  // frontend migration is confirmed.
   const header = req.headers.authorization || '';
   const [scheme, headerToken] = header.split(' ');
   const token = req.cookies?.token || (scheme === 'Bearer' ? headerToken : null);
@@ -30,24 +28,35 @@ export const authMiddleware = asyncHandler(async (req, res, next) => {
   }
 
   const userId = Number(payload.sub);
-  // A password reset bumps users.token_version; every JWT signed before that
-  // carries the old number and dies here, even though the signature is valid.
-  const account = await userRepository.findAuthById(userId);
+  // Role and status come from the database (30s cache, invalidated on change),
+  // never from the JWT claims, so demotions and suspensions take effect at once.
+  const account = await getAuthAccount(userId);
   if (!account || Number(account.token_version) !== Number(payload.ver ?? 0)) {
     throw new AppError('Your session has ended. Please log in again.', 401, 'TOKEN_REVOKED');
+  }
+  if (account.status === 'deleted' || account.deleted_at) {
+    throw new AppError('This account has been deleted.', 403, 'ACCOUNT_DELETED');
+  }
+  if (isSuspensionActive(account)) {
+    const until = account.suspended_until ? new Date(account.suspended_until).toISOString() : null;
+    const reason = account.suspended_reason || 'No reason provided';
+    const message = until
+      ? `Your account is suspended until ${until.slice(0, 10)}. Reason: ${reason}. Contact support.`
+      : `Your account is suspended. Reason: ${reason}. Contact support.`;
+    throw new AppError(message, 403, 'ACCOUNT_SUSPENDED', true, { until, reason });
   }
 
   req.user = {
     id: userId,
-    email: payload.email,
+    name: account.name,
+    email: account.email,
+    role: account.role,
+    status: account.status,
     jti: payload.jti,
     exp: payload.exp,
   };
   req.token = token;
 
-  // Every authenticated request works inside one workspace. The optional
-  // X-Workspace-Id header selects it; otherwise the user's default workspace
-  // is used, which keeps existing clients and tests working unchanged.
   const workspace = await workspaceService.resolveActiveWorkspace(
     userId,
     req.headers['x-workspace-id'],

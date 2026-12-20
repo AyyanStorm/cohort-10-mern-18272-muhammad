@@ -1,6 +1,7 @@
 import { db } from '../../src/config/db.js';
 import env from '../../src/config/env.js';
-import { writeLimiter } from '../../src/middlewares/rateLimit.js';
+import { adminRateLimiter, writeLimiter } from '../../src/middlewares/rateLimit.js';
+import { clearUserAuthCache } from '../../src/middlewares/authCache.js';
 
 // Belt and braces: even if a run bypasses .mocharc's setup file, nothing in the
 // test helpers may touch a database that is not clearly a throwaway test schema.
@@ -25,6 +26,11 @@ export async function truncateAll() {
     'clips',
     'capture_tokens',
     'transcripts',
+    'support_access_grants',
+    'note_reports',
+    'note_shares',
+    'audit_logs',
+    'announcements',
     'file_annotations',
     'attachment_texts',
     'file_versions',
@@ -82,6 +88,8 @@ export async function truncateAll() {
   // again. The write limiter is in-process and keyed by user id, so without this
   // its budget would carry over between suites and eventually return 429.
   writeLimiter.resetStore?.();
+  adminRateLimiter.resetStore?.();
+  clearUserAuthCache();
 }
 
 export default db;

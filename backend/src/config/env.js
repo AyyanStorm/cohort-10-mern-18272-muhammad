@@ -55,6 +55,7 @@ const env = {
   },
   // Writes (create/update/delete/import/ai actions) allowed per user per minute.
   noteWriteRateLimit: readNumber(process.env.NOTE_WRITE_RATE_LIMIT, 60),
+  adminRateLimit: readNumber(process.env.ADMIN_RATE_LIMIT, 30),
   // Where uploaded note images are stored (files are written with random names).
   transcription: {
     provider: process.env.TRANSCRIPTION_PROVIDER || 'auto',

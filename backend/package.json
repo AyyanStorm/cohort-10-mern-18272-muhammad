@@ -16,6 +16,7 @@
     "migrate": "knex --knexfile knexfile.cjs migrate:latest",
     "migrate:rollback": "knex --knexfile knexfile.cjs migrate:rollback",
     "migrate:make": "knex --knexfile knexfile.cjs migrate:make",
+    "seed:super-admin": "node scripts/seedSuperAdmin.js",
     "test": "NODE_ENV=test DB_NAME=notes_app_test LOG_LEVEL=silent mocha --config .mocharc.json",
     "test:coverage": "NODE_ENV=test DB_NAME=notes_app_test LOG_LEVEL=silent c8 --reporter=lcov --reporter=text --check-coverage=false mocha --config .mocharc.json"
   },
