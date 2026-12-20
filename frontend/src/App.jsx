@@ -17,6 +17,7 @@ import Profile from './pages/Profile.jsx';
 import Projects from './pages/Projects.jsx';
 import Knowledge from './pages/Knowledge.jsx';
 import Productivity from './pages/Productivity.jsx';
+import Documents from './pages/Documents.jsx';
 import DatabaseViews from './pages/DatabaseViews.jsx';
 import KnowledgeGraph from './pages/KnowledgeGraph.jsx';
 import Canvas from './pages/Canvas.jsx';
@@ -86,6 +87,14 @@ export default function App() {
                 element={
                   <Protected>
                     <Canvas />
+                  </Protected>
+                }
+              />
+              <Route
+                path="/files"
+                element={
+                  <Protected>
+                    <Documents />
                   </Protected>
                 }
               />

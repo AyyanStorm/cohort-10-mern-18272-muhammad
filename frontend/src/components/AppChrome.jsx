@@ -25,6 +25,7 @@ function routeLabel(pathname) {
   if (pathname.startsWith('/notes/')) return 'Edit note';
   if (pathname.startsWith('/tasks')) return 'Tasks';
   if (pathname.startsWith('/projects')) return 'Projects';
+  if (pathname.startsWith('/files')) return 'Files';
   if (pathname.startsWith('/views')) return 'Views and search';
   if (pathname.startsWith('/productivity')) return 'Productivity';
   if (pathname.startsWith('/knowledge/graph')) return 'Note graph';
