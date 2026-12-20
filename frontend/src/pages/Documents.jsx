@@ -437,9 +437,9 @@ export default function Documents() {
                     </svg>
                   </>
                 )}
-                {selected.category === 'pdf' && <iframe title={selected.name || 'PDF preview'} src={selected.url} className="documents-pdf-frame" />}
-                {selected.category === 'audio' && <audio controls src={selected.url} className="documents-audio" />}
-                {selected.category === 'video' && <video controls src={selected.url} className="documents-video" />}
+                {selected.category === 'pdf' && <iframe title={selected.name || 'PDF preview'} src={`${selected.url}?inline=1`} className="documents-pdf-frame" />}
+                {selected.category === 'audio' && <audio controls src={`${selected.url}?inline=1`} className="documents-audio" />}
+                {selected.category === 'video' && <video controls src={`${selected.url}?inline=1`} className="documents-video" />}
                 {!['image', 'pdf', 'audio', 'video'].includes(selected.category) && (
                   <div className="documents-fallback"><FileTextIcon size={28} /><p>Preview is not available for this file type. Download it to open locally.</p></div>
                 )}
