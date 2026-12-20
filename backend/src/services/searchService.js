@@ -1,5 +1,6 @@
 import { logger } from '../config/logger.js';
 import { db } from '../config/db.js';
+import { currentWorkspaceId } from '../utils/workspaceContext.js';
 import searchRepository, { MAX_SAVED_SEARCHES } from '../repositories/searchRepository.js';
 import { scopeWorkspace } from '../utils/workspaceScope.js';
 import { AppError } from '../utils/AppError.js';
@@ -147,11 +148,12 @@ export const searchService = {
     scopeWorkspace(projectQuery, 'projects');
     const eventQuery = db('events').select('id', 'title', 'start_at').where({ user_id: userId }).andWhere('title', 'like', term);
     scopeWorkspace(eventQuery, 'events');
-    const [notes, tasks, projects, events] = await Promise.all([
+    const [notes, tasks, projects, events, documentResults] = await Promise.all([
       noteQuery.orderBy('updated_at', 'desc').limit(8),
       taskQuery.orderBy('updated_at', 'desc').limit(8),
       projectQuery.orderBy('updated_at', 'desc').limit(8),
       eventQuery.orderBy('start_at', 'asc').limit(8),
+      this.documents(userId, { q, limit: 5 }),
     ]);
     return {
       results: {
@@ -159,8 +161,86 @@ export const searchService = {
         tasks: tasks.map((task) => ({ id: task.id, title: task.title, status: task.status, dueDate: task.due_date ? String(task.due_date).slice(0, 10) : null })),
         projects: projects.map((project) => ({ id: project.id, name: project.name, status: project.status })),
         events: events.map((event) => ({ id: event.id, title: event.title, startAt: event.start_at })),
+        documents: documentResults.documents,
+        transcripts: documentResults.transcripts,
       },
     };
+  },
+
+  async documents(userId, query = {}) {
+    const q = String(query.q ?? '').trim().slice(0, 120);
+    if (!q) return { documents: [], transcripts: [] };
+    const limit = Math.min(50, Math.max(1, Number(query.limit) || 20));
+    const kind = query.kind || 'all';
+    const term = `%${q.replace(/[%_]/g, '\\$&')}%`;
+    const workspaceId = currentWorkspaceId();
+    const docList = [];
+    const transcriptList = [];
+    if (kind === 'all' || kind === 'document') {
+      const docQuery = db('attachment_texts')
+        .join('note_attachments', 'note_attachments.id', 'attachment_texts.attachment_id')
+        .join('notes', 'notes.id', 'note_attachments.note_id')
+        .select('attachment_texts.attachment_id', 'note_attachments.note_id', 'note_attachments.original_name', 'note_attachments.mime_type', 'note_attachments.file_category', 'attachment_texts.content', 'attachment_texts.source', 'attachment_texts.page_count', 'attachment_texts.updated_at', 'notes.title as note_title')
+        .where('attachment_texts.user_id', userId)
+        .where('notes.user_id', userId)
+        .whereNull('notes.deleted_at')
+        .andWhere((builder) => builder.where('attachment_texts.content', 'like', term).orWhere('note_attachments.original_name', 'like', term));
+      if (query.category) docQuery.andWhere('note_attachments.file_category', query.category);
+      if (workspaceId) docQuery.andWhere((builder) => builder.where('notes.workspace_id', workspaceId).orWhereNull('notes.workspace_id'));
+      const rows = await docQuery.orderBy('attachment_texts.updated_at', 'desc').limit(limit);
+      for (const row of rows) {
+        const content = String(row.content || '');
+        const title = row.original_name || 'Document';
+        const index = content.toLowerCase().indexOf(q.toLowerCase());
+        const titleMatch = title.toLowerCase().includes(q.toLowerCase());
+        const start = index > 60 ? index - 60 : 0;
+        const snippetBase = index >= 0 ? content.slice(start, start + 200) : content.slice(0, 180);
+        const snippet = `${start > 0 ? '…' : ''}${snippetBase}${(index >= 0 ? start + 200 : 180) < content.length ? '…' : ''}`.trim();
+        docList.push({
+          attachmentId: row.attachment_id,
+          noteId: row.note_id,
+          noteTitle: row.note_title || '',
+          title,
+          mimeType: row.mime_type,
+          category: row.file_category,
+          source: row.source,
+          pageCount: row.page_count ?? null,
+          snippet: titleMatch && index < 0 ? title : snippet,
+          updatedAt: row.updated_at,
+        });
+      }
+    }
+    if (kind === 'all' || kind === 'transcript') {
+      const transcriptQuery = db('transcripts')
+        .join('notes', 'notes.id', 'transcripts.note_id')
+        .leftJoin('note_attachments', 'note_attachments.id', 'transcripts.attachment_id')
+        .select('transcripts.id', 'transcripts.attachment_id', 'transcripts.note_id', 'transcripts.title', 'transcripts.language', 'transcripts.status', 'transcripts.content', 'transcripts.updated_at', 'notes.title as note_title', 'note_attachments.original_name')
+        .where('transcripts.user_id', userId)
+        .where('notes.user_id', userId)
+        .whereNull('notes.deleted_at')
+        .andWhere((builder) => builder.where('transcripts.content', 'like', term).orWhere('transcripts.title', 'like', term));
+      if (workspaceId) transcriptQuery.andWhere((builder) => builder.where('transcripts.workspace_id', workspaceId).orWhereNull('transcripts.workspace_id'));
+      const rows = await transcriptQuery.orderBy('transcripts.updated_at', 'desc').limit(limit);
+      for (const row of rows) {
+        const content = String(row.content || '');
+        const index = content.toLowerCase().indexOf(q.toLowerCase());
+        const start = index > 60 ? index - 60 : 0;
+        const snippetBase = index >= 0 ? content.slice(start, start + 200) : content.slice(0, 180);
+        const snippet = `${start > 0 ? '…' : ''}${snippetBase}${(index >= 0 ? start + 200 : 180) < content.length ? '…' : ''}`.trim();
+        transcriptList.push({
+          id: row.id,
+          attachmentId: row.attachment_id,
+          noteId: row.note_id,
+          noteTitle: row.note_title || '',
+          title: row.title || row.original_name || row.note_title || 'Transcript',
+          language: row.language || '',
+          status: row.status,
+          snippet,
+          updatedAt: row.updated_at,
+        });
+      }
+    }
+    return { documents: docList, transcripts: transcriptList };
   },
 
   async suggestions(userId, query) {

@@ -155,6 +155,8 @@ export default function DatabaseViews() {
             <div><h3>Tasks</h3>{universal.tasks.length === 0 ? <p className="muted">No tasks found.</p> : universal.tasks.map((task) => <button key={task.id} type="button" className="link-btn" onClick={() => navigate('/tasks')}>{task.title}</button>)}</div>
             <div><h3>Projects</h3>{universal.projects.length === 0 ? <p className="muted">No projects found.</p> : universal.projects.map((project) => <button key={project.id} type="button" className="link-btn" onClick={() => navigate('/projects')}>{project.name}</button>)}</div>
             <div><h3>Events</h3>{universal.events.length === 0 ? <p className="muted">No events found.</p> : universal.events.map((event) => <button key={event.id} type="button" className="link-btn" onClick={() => navigate('/calendar')}>{event.title}</button>)}</div>
+            <div><h3>Documents</h3>{(universal.documents ?? []).length === 0 ? <p className="muted">No documents found.</p> : universal.documents.map((item) => <button key={item.attachmentId} type="button" className="link-btn" onClick={() => navigate('/files')}>{item.title}</button>)}</div>
+            <div><h3>Transcripts</h3>{(universal.transcripts ?? []).length === 0 ? <p className="muted">No transcripts found.</p> : universal.transcripts.map((item) => <button key={item.id} type="button" className="link-btn" onClick={() => navigate(`/notes/${item.noteId}`)}>{item.title}</button>)}</div>
           </div>
         )}
       </section>
