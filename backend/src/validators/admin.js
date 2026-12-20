@@ -101,3 +101,8 @@ export const jobsQuerySchema = Joi.object({
   page: Joi.number().integer().min(1).default(1),
   limit: Joi.number().integer().min(1).max(100).default(25),
 }).options({ noDefaults: true });
+
+export const supportAccessSchema = Joi.object({
+  reason: Joi.string().trim().min(20).max(1000).required(),
+  password: Joi.string().max(200).allow('', null).default(''),
+});
