@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>MemoSpace Clipper options</title>
+    <link rel="stylesheet" href="popup.css" />
+    <style>
+      body { width: auto; min-height: 100vh; display: grid; place-items: center; }
+      form { width: min(460px, 92vw); display: grid; gap: 12px; padding: 22px; border: 1px solid var(--border); border-radius: 14px; background: var(--card); }
+      input { width: 100%; padding: 9px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); color: var(--text); font: inherit; }
+      h1 { margin: 0; font-size: 17px; }
+      p { margin: 0; color: var(--muted); font-size: 12px; }
+    </style>
+  </head>
+  <body>
+    <form id="options-form">
+      <h1>MemoSpace Clipper</h1>
+      <p>Create a capture token in MemoSpace under <strong>Web clips → Capture tokens</strong>, then paste it here. Tokens can be revoked at any time.</p>
+      <label>MemoSpace API URL<input id="api-url" type="url" placeholder="http://169.58.108.61:8100" required /></label>
+      <label>Capture token<input id="api-token" type="password" placeholder="ms_cap_…" required autocomplete="off" /></label>
+      <button type="submit">Save settings</button>
+      <p id="status" role="status"></p>
+    </form>
+    <script src="options.js"></script>
+  </body>
+</html>

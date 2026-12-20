@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>MemoSpace Clipper</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <header><span class="dot"></span><h1>MemoSpace Clipper</h1></header>
+    <main>
+      <p id="page-title" class="meta">Reading page…</p>
+      <p id="page-url" class="url"></p>
+      <label>Capture type
+        <select id="capture-type">
+          <option value="article">Simplified article</option>
+          <option value="selection">Selection</option>
+          <option value="page">Full page</option>
+          <option value="bookmark">Bookmark (URL + metadata)</option>
+          <option value="screenshot">Visible screenshot</option>
+          <option value="youtube">YouTube page</option>
+        </select>
+      </label>
+      <label>Destination
+        <select id="destination">
+          <option value="inbox">Universal Inbox</option>
+          <option value="note">New note</option>
+        </select>
+      </label>
+      <p id="selection-preview" class="selection"></p>
+      <button id="save-btn" type="button">Save to MemoSpace</button>
+      <p id="status" role="status"></p>
+      <div class="footer"><a id="options-link" href="#">Options &amp; token</a><span id="token-state"></span></div>
+    </main>
+    <script src="popup.js"></script>
+  </body>
+</html>
