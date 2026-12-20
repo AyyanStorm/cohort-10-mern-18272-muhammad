@@ -2,6 +2,7 @@ import { db } from '../config/db.js';
 import { logger } from '../config/logger.js';
 import { AppError } from '../utils/AppError.js';
 import auditService from './auditService.js';
+import settingsService from './settingsService.js';
 
 function dto(row) {
   if (!row) return null;
@@ -41,7 +42,11 @@ export const announcementService = {
       .andWhere((b) => b.whereNull('starts_at').orWhere('starts_at', '<=', now))
       .andWhere((b) => b.whereNull('ends_at').orWhere('ends_at', '>=', now))
       .orderBy('created_at', 'desc');
-    return rows.map(dto);
+    const list = rows.map(dto);
+    if (await settingsService.isMaintenanceMode()) {
+      list.unshift({ id: 'maintenance-mode', message: 'MemoSpace is under maintenance. Some actions are temporarily unavailable.', type: 'maintenance', startsAt: null, endsAt: null, createdBy: null, active: true, createdAt: null });
+    }
+    return list;
   },
 
   async create(actor, payload, req = null) {
