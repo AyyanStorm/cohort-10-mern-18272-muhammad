@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 
-import { createTask, getTaskMeta, updateTask } from '../api/tasks.js';
+import { addTaskComment, createTask, deleteTaskComment, getTaskActivity, getTaskMeta, listTaskComments, updateTask } from '../api/tasks.js';
 import { listNotes, updateNote } from '../api/notes.js';
 import { listCategories } from '../api/categories.js';
 import { attachTagToNote, detachTagFromNote, listTags } from '../api/tags.js';
@@ -64,6 +64,7 @@ export default function TaskDialog({
   initialTitle = '',
   initialDescription = '',
   initialStatus = 'pending',
+  availableTasks = [],
   onSaved,
   onOpenNote,
 }) {
@@ -99,6 +100,10 @@ export default function TaskDialog({
     (task?.tags ?? initialNote?.tags ?? []).map((tag) => tag.name).join(', '),
   );
   const [newSubtask, setNewSubtask] = useState('');
+  const [comments, setComments] = useState([]);
+  const [activity, setActivity] = useState([]);
+  const [newComment, setNewComment] = useState('');
+  const [commentSaving, setCommentSaving] = useState(false);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
   const subtaskInputRef = useRef(null);
@@ -134,6 +139,28 @@ export default function TaskDialog({
       active = false;
     };
   }, [open, initialNote, task]);
+
+  useEffect(() => {
+    if (!open || !task?.id) return undefined;
+    let active = true;
+    Promise.resolve()
+      .then(async () => {
+        const [taskComments, taskActivity] = await Promise.all([
+          listTaskComments(task.id),
+          getTaskActivity(task.id),
+        ]);
+        if (!active) return;
+        setComments(taskComments);
+        setActivity(taskActivity);
+      })
+      .catch(() => {
+        if (active) {
+          setComments([]);
+          setActivity([]);
+        }
+      });
+    return () => { active = false; };
+  }, [open, task]);
 
   const selectedNote = useMemo(() => {
     if (form.noteMode === 'auto' || form.noteMode === 'none') return null;
@@ -289,6 +316,8 @@ export default function TaskDialog({
       task_tags: parseTaskTags(form.task_tags),
       start_date: form.start_date || null,
       due_date: form.due_date || null,
+      recurrence_rule: form.recurrence_rule && form.recurrence_rule !== 'none' ? form.recurrence_rule : null,
+      recurrence_until: form.recurrence_until || null,
       subtasks: form.subtasks
         .filter((item) => item.title.trim())
         .map((item, index) => ({
@@ -298,6 +327,8 @@ export default function TaskDialog({
           position: index,
         })),
     };
+    if (form.blocked_by_task_id) payload.blocked_by_task_id = Number(form.blocked_by_task_id);
+    else if (isEditing) payload.blocked_by_task_id = null;
     if (form.task_category.trim()) payload.task_category = form.task_category.trim();
     else if (isEditing) payload.task_category = null;
 
@@ -448,6 +479,31 @@ export default function TaskDialog({
               value={form.due_date}
               onChange={(event) => updateField('due_date', event.target.value)}
             />
+          </div>
+        </div>
+
+        <div className="task-form__grid">
+          <div className="form-field">
+            <label htmlFor="task-recurrence">Repeat</label>
+            <select id="task-recurrence" value={form.recurrence_rule} onChange={(event) => updateField('recurrence_rule', event.target.value)}>
+              <option value="none">Does not repeat</option>
+              <option value="daily">Daily</option>
+              <option value="weekly">Weekly</option>
+              <option value="monthly">Monthly</option>
+            </select>
+          </div>
+          <div className="form-field">
+            <label htmlFor="task-recurrence-until">Repeat until</label>
+            <input id="task-recurrence-until" type="date" value={form.recurrence_until} disabled={form.recurrence_rule === 'none'} onChange={(event) => updateField('recurrence_until', event.target.value)} />
+          </div>
+          <div className="form-field">
+            <label htmlFor="task-blocked-by">Blocked by</label>
+            <select id="task-blocked-by" value={form.blocked_by_task_id} onChange={(event) => updateField('blocked_by_task_id', event.target.value)}>
+              <option value="">Nothing</option>
+              {availableTasks.filter((item) => item.id !== task?.id).map((item) => (
+                <option key={item.id} value={String(item.id)}>{item.title}</option>
+              ))}
+            </select>
           </div>
         </div>
 
@@ -636,6 +692,52 @@ export default function TaskDialog({
             </button>
           </div>
         </fieldset>
+
+        {isEditing && (
+          <fieldset className="task-form__comments">
+            <legend>Comments</legend>
+            {comments.length === 0 ? (
+              <p className="task-form__hint">No comments yet.</p>
+            ) : (
+              <ul className="task-comments">
+                {comments.map((comment) => (
+                  <li key={comment.id}>
+                    <p>{comment.body}</p>
+                    <button type="button" aria-label="Delete comment" onClick={async () => {
+                      try {
+                        await deleteTaskComment(task.id, comment.id);
+                        setComments((current) => current.filter((item) => item.id !== comment.id));
+                      } catch (err) {
+                        setError(getErrorMessage(err, 'Could not delete the comment'));
+                      }
+                    }}><CloseIcon size={13} /></button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <div className="task-subtask-add">
+              <input type="text" value={newComment} maxLength={2000} placeholder="Add a comment" aria-label="New comment" onChange={(event) => setNewComment(event.target.value)} />
+              <button type="button" className="ghost" disabled={commentSaving || !newComment.trim()} onClick={async () => {
+                const body = newComment.trim();
+                if (!body) return;
+                setCommentSaving(true);
+                try {
+                  const comment = await addTaskComment(task.id, body);
+                  setComments((current) => [...current, comment]);
+                  setNewComment('');
+                  setActivity(await getTaskActivity(task.id));
+                } catch (err) {
+                  setError(getErrorMessage(err, 'Could not add the comment'));
+                } finally {
+                  setCommentSaving(false);
+                }
+              }}><PlusIcon size={15} /><span>Comment</span></button>
+            </div>
+            {activity.length > 0 && (
+              <p className="task-form__hint">Latest activity: {activity[0].action.replace('task.', '').replace('comment.', 'comment ')}</p>
+            )}
+          </fieldset>
+        )}
 
         <div className="task-form__actions">
           <button

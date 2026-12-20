@@ -16,6 +16,9 @@ const TASK_COLUMNS = [
   'tasks.progress',
   'tasks.start_date',
   'tasks.due_date',
+  'tasks.recurrence_rule',
+  'tasks.recurrence_until',
+  'tasks.blocked_by_task_id',
   'tasks.completed_at',
   'tasks.archived_at',
   'tasks.deleted_at',
@@ -36,6 +39,7 @@ function toSubtask(row) {
     title: row.title,
     is_completed: Boolean(row.is_completed),
     position: row.position,
+    parent_id: row.parent_id ?? null,
   };
 }
 
@@ -46,7 +50,7 @@ async function hydrate(rows, trx = db) {
   const noteIds = [...new Set(rows.map((row) => row.note_id).filter(Boolean))];
 
   const subtaskRows = await trx('task_checklist_items')
-    .select('id', 'task_id', 'title', 'is_completed', 'position')
+    .select('id', 'task_id', 'title', 'is_completed', 'position', 'parent_id')
     .whereIn('task_id', taskIds)
     .orderBy('position', 'asc')
     .orderBy('id', 'asc');
@@ -118,11 +122,21 @@ async function hydrate(rows, trx = db) {
     else if (subtasks.length > 0) {
       completionPercentage = Math.round((completedSubtaskCount / subtasks.length) * 100);
     }
-    const { project_id, board_column_id, ...base } = row;
+    const {
+      project_id,
+      board_column_id,
+      recurrence_rule,
+      recurrence_until,
+      blocked_by_task_id,
+      ...base
+    } = row;
     return {
       ...base,
       ...(project_id != null ? { project_id } : {}),
       ...(board_column_id != null ? { board_column_id } : {}),
+      ...(recurrence_rule != null ? { recurrence_rule } : {}),
+      ...(recurrence_until != null ? { recurrence_until: String(recurrence_until).slice(0, 10) } : {}),
+      ...(blocked_by_task_id != null ? { blocked_by_task_id } : {}),
       priority: row.priority ?? 'none',
       progress,
       completion_percentage: completionPercentage,
@@ -167,6 +181,10 @@ function applyFilters(query, filters, userId) {
       query.whereNotNull('tasks.archived_at');
     } else {
       query.whereNull('tasks.archived_at');
+      if (view === 'week') {
+        query.whereNotNull('tasks.due_date')
+          .andWhereRaw('tasks.due_date BETWEEN CURDATE() AND DATE_ADD(CURDATE(), INTERVAL 6 DAY)');
+      }
       if (view === 'today') {
         query.andWhere(function todayGroup() {
           this.where('tasks.status', 'in_progress').orWhere(function todayDue() {
@@ -351,6 +369,9 @@ export const taskRepository = {
       progress: data.progress ?? 0,
       start_date: data.startDate ?? null,
       due_date: data.dueDate ?? null,
+      recurrence_rule: data.recurrenceRule ?? null,
+      recurrence_until: data.recurrenceUntil ?? null,
+      blocked_by_task_id: data.blockedByTaskId ?? null,
       completed_at: data.completedAt ?? null,
     });
     return id;
@@ -377,6 +398,7 @@ export const taskRepository = {
         title: item.title,
         is_completed: item.is_completed ? 1 : 0,
         position,
+        parent_id: item.parent_id ?? null,
       };
       if (item.id && existingIds.has(item.id)) {
         await trx('task_checklist_items')
@@ -532,6 +554,65 @@ export const taskRepository = {
       .whereRaw('LOWER(name) = ?', [name.toLowerCase()]);
     scopeWorkspace(query, 'task_categories');
     return query.first();
+  },
+
+  async listComments(taskId, userId) {
+    const query = db('task_comments')
+      .select('id', 'task_id', 'body', 'created_at', 'updated_at')
+      .where({ task_id: taskId, user_id: userId });
+    scopeWorkspace(query, 'task_comments');
+    const rows = await query.orderBy('created_at', 'asc').orderBy('id', 'asc');
+    return rows.map((row) => ({
+      id: row.id,
+      taskId: row.task_id,
+      body: row.body,
+      createdAt: row.created_at,
+      updatedAt: row.updated_at,
+    }));
+  },
+
+  async addComment(taskId, userId, body) {
+    const [id] = await db('task_comments').insert({
+      task_id: taskId,
+      user_id: userId,
+      workspace_id: currentWorkspaceId(),
+      body,
+    });
+    const query = db('task_comments')
+      .select('id', 'task_id', 'body', 'created_at', 'updated_at')
+      .where({ id, task_id: taskId, user_id: userId });
+    scopeWorkspace(query, 'task_comments');
+    const row = await query.first();
+    return { id: row.id, taskId: row.task_id, body: row.body, createdAt: row.created_at, updatedAt: row.updated_at };
+  },
+
+  async removeComment(taskId, commentId, userId) {
+    const query = db('task_comments').where({ id: commentId, task_id: taskId, user_id: userId });
+    scopeWorkspace(query, 'task_comments');
+    return query.del();
+  },
+
+  async recordActivity(taskId, userId, action, detail = null, trx = db) {
+    try {
+      await trx('task_activity').insert({
+        task_id: taskId,
+        user_id: userId,
+        workspace_id: currentWorkspaceId(),
+        action,
+        detail: detail ? String(detail).slice(0, 500) : null,
+      });
+    } catch {
+      // Activity is a secondary audit write and must never break the primary task update.
+    }
+  },
+
+  async listActivity(taskId, userId, limit = 50) {
+    const query = db('task_activity')
+      .select('id', 'action', 'detail', 'created_at')
+      .where({ task_id: taskId, user_id: userId });
+    scopeWorkspace(query, 'task_activity');
+    const rows = await query.orderBy('created_at', 'desc').orderBy('id', 'desc').limit(limit);
+    return rows.map((row) => ({ id: row.id, action: row.action, detail: row.detail ?? null, createdAt: row.created_at }));
   },
 
   async createCategoryForUser(userId, name, trx = db) {

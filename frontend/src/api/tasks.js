@@ -67,3 +67,23 @@ export async function bulkTasks(payload) {
   const response = await apiClient.post('/tasks/bulk', payload);
   return response.data.data;
 }
+
+export async function listTaskComments(id) {
+  const response = await apiClient.get(`/tasks/${id}/comments`);
+  return response.data.data.comments ?? [];
+}
+
+export async function addTaskComment(id, body) {
+  const response = await apiClient.post(`/tasks/${id}/comments`, { body });
+  return response.data.data.comment;
+}
+
+export async function deleteTaskComment(id, commentId) {
+  const response = await apiClient.delete(`/tasks/${id}/comments/${commentId}`);
+  return response.data.data;
+}
+
+export async function getTaskActivity(id) {
+  const response = await apiClient.get(`/tasks/${id}/activity`);
+  return response.data.data.activity ?? [];
+}

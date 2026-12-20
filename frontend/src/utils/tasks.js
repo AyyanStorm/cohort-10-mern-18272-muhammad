@@ -111,6 +111,9 @@ export function emptyTaskForm() {
     progress: 0,
     start_date: '',
     due_date: '',
+    recurrence_rule: 'none',
+    recurrence_until: '',
+    blocked_by_task_id: '',
     subtasks: [],
   };
 }
@@ -127,6 +130,9 @@ export function taskToForm(task) {
     progress: Number(task.progress ?? 0),
     start_date: task.start_date ?? '',
     due_date: task.due_date ?? '',
+    recurrence_rule: task.recurrence_rule ?? 'none',
+    recurrence_until: task.recurrence_until ?? '',
+    blocked_by_task_id: task.blocked_by_task_id ? String(task.blocked_by_task_id) : '',
     subtasks: (task.subtasks ?? []).map((item) => ({
       key: `sub-${item.id}`,
       id: item.id,

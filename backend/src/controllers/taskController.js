@@ -67,6 +67,26 @@ export const taskController = {
     res.status(201).json({ success: true, data });
   }),
 
+  listComments: asyncHandler(async (req, res) => {
+    const data = await taskService.listComments(req.user.id, req.taskId);
+    res.json({ success: true, data });
+  }),
+
+  addComment: asyncHandler(async (req, res) => {
+    const data = await taskService.addComment(req.user.id, req.taskId, req.body);
+    res.status(201).json({ success: true, data });
+  }),
+
+  removeComment: asyncHandler(async (req, res) => {
+    const data = await taskService.removeComment(req.user.id, req.taskId, req.commentId);
+    res.json({ success: true, data });
+  }),
+
+  activity: asyncHandler(async (req, res) => {
+    const data = await taskService.activity(req.user.id, req.taskId);
+    res.json({ success: true, data });
+  }),
+
   bulk: asyncHandler(async (req, res) => {
     const data = await taskService.bulk(req.user.id, req.body);
     res.json({ success: true, data });

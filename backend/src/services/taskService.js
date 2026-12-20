@@ -7,7 +7,7 @@ import { AppError } from '../utils/AppError.js';
 import { contentHash } from '../utils/contentHash.js';
 import { sanitizeTitle } from '../utils/sanitize.js';
 import { currentWorkspaceId } from '../utils/workspaceContext.js';
-import { TASK_PRIORITIES, TASK_STATUSES } from '../validators/task.js';
+import { TASK_PRIORITIES, TASK_RECURRENCE_RULES, TASK_STATUSES } from '../validators/task.js';
 
 function ensureTask(task) {
   if (!task) throw new AppError('Task not found', 404, 'TASK_NOT_FOUND');
@@ -32,6 +32,7 @@ function normalizeSubtasks(subtasks) {
     title: String(item.title ?? '').trim(),
     is_completed: Boolean(item.is_completed),
     position: index,
+    parent_id: item.parent_id ?? null,
   }));
 }
 
@@ -154,6 +155,43 @@ async function loadTask(userId, id, options = {}) {
   return taskRepository.findByIdForUser(id, userId, options);
 }
 
+
+function normalizeRecurrence(value) {
+  if (value === undefined) return undefined;
+  if (value === null || value === '' || value === 'none') return null;
+  if (!TASK_RECURRENCE_RULES.includes(value)) {
+    throw new AppError('Unsupported recurrence rule', 400, 'VALIDATION_ERROR');
+  }
+  return value;
+}
+
+function addRecurrence(dateKey, rule) {
+  const [year, month, day] = dateKey.split('-').map(Number);
+  if (rule === 'daily') return new Date(Date.UTC(year, month - 1, day + 1)).toISOString().slice(0, 10);
+  if (rule === 'weekly') return new Date(Date.UTC(year, month - 1, day + 7)).toISOString().slice(0, 10);
+  if (rule === 'monthly') {
+    const nextMonth = new Date(Date.UTC(year, month, 1));
+    const lastDay = new Date(Date.UTC(nextMonth.getUTCFullYear(), nextMonth.getUTCMonth() + 1, 0)).getUTCDate();
+    const clampedDay = Math.min(day, lastDay);
+    return new Date(Date.UTC(nextMonth.getUTCFullYear(), nextMonth.getUTCMonth(), clampedDay))
+      .toISOString().slice(0, 10);
+  }
+  return null;
+}
+
+async function resolveBlocker(userId, blockerId, selfId = null) {
+  if (blockerId === undefined || blockerId === null) return null;
+  const id = Number(blockerId);
+  if (!Number.isInteger(id) || id <= 0) throw new AppError('Invalid blocking task', 400, 'VALIDATION_ERROR');
+  if (selfId && id === selfId) throw new AppError('A task cannot block itself', 400, 'TASK_DEPENDENCY_CYCLE');
+  const blocker = await taskRepository.findByIdForUser(id, userId);
+  if (!blocker) throw new AppError('Blocking task not found', 404, 'TASK_NOT_FOUND');
+  if (selfId && blocker.blocked_by_task_id === selfId) {
+    throw new AppError('A task cannot block itself', 400, 'TASK_DEPENDENCY_CYCLE');
+  }
+  return blocker;
+}
+
 async function resolvePlacement(userId, payload, existing = null) {
   const hasProject = payload.project_id !== undefined;
   const hasColumn = payload.board_column_id !== undefined;
@@ -251,6 +289,9 @@ export const taskService = {
         : subtaskProgress(subtasks) ?? Math.min(100, Math.max(0, requestedProgress));
     const tagNames = normalizeTaskTagNames(payload.task_tags);
     const placement = await resolvePlacement(userId, payload);
+    const recurrenceRule = normalizeRecurrence(payload.recurrence_rule) ?? null;
+    const recurrenceUntil = cleanDate(payload.recurrence_until) ?? null;
+    const blocker = await resolveBlocker(userId, payload.blocked_by_task_id);
 
     const taskId = await taskRepository.runInTransaction(async (trx) => {
       const categoryId = await resolveTaskCategory(userId, payload, trx);
@@ -268,6 +309,9 @@ export const taskService = {
           progress,
           startDate,
           dueDate,
+          recurrenceRule,
+          recurrenceUntil,
+          blockedByTaskId: blocker?.id ?? null,
           completedAt: status === 'completed' ? new Date() : null,
         },
         trx,
@@ -278,6 +322,7 @@ export const taskService = {
     });
 
     const task = await loadTask(userId, taskId);
+    await taskRepository.recordActivity(taskId, userId, 'task.created', title);
     logger.info({ event: 'task.created', userId, taskId, noteId }, 'task created');
     emitToUser(userId, 'task:created', { task });
     return task;
@@ -314,6 +359,12 @@ export const taskService = {
     }
     if (payload.start_date !== undefined) patch.start_date = cleanDate(payload.start_date);
     if (payload.due_date !== undefined) patch.due_date = cleanDate(payload.due_date);
+    if (payload.recurrence_rule !== undefined) patch.recurrence_rule = normalizeRecurrence(payload.recurrence_rule);
+    if (payload.recurrence_until !== undefined) patch.recurrence_until = cleanDate(payload.recurrence_until);
+    if (payload.blocked_by_task_id !== undefined) {
+      const blocker = await resolveBlocker(userId, payload.blocked_by_task_id, existing.id);
+      patch.blocked_by_task_id = blocker?.id ?? null;
+    }
 
     const nextStatus = payload.status !== undefined ? payload.status : existing.status;
     if (payload.status !== undefined) {
@@ -336,6 +387,16 @@ export const taskService = {
       }
     }
     const effectiveStatus = patch.status !== undefined ? patch.status : nextStatus;
+    const effectiveBlockerId =
+      patch.blocked_by_task_id !== undefined
+        ? patch.blocked_by_task_id
+        : existing.blocked_by_task_id ?? null;
+    if (effectiveStatus === 'completed' && existing.status !== 'completed' && effectiveBlockerId) {
+      const blocker = await loadTask(userId, effectiveBlockerId);
+      if (!blocker || blocker.status !== 'completed') {
+        throw new AppError('Complete the blocking task first', 409, 'TASK_BLOCKED');
+      }
+    }
 
     const hasSubtaskChanges = payload.subtasks !== undefined;
     const nextSubtasks = hasSubtaskChanges
@@ -381,9 +442,69 @@ export const taskService = {
     });
 
     const task = await loadTask(userId, existing.id);
+    const becameCompleted = effectiveStatus === 'completed' && existing.status !== 'completed';
+    await taskRepository.recordActivity(
+      existing.id,
+      userId,
+      becameCompleted ? 'task.completed' : 'task.updated',
+      payload.title ?? existing.title,
+    );
+    if (becameCompleted && task.recurrence_rule) {
+      const anchor = task.due_date || new Date().toISOString().slice(0, 10);
+      const nextDue = addRecurrence(anchor, task.recurrence_rule);
+      if (nextDue && (!task.recurrence_until || nextDue <= task.recurrence_until)) {
+        await taskService.create(userId, {
+          title: task.title,
+          description: task.description ?? '',
+          status: 'pending',
+          priority: task.priority ?? 'none',
+          progress: 0,
+          due_date: nextDue,
+          note_id: task.note_id ?? null,
+          project_id: task.project_id ?? null,
+          task_category: task.task_category?.name,
+          task_tags: (task.task_tags ?? []).map((tag) => tag.name),
+          recurrence_rule: task.recurrence_rule,
+          recurrence_until: task.recurrence_until ?? null,
+          subtasks: (task.subtasks ?? []).map((item) => ({
+            title: item.title,
+            is_completed: false,
+            position: item.position,
+          })),
+        });
+      }
+    }
     logger.info({ event: 'task.updated', userId, taskId: existing.id }, 'task updated');
     emitToUser(userId, 'task:updated', { task });
     return task;
+  },
+
+
+  async listComments(userId, taskId) {
+    ensureTask(await loadTask(userId, taskId));
+    return { comments: await taskRepository.listComments(taskId, userId) };
+  },
+
+  async addComment(userId, taskId, payload) {
+    ensureTask(await loadTask(userId, taskId));
+    const body = String(payload.body ?? '').trim();
+    if (!body) throw new AppError('Comment cannot be empty', 400, 'VALIDATION_ERROR');
+    if (body.length > 2000) throw new AppError('Comment is too long', 400, 'VALIDATION_ERROR');
+    const comment = await taskRepository.addComment(taskId, userId, body);
+    await taskRepository.recordActivity(taskId, userId, 'comment.added', body.slice(0, 120));
+    return { comment };
+  },
+
+  async removeComment(userId, taskId, commentId) {
+    ensureTask(await loadTask(userId, taskId));
+    const removed = await taskRepository.removeComment(taskId, commentId, userId);
+    if (!removed) throw new AppError('Comment not found', 404, 'COMMENT_NOT_FOUND');
+    return { id: commentId };
+  },
+
+  async activity(userId, taskId) {
+    ensureTask(await loadTask(userId, taskId));
+    return { activity: await taskRepository.listActivity(taskId, userId) };
   },
 
   async archive(userId, taskId) {

@@ -145,6 +145,18 @@ export default function TaskSidebar({
               <Count value={counts.today} />
             </button>
           </li>
+          <li>
+            <button
+              type="button"
+              className={`nav-item${section === 'week' ? ' nav-item--active' : ''}`}
+              aria-current={section === 'week' ? 'page' : undefined}
+              onClick={() => choose(() => onSelectSection('week'))}
+            >
+              <CalendarIcon size={18} />
+              <span className="nav-item__label">This week</span>
+              <Count value={counts.week} />
+            </button>
+          </li>
         </ul>
       </nav>
 

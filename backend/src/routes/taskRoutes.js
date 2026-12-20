@@ -6,9 +6,11 @@ import { writeLimiter } from '../middlewares/rateLimit.js';
 import validate from '../middlewares/validate.js';
 import {
   bulkTaskSchema,
+  taskCommentSchema,
   createTaskSchema,
   listTasksQuerySchema,
   updateTaskSchema,
+  validateCommentIdParam,
   validateTaskIdParam,
 } from '../validators/task.js';
 
@@ -30,5 +32,9 @@ router.post('/:id/archive', writeLimiter, validateTaskIdParam, taskController.ar
 router.post('/:id/unarchive', writeLimiter, validateTaskIdParam, taskController.unarchive);
 router.post('/:id/duplicate', writeLimiter, validateTaskIdParam, taskController.duplicate);
 router.post('/:id/convert-to-note', writeLimiter, validateTaskIdParam, taskController.convertToNote);
+router.get('/:id/comments', validateTaskIdParam, taskController.listComments);
+router.post('/:id/comments', writeLimiter, validateTaskIdParam, validate(taskCommentSchema), taskController.addComment);
+router.delete('/:id/comments/:commentId', writeLimiter, validateTaskIdParam, validateCommentIdParam, taskController.removeComment);
+router.get('/:id/activity', validateTaskIdParam, taskController.activity);
 
 export default router;

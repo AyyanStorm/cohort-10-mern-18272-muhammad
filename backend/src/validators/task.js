@@ -15,7 +15,8 @@ export const TASK_SORTS = [
   'updated_desc',
   'updated_asc',
 ];
-export const TASK_VIEWS = ['active', 'today', 'archive', 'trash'];
+export const TASK_VIEWS = ['active', 'today', 'week', 'archive', 'trash'];
+export const TASK_RECURRENCE_RULES = ['none', 'daily', 'weekly', 'monthly'];
 
 const title = Joi.string().trim().min(1).max(255);
 const description = Joi.string().trim().allow('', null).max(5000);
@@ -46,12 +47,14 @@ const taskTagList = Joi.array()
   .default([]);
 const taskTagPatch = Joi.array().items(Joi.string().trim().min(1).max(50)).max(20);
 const taskCategoryName = Joi.string().trim().max(80).allow('', null);
+const recurrenceRule = Joi.string().valid(...TASK_RECURRENCE_RULES).allow(null);
 
 const subtaskSchema = Joi.object({
   id: Joi.number().integer().min(1),
   title: Joi.string().trim().min(1).max(255).required(),
   is_completed: Joi.boolean().default(false),
   position: Joi.number().integer().min(0).default(0),
+  parent_id: Joi.number().integer().min(1).allow(null),
 });
 
 export const createTaskSchema = Joi.object({
@@ -69,6 +72,9 @@ export const createTaskSchema = Joi.object({
   progress: progress.default(0),
   start_date: date.default(null),
   due_date: date.default(null),
+  recurrence_rule: recurrenceRule.default(null),
+  recurrence_until: date.default(null),
+  blocked_by_task_id: Joi.number().integer().min(1).allow(null),
   subtasks: Joi.array().items(subtaskSchema).max(100).default([]),
 });
 
@@ -86,6 +92,9 @@ export const updateTaskSchema = Joi.object({
   progress,
   start_date: date,
   due_date: date,
+  recurrence_rule: recurrenceRule,
+  recurrence_until: date,
+  blocked_by_task_id: Joi.number().integer().min(1).allow(null),
   subtasks: Joi.array().items(subtaskSchema).max(100),
 })
   .min(1)
@@ -121,6 +130,19 @@ export const bulkTaskSchema = Joi.object({
   }
   return value;
 });
+
+export const taskCommentSchema = Joi.object({
+  body: Joi.string().trim().min(1).max(2000).required(),
+});
+
+export function validateCommentIdParam(req, res, next) {
+  const commentId = Number(req.params.commentId);
+  if (!Number.isInteger(commentId) || commentId <= 0) {
+    return next(new AppError('Invalid comment id', 400, 'INVALID_ID'));
+  }
+  req.commentId = commentId;
+  return next();
+}
 
 export function validateTaskIdParam(req, res, next) {
   const id = Number.parseInt(req.params.id, 10);
