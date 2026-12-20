@@ -40,6 +40,15 @@ jest.mock('../api/tags.js', () => ({
   renameTag: jest.fn(),
   deleteTag: jest.fn(),
 }));
+jest.mock('../api/searches.js', () => ({
+  listSavedSearches: jest.fn().mockResolvedValue([]),
+  createSavedSearch: jest.fn(),
+  deleteSavedSearch: jest.fn().mockResolvedValue(undefined),
+  listSearchHistory: jest.fn().mockResolvedValue([]),
+  recordSearchHistory: jest.fn().mockResolvedValue({}),
+  clearSearchHistory: jest.fn().mockResolvedValue(undefined),
+  getSearchSuggestions: jest.fn().mockResolvedValue([]),
+}));
 jest.mock('../api/tasks.js', () => ({
   getTaskSummary: jest.fn().mockResolvedValue({
     counts: {

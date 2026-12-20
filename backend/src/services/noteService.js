@@ -54,7 +54,7 @@ export const noteService = {
     const page = Math.max(1, Number(query.page) || 1);
     const limit = Math.min(50, Math.max(1, Number(query.limit) || 20));
 
-    const { rows, total } = await noteRepository.listForUser(userId, {
+    const { rows, total, fuzzy = false } = await noteRepository.listForUser(userId, {
       ...query,
       page,
       limit,
@@ -70,6 +70,7 @@ export const noteService = {
       // its old name and meaning.
       total,
       hasMore,
+      ...(fuzzy ? { fuzzy: true } : {}),
       pagination: { page, limit, total, pages, hasMore },
     };
   },

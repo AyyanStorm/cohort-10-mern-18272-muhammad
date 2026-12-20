@@ -286,6 +286,12 @@ export const CheckCircleIcon = (props) => (
   </Svg>
 );
 
+export const BookmarkIcon = (props) => (
+  <Svg {...props}>
+    <path d="M6 4h12v17l-6-4-6 4V4Z" />
+  </Svg>
+);
+
 export const BellIcon = (props) => (
   <Svg {...props}>
     <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" />

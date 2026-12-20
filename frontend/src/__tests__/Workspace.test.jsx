@@ -41,6 +41,15 @@ jest.mock('../api/tags.js', () => ({
   renameTag: jest.fn(),
   deleteTag: jest.fn(),
 }));
+jest.mock('../api/searches.js', () => ({
+  listSavedSearches: jest.fn().mockResolvedValue([]),
+  createSavedSearch: jest.fn(),
+  deleteSavedSearch: jest.fn().mockResolvedValue(undefined),
+  listSearchHistory: jest.fn().mockResolvedValue([]),
+  recordSearchHistory: jest.fn().mockResolvedValue({}),
+  clearSearchHistory: jest.fn().mockResolvedValue(undefined),
+  getSearchSuggestions: jest.fn().mockResolvedValue([]),
+}));
 jest.mock('../api/tasks.js', () => ({
   getTaskSummary: jest.fn().mockResolvedValue({
     counts: {
@@ -135,7 +144,7 @@ describe('MemoSpace workspace', () => {
     const panel = screen.getByRole('dialog', { name: 'Filters' });
     await user.selectOptions(within(panel).getByLabelText('Status'), 'pinned');
     await user.selectOptions(within(panel).getByLabelText('Category'), '5');
-    await user.selectOptions(within(panel).getByLabelText('Tag'), '7');
+    await user.click(within(panel).getByRole('checkbox', { name: 'urgent' }));
     fireEvent.change(within(panel).getByLabelText('From'), { target: { value: '2026-01-01' } });
 
     // Nothing has been requested until Apply Filters is pressed.

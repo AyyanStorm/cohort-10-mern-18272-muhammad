@@ -17,6 +17,7 @@ export function useNotes(params = {}) {
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState('');
+  const [fuzzy, setFuzzy] = useState(false);
 
   const queryKey = JSON.stringify(params);
 
@@ -33,11 +34,13 @@ export function useNotes(params = {}) {
         setPagination(data.pagination ?? null);
         setHasMore(Boolean(data.hasMore ?? data.pagination?.hasMore));
         setPage(targetPage);
+        setFuzzy(Boolean(data.fuzzy));
         setError('');
       } catch {
         // Never surface the raw server/axios message: a bad search term or an
         // upstream failure should read as a plain retry hint, not as internals.
         setError(LIST_ERROR_MESSAGE);
+        setFuzzy(false);
         // A failed first page leaves the list empty and stops further paging;
         // a failed extra page keeps whatever is already on screen.
         if (!append) {
@@ -75,6 +78,7 @@ export function useNotes(params = {}) {
     loading,
     loadingMore,
     error,
+    fuzzy,
     reload,
     loadMore,
     setNotes,

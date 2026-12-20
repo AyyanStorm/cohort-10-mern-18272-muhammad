@@ -1,5 +1,20 @@
 import { db } from '../config/db.js';
 import { buildBooleanSearch } from '../utils/searchQuery.js';
+import {
+  hasStructuredOperators,
+  parseDateParam,
+  parseSearchQuery,
+} from '../utils/searchOperators.js';
+import {
+  fuzzySearchTokens,
+  scoreFuzzyNote,
+  stripHtml,
+  tokenizeWords,
+} from '../utils/fuzzy.js';
+
+// Fuzzy matching is a zero-result fallback; keep its in-memory candidate scan
+// bounded so a typo never turns into an unbounded full-library scan.
+const FUZZY_CANDIDATE_LIMIT = 1000;
 
 const COLUMNS = [
   'notes.id',
@@ -41,56 +56,148 @@ function toNote(row) {
   };
 }
 
-function applyFilters(query, { search, from, to, tag, category, view = 'all' }, userId) {
-  if (view === 'trash') {
+function applyRange(query, column, range) {
+  if (!range) return;
+  if (range.fromValue) {
+    query.andWhere(column, range.fromInclusive ? '>=' : '>', range.fromValue);
+  }
+  if (range.toValue) {
+    query.andWhere(column, range.toInclusive ? '<=' : '<', range.toValue);
+  }
+}
+
+function applyTagIdsFilter(query, { tagIds, tagMatch }, userId) {
+  const ids = (Array.isArray(tagIds) ? tagIds : String(tagIds ?? '').split(','))
+    .map((value) => Number.parseInt(value, 10))
+    .filter((value) => Number.isInteger(value) && value > 0)
+    .slice(0, 20);
+  if (ids.length === 0) return;
+
+  if (tagMatch === 'all') {
+    for (const tagId of ids) {
+      query.whereExists(function allTagsFilter() {
+        this.select(db.raw('1'))
+          .from('note_tags')
+          .join('tags', 'tags.id', 'note_tags.tag_id')
+          .whereRaw('note_tags.note_id = notes.id')
+          .andWhere('note_tags.tag_id', tagId)
+          .andWhere('tags.user_id', userId);
+      });
+    }
+    return;
+  }
+
+  query.whereExists(function anyTagsFilter() {
+    this.select(db.raw('1'))
+      .from('note_tags')
+      .join('tags', 'tags.id', 'note_tags.tag_id')
+      .whereRaw('note_tags.note_id = notes.id')
+      .whereIn('note_tags.tag_id', ids)
+      .andWhere('tags.user_id', userId);
+  });
+}
+
+function applyFilters(query, filters, userId, { skipText = false } = {}) {
+  const {
+    search,
+    from,
+    to,
+    updatedFrom,
+    updatedTo,
+    tag,
+    tagIds,
+    tagMatch = 'any',
+    category,
+    view = 'all',
+  } = filters;
+
+  const rawSearch = typeof search === 'string' ? search.trim() : '';
+  const parsed = rawSearch ? parseSearchQuery(rawSearch) : null;
+  const flags = parsed?.flags ?? {};
+  const effectiveView = flags.trashed ? 'trash' : flags.archived ? 'archive' : view;
+
+  if (effectiveView === 'trash') {
     query.whereNotNull('notes.deleted_at');
   } else {
     query.whereNull('notes.deleted_at');
-    if (view === 'archive') {
+    if (effectiveView === 'archive') {
       query.whereNotNull('notes.archived_at');
     } else {
       query.whereNull('notes.archived_at');
-      if (view === 'pinned') query.andWhere('notes.is_pinned', true);
-      if (view === 'favorites') query.andWhere('notes.is_favorite', true);
+      if (effectiveView === 'pinned') query.andWhere('notes.is_pinned', true);
+      if (effectiveView === 'favorites') query.andWhere('notes.is_favorite', true);
     }
   }
 
-  if (search) {
-    const term = search.trim();
-    const booleanQuery = buildBooleanSearch(term);
-    const like = `%${escapeLike(term)}%`;
+  if (flags.pinned) query.andWhere('notes.is_pinned', true);
+  if (flags.favorite) query.andWhere('notes.is_favorite', true);
+  if (flags.locked) query.andWhereNotNull('notes.lock_password_hash');
 
-    // Search matches the indexed title/content (ngram FULLTEXT), plus category
-    // names and tag names via indexed foreign-key lookups. The ORs are grouped
-    // so the user_id and state filters above still apply to every branch.
-    query.where(function searchGroup() {
-      if (booleanQuery) {
-        this.whereRaw('MATCH(notes.title, notes.content) AGAINST (? IN BOOLEAN MODE)', [
-          booleanQuery,
-        ]);
-      } else {
-        // Operators/1-character input cannot match the ngram index; only a
-        // category or tag name can still match it through LIKE.
-        this.whereRaw('1 = 0');
-      }
+  if (parsed) {
+    if (parsed.text && !skipText) {
+      const term = parsed.text;
+      const booleanQuery = buildBooleanSearch(term);
+      const like = `%${escapeLike(term)}%`;
 
-      this.orWhereExists(function categorySearch() {
-        this.select(db.raw('1'))
-          .from('folders')
-          .whereRaw('folders.id = notes.folder_id')
-          .andWhere('folders.user_id', userId)
-          .andWhereRaw("folders.name LIKE ? ESCAPE '\\\\'", [like]);
+      // Search matches the indexed title/content (ngram FULLTEXT), plus category
+      // names and tag names via indexed foreign-key lookups. The ORs are grouped
+      // so the user_id and state filters above still apply to every branch.
+      query.where(function searchGroup() {
+        if (booleanQuery) {
+          this.whereRaw('MATCH(notes.title, notes.content) AGAINST (? IN BOOLEAN MODE)', [
+            booleanQuery,
+          ]);
+        } else {
+          // Operators/1-character input cannot match the ngram index; only a
+          // category or tag name can still match it through LIKE.
+          this.whereRaw('1 = 0');
+        }
+
+        this.orWhereExists(function categorySearch() {
+          this.select(db.raw('1'))
+            .from('folders')
+            .whereRaw('folders.id = notes.folder_id')
+            .andWhere('folders.user_id', userId)
+            .andWhereRaw("folders.name LIKE ? ESCAPE '\\\\'", [like]);
+        });
+
+        this.orWhereExists(function tagSearch() {
+          this.select(db.raw('1'))
+            .from('note_tags')
+            .join('tags', 'tags.id', 'note_tags.tag_id')
+            .whereRaw('note_tags.note_id = notes.id')
+            .andWhere('tags.user_id', userId)
+            .andWhereRaw("tags.name LIKE ? ESCAPE '\\\\'", [like]);
+        });
       });
+    } else if (!skipText && !hasStructuredOperators(parsed)) {
+      // Symbols-only input has nothing searchable in the ngram index.
+      query.whereRaw('1 = 0');
+    }
 
-      this.orWhereExists(function tagSearch() {
+    for (const tagName of parsed.tags) {
+      query.whereExists(function tagOperatorFilter() {
         this.select(db.raw('1'))
           .from('note_tags')
           .join('tags', 'tags.id', 'note_tags.tag_id')
           .whereRaw('note_tags.note_id = notes.id')
           .andWhere('tags.user_id', userId)
-          .andWhereRaw("tags.name LIKE ? ESCAPE '\\\\'", [like]);
+          .andWhereRaw('LOWER(tags.name) = LOWER(?)', [tagName]);
       });
-    });
+    }
+
+    for (const folderName of parsed.folders) {
+      query.whereExists(function folderOperatorFilter() {
+        this.select(db.raw('1'))
+          .from('folders')
+          .whereRaw('folders.id = notes.folder_id')
+          .andWhere('folders.user_id', userId)
+          .andWhereRaw('LOWER(folders.name) = LOWER(?)', [folderName]);
+      });
+    }
+
+    applyRange(query, 'notes.created_at', parsed.created);
+    applyRange(query, 'notes.updated_at', parsed.updated);
   }
 
   if (tag) {
@@ -105,6 +212,8 @@ function applyFilters(query, { search, from, to, tag, category, view = 'all' }, 
     });
   }
 
+  applyTagIdsFilter(query, { tagIds, tagMatch }, userId);
+
   if (category) {
     query.whereExists(function categoryFilter() {
       this.select(db.raw('1'))
@@ -117,6 +226,12 @@ function applyFilters(query, { search, from, to, tag, category, view = 'all' }, 
 
   if (from) query.andWhere('notes.created_at', '>=', from);
   if (to) query.andWhere('notes.created_at', '<=', to);
+
+  const updatedStart = parseDateParam(updatedFrom, { endOfDay: false });
+  const updatedEnd = parseDateParam(updatedTo, { endOfDay: true });
+  if (updatedStart) query.andWhere('notes.updated_at', '>=', updatedStart);
+  if (updatedEnd) query.andWhere('notes.updated_at', '<=', updatedEnd);
+
   return query;
 }
 
@@ -286,8 +401,59 @@ export const noteRepository = {
     const { page = 1, limit = 20, sort = 'updated', view = 'all' } = filters;
     const base = applyFilters(db('notes').where('notes.user_id', userId), filters, userId);
 
-    const [{ total }] = await base.clone().count({ total: 'notes.id' });
+    const [{ total: exactTotal }] = await base.clone().count({ total: 'notes.id' });
+    let total = Number(exactTotal);
     const [column, direction] = SORTS[sort] || SORTS.updated;
+
+    if (total === 0 && typeof filters.search === 'string' && filters.search.trim()) {
+      const parsed = parseSearchQuery(filters.search.trim());
+      const tokens = fuzzySearchTokens(parsed.text);
+      if (tokens.length > 0) {
+        const candidateBase = applyFilters(
+          db('notes').where('notes.user_id', userId),
+          filters,
+          userId,
+          { skipText: true },
+        );
+        const candidates = await candidateBase
+          .clone()
+          .select(COLUMNS)
+          .orderBy('notes.updated_at', 'desc')
+          .orderBy('notes.id', 'desc')
+          .limit(FUZZY_CANDIDATE_LIMIT);
+        const hydrated = await hydrate(candidates);
+        const scored = hydrated
+          .map((note) => {
+            const corpus = [
+              note.title ?? '',
+              stripHtml(note.content),
+              note.folder ?? '',
+              ...(note.tags ?? []).map((tag) => tag.name),
+            ].join(' ');
+            const score = scoreFuzzyNote(tokens, tokenizeWords(corpus));
+            return score === null ? null : { note, score };
+          })
+          .filter(Boolean);
+
+        if (scored.length > 0) {
+          scored.sort(
+            (a, b) =>
+              a.score - b.score ||
+              new Date(b.note.updated_at ?? 0).getTime() -
+                new Date(a.note.updated_at ?? 0).getTime() ||
+              b.note.id - a.note.id,
+          );
+          const start = (page - 1) * limit;
+          return {
+            rows: scored.slice(start, start + limit).map((item) => item.note),
+            total: scored.length,
+            fuzzy: true,
+          };
+        }
+      }
+    }
+
+    if (total === 0) return { rows: [], total: 0, fuzzy: false };
 
     const ordered = base.clone().select(COLUMNS);
     // Pinned notes float above the rest only in the working views (All Notes,
@@ -296,7 +462,7 @@ export const noteRepository = {
     ordered.orderBy(column, direction).orderBy('notes.id', 'desc');
 
     const rows = await ordered.limit(limit).offset((page - 1) * limit);
-    return { rows: await hydrate(rows), total: Number(total) };
+    return { rows: await hydrate(rows), total, fuzzy: false };
   },
 
   async countsForUser(userId) {

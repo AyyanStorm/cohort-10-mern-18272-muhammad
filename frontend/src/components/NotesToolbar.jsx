@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 import {
+  BookmarkIcon,
   CheckIcon,
   CheckSquareIcon,
   ChevronDownIcon,
@@ -9,8 +10,10 @@ import {
   GridIcon,
   ListIcon,
   SortIcon,
+  TrashIcon,
 } from './Icons.jsx';
 import { folderOptionList } from '../utils/folders.js';
+import { savedSearchMeta } from '../utils/search.js';
 
 export const SORT_OPTIONS = [
   { value: 'updated', label: 'Recently updated' },
@@ -33,10 +36,20 @@ export const SORT_SHORT_LABELS = {
 const EMPTY_DRAFT = {
   status: 'all',
   categoryId: '',
-  tagId: '',
+  tagIds: [],
+  tagMatch: 'any',
   from: '',
   to: '',
+  updatedFrom: '',
+  updatedTo: '',
 };
+
+function draftTagIds(filters) {
+  if (Array.isArray(filters.tagIds) && filters.tagIds.length > 0) {
+    return filters.tagIds.map(Number).filter((id) => Number.isInteger(id) && id > 0);
+  }
+  return filters.tagId ? [Number(filters.tagId)] : [];
+}
 
 export default function NotesToolbar({
   countLabel,
@@ -54,9 +67,17 @@ export default function NotesToolbar({
   onOpenChange,
   selectionMode = false,
   onToggleSelectionMode,
+  savedSearches = [],
+  onSaveSearch,
+  onApplySavedSearch,
+  onDeleteSavedSearch,
 }) {
   const [panel, setPanel] = useState(null);
   const [draft, setDraft] = useState(EMPTY_DRAFT);
+  const [savedName, setSavedName] = useState('');
+  const [savedError, setSavedError] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [deletingId, setDeletingId] = useState(null);
   const rootRef = useRef(null);
   const sortTriggerRef = useRef(null);
   const filterTriggerRef = useRef(null);
@@ -66,9 +87,11 @@ export default function NotesToolbar({
   const activeFilterCount = [
     filters.status && filters.status !== 'all',
     Boolean(filters.categoryId),
-    Boolean(filters.tagId),
+    Boolean(filters.tagId) || Boolean(filters.tagIds?.length),
     Boolean(filters.from),
     Boolean(filters.to),
+    Boolean(filters.updatedFrom),
+    Boolean(filters.updatedTo),
   ].filter(Boolean).length;
 
   const categoryOptions = useMemo(
@@ -129,10 +152,14 @@ export default function NotesToolbar({
       setDraft({
         status: filters.status ?? 'all',
         categoryId: filters.categoryId ? String(filters.categoryId) : '',
-        tagId: filters.tagId ? String(filters.tagId) : '',
+        tagIds: draftTagIds(filters),
+        tagMatch: filters.tagMatch === 'all' ? 'all' : 'any',
         from: filters.from ?? '',
         to: filters.to ?? '',
+        updatedFrom: filters.updatedFrom ?? '',
+        updatedTo: filters.updatedTo ?? '',
       });
+      setSavedError('');
     }
     setPanel((current) => (current === 'filter' ? null : 'filter'));
   }
@@ -159,14 +186,30 @@ export default function NotesToolbar({
     items[next]?.focus();
   }
 
+  function toggleTag(tagId) {
+    const id = Number(tagId);
+    setDraft((current) => {
+      const exists = current.tagIds.includes(id);
+      const tagIds = exists
+        ? current.tagIds.filter((item) => item !== id)
+        : [...current.tagIds, id];
+      return { ...current, tagIds, tagMatch: tagIds.length > 1 ? current.tagMatch : 'any' };
+    });
+  }
+
   function applyFilters(event) {
     event.preventDefault();
+    const selectedTagIds = draft.tagIds.map(Number).filter((id) => id > 0);
     onApplyFilters({
       status: statusDisabled ? 'all' : draft.status,
       categoryId: draft.categoryId ? Number(draft.categoryId) : null,
-      tagId: draft.tagId ? Number(draft.tagId) : null,
+      tagId: selectedTagIds.length === 1 ? selectedTagIds[0] : null,
+      tagIds: selectedTagIds.length > 1 ? selectedTagIds : [],
+      tagMatch: draft.tagMatch,
       from: draft.from,
       to: draft.to,
+      updatedFrom: draft.updatedFrom,
+      updatedTo: draft.updatedTo,
     });
     closePanel({ restoreFocus: true });
   }
@@ -175,6 +218,44 @@ export default function NotesToolbar({
     onClearAll();
     closePanel({ restoreFocus: true });
   }
+
+  async function handleSaveSearch() {
+    const name = savedName.trim();
+    if (!name || saving || !onSaveSearch) return;
+    setSaving(true);
+    setSavedError('');
+    try {
+      await onSaveSearch(name);
+      setSavedName('');
+    } catch (error) {
+      setSavedError(error?.message || 'Could not save this search');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleDeleteSaved(saved) {
+    if (!onDeleteSavedSearch || deletingId != null) return;
+    setDeletingId(saved.id);
+    setSavedError('');
+    try {
+      await onDeleteSavedSearch(saved.id);
+    } catch (error) {
+      setSavedError(error?.message || 'Could not delete this saved search');
+    } finally {
+      setDeletingId(null);
+    }
+  }
+
+  const hasAnyDraft = Boolean(
+    (draft.status && draft.status !== 'all') ||
+      draft.categoryId ||
+      draft.tagIds.length > 0 ||
+      draft.from ||
+      draft.to ||
+      draft.updatedFrom ||
+      draft.updatedTo,
+  );
 
   return (
     <section className="notes-toolbar" aria-label="Notes toolbar" ref={rootRef}>
@@ -312,6 +393,84 @@ export default function NotesToolbar({
                   </button>
                 </div>
 
+                <div className="saved-searches">
+                  <div className="filter-field__label-row">
+                    <span className="saved-searches__title">Saved searches</span>
+                  </div>
+                  {savedSearches.length > 0 ? (
+                    <div className="saved-searches__list">
+                      {savedSearches.map((saved) => {
+                        const meta = savedSearchMeta(saved);
+                        return (
+                          <div className="saved-search" key={saved.id}>
+                            <button
+                              type="button"
+                              className="saved-search__apply"
+                              title={meta || saved.name}
+                              onClick={() => {
+                                onApplySavedSearch?.(saved);
+                                closePanel({ restoreFocus: true });
+                              }}
+                            >
+                              <BookmarkIcon size={14} />
+                              <span className="saved-search__text">
+                                <span className="saved-search__name">{saved.name}</span>
+                                {meta && <span className="saved-search__meta">{meta}</span>}
+                              </span>
+                            </button>
+                            <button
+                              type="button"
+                              className="saved-search__delete"
+                              aria-label={`Delete saved search ${saved.name}`}
+                              title="Delete saved search"
+                              disabled={deletingId === saved.id}
+                              onClick={() => handleDeleteSaved(saved)}
+                            >
+                              <TrashIcon size={14} />
+                            </button>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <p className="saved-searches__empty">
+                      Apply a search or filter, then save it here for one-tap access.
+                    </p>
+                  )}
+                  <div className="saved-search-save">
+                    <label className="visually-hidden" htmlFor="saved-search-name">
+                      Saved search name
+                    </label>
+                    <input
+                      id="saved-search-name"
+                      type="text"
+                      maxLength={80}
+                      placeholder="Name this search"
+                      value={savedName}
+                      onChange={(event) => setSavedName(event.target.value)}
+                      onKeyDown={(event) => {
+                        if (event.key === 'Enter') {
+                          event.preventDefault();
+                          handleSaveSearch();
+                        }
+                      }}
+                    />
+                    <button
+                      type="button"
+                      className="ghost saved-search__save"
+                      disabled={saving || !savedName.trim()}
+                      onClick={handleSaveSearch}
+                    >
+                      {saving ? 'Saving…' : 'Save'}
+                    </button>
+                  </div>
+                  {savedError && (
+                    <p className="saved-search__error" role="alert">
+                      {savedError}
+                    </p>
+                  )}
+                </div>
+
                 <div className="filter-field">
                   <label htmlFor="filter-status">Status</label>
                   <select
@@ -359,31 +518,78 @@ export default function NotesToolbar({
 
                 <div className="filter-field">
                   <div className="filter-field__label-row">
-                    <label htmlFor="filter-tag">Tag</label>
-                    {draft.tagId && (
+                    <span className="filter-field__label" id="filter-tag-label">
+                      Tags
+                    </span>
+                    {draft.tagIds.length > 0 && (
                       <button
                         type="button"
                         className="filter-field__clear"
-                        onClick={() => setDraft((current) => ({ ...current, tagId: '' }))}
+                        onClick={() =>
+                          setDraft((current) => ({ ...current, tagIds: [], tagMatch: 'any' }))
+                        }
                       >
                         Clear
                       </button>
                     )}
                   </div>
-                  <select
-                    id="filter-tag"
-                    value={draft.tagId}
-                    onChange={(event) =>
-                      setDraft((current) => ({ ...current, tagId: event.target.value }))
-                    }
-                  >
-                    <option value="">All tags</option>
-                    {tags.map((tag) => (
-                      <option key={tag.id} value={tag.id}>
-                        {tag.name}
-                      </option>
-                    ))}
-                  </select>
+                  {tags.length === 0 ? (
+                    <span className="muted filter-field__none">No tags yet</span>
+                  ) : (
+                    <div
+                      className="filter-tag-list"
+                      role="group"
+                      aria-labelledby="filter-tag-label"
+                    >
+                      {tags.map((tag) => {
+                        const checked = draft.tagIds.includes(Number(tag.id));
+                        return (
+                          <label
+                            key={tag.id}
+                            className={`filter-tag-option${
+                              checked ? ' filter-tag-option--selected' : ''
+                            }`}
+                          >
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              onChange={() => toggleTag(tag.id)}
+                            />
+                            <span>{tag.name}</span>
+                          </label>
+                        );
+                      })}
+                    </div>
+                  )}
+                  {draft.tagIds.length > 1 && (
+                    <div className="filter-tag-match" role="group" aria-label="Tag matching">
+                      <span className="filter-tag-match__label">Match</span>
+                      <button
+                        type="button"
+                        className={`filter-tag-match__button${
+                          draft.tagMatch === 'any' ? ' filter-tag-match__button--active' : ''
+                        }`}
+                        aria-pressed={draft.tagMatch === 'any'}
+                        onClick={() =>
+                          setDraft((current) => ({ ...current, tagMatch: 'any' }))
+                        }
+                      >
+                        Any tag
+                      </button>
+                      <button
+                        type="button"
+                        className={`filter-tag-match__button${
+                          draft.tagMatch === 'all' ? ' filter-tag-match__button--active' : ''
+                        }`}
+                        aria-pressed={draft.tagMatch === 'all'}
+                        onClick={() =>
+                          setDraft((current) => ({ ...current, tagMatch: 'all' }))
+                        }
+                      >
+                        All tags
+                      </button>
+                    </div>
+                  )}
                 </div>
 
                 <div className="filter-field-pair">
@@ -406,6 +612,31 @@ export default function NotesToolbar({
                       value={draft.to}
                       onChange={(event) =>
                         setDraft((current) => ({ ...current, to: event.target.value }))
+                      }
+                    />
+                  </div>
+                </div>
+
+                <div className="filter-field-pair">
+                  <div className="filter-field">
+                    <label htmlFor="notes-updated-from">Edited from</label>
+                    <input
+                      id="notes-updated-from"
+                      type="date"
+                      value={draft.updatedFrom}
+                      onChange={(event) =>
+                        setDraft((current) => ({ ...current, updatedFrom: event.target.value }))
+                      }
+                    />
+                  </div>
+                  <div className="filter-field">
+                    <label htmlFor="notes-updated-to">Edited to</label>
+                    <input
+                      id="notes-updated-to"
+                      type="date"
+                      value={draft.updatedTo}
+                      onChange={(event) =>
+                        setDraft((current) => ({ ...current, updatedTo: event.target.value }))
                       }
                     />
                   </div>
@@ -434,16 +665,17 @@ export default function NotesToolbar({
                         <CloseIcon size={13} />
                       </button>
                     )}
-                    {draft.tagId && (
+                    {draft.tagIds.map((tagId) => (
                       <button
+                        key={tagId}
                         type="button"
                         className="filter-chip"
-                        onClick={() => setDraft((current) => ({ ...current, tagId: '' }))}
+                        onClick={() => toggleTag(tagId)}
                       >
-                        {tags.find((tag) => String(tag.id) === draft.tagId)?.name ?? 'Tag'}
+                        {tags.find((tag) => Number(tag.id) === Number(tagId))?.name ?? 'Tag'}
                         <CloseIcon size={13} />
                       </button>
-                    )}
+                    ))}
                     {draft.from && (
                       <button
                         type="button"
@@ -464,14 +696,29 @@ export default function NotesToolbar({
                         <CloseIcon size={13} />
                       </button>
                     )}
-                    {!draft.status ||
-                    (draft.status === 'all' &&
-                      !draft.categoryId &&
-                      !draft.tagId &&
-                      !draft.from &&
-                      !draft.to) ? (
+                    {draft.updatedFrom && (
+                      <button
+                        type="button"
+                        className="filter-chip"
+                        onClick={() => setDraft((current) => ({ ...current, updatedFrom: '' }))}
+                      >
+                        Edited from {draft.updatedFrom}
+                        <CloseIcon size={13} />
+                      </button>
+                    )}
+                    {draft.updatedTo && (
+                      <button
+                        type="button"
+                        className="filter-chip"
+                        onClick={() => setDraft((current) => ({ ...current, updatedTo: '' }))}
+                      >
+                        Edited to {draft.updatedTo}
+                        <CloseIcon size={13} />
+                      </button>
+                    )}
+                    {!hasAnyDraft && (
                       <span className="muted filter-field__none">None selected</span>
-                    ) : null}
+                    )}
                   </div>
                 </div>
 
