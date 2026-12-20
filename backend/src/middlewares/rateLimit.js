@@ -58,4 +58,26 @@ export function createWriteLimiter(overrides = {}) {
 
 export const writeLimiter = createWriteLimiter();
 
+// Admin routes are more sensitive: a tighter per-user budget than normal writes.
+export function createAdminRateLimiter(overrides = {}) {
+  const store = new MemoryStore();
+  const limiter = rateLimit({
+    windowMs: 60 * 1000,
+    limit: env.adminRateLimit,
+    standardHeaders: 'draft-8',
+    legacyHeaders: false,
+    store,
+    keyGenerator: (req) => req.user?.id ? `user:${req.user.id}` : `ip:${ipKeyGenerator(req.ip)}`,
+    message: {
+      success: false,
+      error: { code: 'RATE_LIMITED', message: 'Too many admin requests, please slow down' },
+    },
+    ...overrides,
+  });
+  limiter.resetStore = () => store.resetAll();
+  return limiter;
+}
+
+export const adminRateLimiter = createAdminRateLimiter();
+
 export default authRateLimiter;
