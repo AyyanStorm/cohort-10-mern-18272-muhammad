@@ -22,7 +22,9 @@ import {
 import { getTaskSummary } from '../api/tasks.js';
 import { listTags } from '../api/tags.js';
 import { getInboxCounts } from '../api/inbox.js';
+import { listQuickLinks } from '../api/quickLinks.js';
 import ConfirmDialog from '../components/ConfirmDialog.jsx';
+import QuickLinksDialog from '../components/QuickLinksDialog.jsx';
 import DailyDashboard from '../components/DailyDashboard.jsx';
 import EmptyState from '../components/EmptyState.jsx';
 import FolderBreadcrumbs from '../components/FolderBreadcrumbs.jsx';
@@ -174,6 +176,8 @@ export default function Dashboard() {
   const [bulkBusy, setBulkBusy] = useState(false);
   const [pendingBulkTrash, setPendingBulkTrash] = useState(false);
   const [dragNoteId, setDragNoteId] = useState(null);
+  const [quickLinks, setQuickLinks] = useState([]);
+  const [quickLinksOpen, setQuickLinksOpen] = useState(false);
   const [notesView, setNotesView] = useState(() => {
     try {
       return window.localStorage.getItem('notes-view') === 'list' ? 'list' : 'grid';
@@ -311,6 +315,18 @@ export default function Dashboard() {
     const timer = setTimeout(refreshMeta, 0);
     return () => clearTimeout(timer);
   }, [refreshMeta]);
+
+  useEffect(() => {
+    let active = true;
+    listQuickLinks()
+      .then((links) => {
+        if (active) setQuickLinks(links);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (!menuOpen) return undefined;
@@ -1441,6 +1457,8 @@ export default function Dashboard() {
           counts={counts}
           categories={categories}
           tags={tags}
+          quickLinks={quickLinks}
+          onManageQuickLinks={() => setQuickLinksOpen(true)}
           activeCategoryId={filters.categoryId}
           activeTagId={filters.tagId}
           onSelectSection={handleSelectSection}
@@ -1670,6 +1688,13 @@ export default function Dashboard() {
       />
 
       <ShortcutsDialog open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
+
+      <QuickLinksDialog
+        open={quickLinksOpen}
+        links={quickLinks}
+        onClose={() => setQuickLinksOpen(false)}
+        onChanged={setQuickLinks}
+      />
 
       {manageKind && (
         <ManageLibraryDialog

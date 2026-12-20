@@ -14,6 +14,7 @@ import {
   FolderIcon,
   InboxIcon,
   KeyboardIcon,
+  LinkIcon,
   PencilIcon,
   PinIcon,
   StarIcon,
@@ -77,6 +78,8 @@ export default function Sidebar({
   counts = {},
   categories = [],
   tags = [],
+  quickLinks = [],
+  onManageQuickLinks,
   activeCategoryId,
   activeTagId,
   onSelectSection,
@@ -360,6 +363,48 @@ export default function Sidebar({
 
       <nav className="sidebar-nav" aria-label="Organization">
         <p className="sidebar-nav__heading">Organization</p>
+
+        {onManageQuickLinks && (
+          <div className="sidebar-nav__group sidebar-nav__quick-links">
+            <div className="sidebar-nav__group-head">
+              <span className="sidebar-nav__group-label">
+                <LinkIcon size={15} />
+                Quick access
+              </span>
+              <button
+                type="button"
+                className="sidebar-nav__group-action"
+                aria-label="Manage quick links"
+                title="Manage quick links"
+                onClick={() => {
+                  onManageQuickLinks();
+                  onClose();
+                }}
+              >
+                <PencilIcon size={14} />
+              </button>
+            </div>
+            {quickLinks.length === 0 ? (
+              <p className="sidebar-nav__empty">Add shortcuts to sites you use often.</p>
+            ) : (
+              <ul className="sidebar-nav__list">
+                {quickLinks.map((link) => (
+                  <li key={link.id}>
+                    <a
+                      className="nav-item nav-item--link"
+                      href={link.url}
+                      target="_blank"
+                      rel="noreferrer noopener"
+                    >
+                      <LinkIcon size={16} />
+                      <span className="nav-item__label">{link.label}</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
 
         {pinnedFolders.length > 0 && (
           <div className="sidebar-nav__group sidebar-nav__quick-access">
