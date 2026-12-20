@@ -13,7 +13,7 @@ describe('project views and overview', function () {
     const { token } = await createUserAndToken(app);
     const created = await request(app).post('/api/projects').set(authHeader(token)).send({ name: 'Views' });
     expect(created.status).to.equal(201);
-    const { project, views } = created.body.data;
+    const { views } = created.body.data;
     expect(views.map((view) => view.type)).to.deep.equal(['table', 'list', 'timeline', 'calendar', 'gantt']);
     expect(views.find((view) => view.isDefault).type).to.equal('table');
     expect(created.body.data.overview).to.include({ total: 0, completed: 0 });
