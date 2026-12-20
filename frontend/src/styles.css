@@ -11924,3 +11924,26 @@ button.note-card__body:active:not(:disabled) {
 .note-transcript__segments { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; font-size: 12px; }
 .note-transcript__segments li { display: flex; gap: 6px; align-items: baseline; }
 .note-attachment { flex-wrap: wrap; }
+
+/* Web clips */
+.clip-token-box { display: grid; gap: 6px; padding: 9px; border: 1px solid var(--accent-primary); border-radius: 9px; background: var(--accent-subtle); font-size: 12px; }
+.clip-token-box code { word-break: break-all; font-size: 11px; }
+.clip-token-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.clip-token-row span { display: grid; gap: 2px; }
+.clip-token-row small { color: var(--text-muted); font-size: 10px; }
+.clip-layout { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 12px; }
+.clip-list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; max-height: 620px; overflow-y: auto; }
+.clip-list li { display: grid; gap: 2px; padding: 7px; border-radius: 8px; border: 1px solid transparent; }
+.clip-list li.is-selected { border-color: var(--border-primary); background: var(--surface-elevated); }
+.clip-list .link-btn { text-align: left; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.clip-list small { color: var(--text-muted); font-size: 10px; }
+.clip-detail { display: grid; gap: 9px; align-content: start; min-width: 0; }
+.clip-url { color: var(--accent-primary); font-size: 12px; word-break: break-all; }
+.clip-excerpt { margin: 0; padding: 9px; border-left: 2px solid var(--accent-primary); background: var(--bg-secondary); font-size: 13px; color: var(--text-secondary); }
+.clip-highlights { display: grid; gap: 4px; margin: 0; padding-left: 18px; font-size: 12px; }
+.clip-content { max-height: 480px; overflow: auto; padding: 12px; border: 1px solid var(--border-subtle); border-radius: 9px; background: var(--bg-secondary); font-size: 13px; line-height: 1.55; }
+.clip-content img { max-width: 100%; height: auto; }
+@media (max-width: 760px) {
+  .clip-layout { grid-template-columns: 1fr; }
+  .clip-list { max-height: 200px; }
+}

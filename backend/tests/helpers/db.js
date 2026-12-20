@@ -21,6 +21,8 @@ export async function migrateLatest() {
 export async function truncateAll() {
   assertTestDatabase();
   const tables = [
+    'clips',
+    'capture_tokens',
     'transcripts',
     'file_annotations',
     'attachment_texts',
