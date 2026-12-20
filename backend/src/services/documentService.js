@@ -12,6 +12,7 @@ import { logger } from '../config/logger.js';
 import attachmentRepository from '../repositories/attachmentRepository.js';
 import documentRepository, { attachmentDto } from '../repositories/documentRepository.js';
 import noteRepository from '../repositories/noteRepository.js';
+import inboxService from './inboxService.js';
 import storageProvider from '../storage/index.js';
 import { AppError } from '../utils/AppError.js';
 import { currentWorkspaceId } from '../utils/workspaceContext.js';
@@ -210,6 +211,20 @@ export const documentService = {
     const text = await documentRepository.getText(attachmentId, userId);
     if (!text) throw new AppError('No extracted text yet', 404, 'TEXT_NOT_FOUND');
     return { text };
+  },
+
+  async toInbox(userId, attachmentId) {
+    const { row } = await ensureAttachment(userId, attachmentId);
+    const buffer = await readAttachmentBuffer(row);
+    const title = row.original_name || 'File from note';
+    const item = await inboxService.uploadFile(userId, {
+      buffer,
+      mimetype: row.mime_type,
+      size: buffer.length,
+      originalname: row.original_name || `file-${row.id}`,
+    }, title);
+    logger.info({ event: 'file.sent_to_inbox', userId, attachmentId, inboxItemId: item.id }, 'file sent to inbox');
+    return { inboxItem: item };
   },
 
   async listAnnotations(userId, attachmentId) {

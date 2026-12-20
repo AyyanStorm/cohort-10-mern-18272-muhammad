@@ -24,6 +24,7 @@ router.get('/', documentController.list);
 router.post('/merge', writeLimiter, validate(mergePdfsSchema), documentController.mergePdfs);
 router.post('/bulk-download', writeLimiter, validate(bulkDownloadSchema), documentController.bulkDownload);
 router.post('/:id/extract', writeLimiter, validateFileIdParam, validate(extractTextSchema), documentController.extractText);
+router.post('/:id/to-inbox', writeLimiter, validateFileIdParam, documentController.toInbox);
 router.get('/:id/text', validateFileIdParam, documentController.getText);
 router.get('/:id/annotations', validateFileIdParam, documentController.listAnnotations);
 router.post('/:id/annotations', writeLimiter, validateFileIdParam, validate(annotationCreateSchema), documentController.createAnnotation);

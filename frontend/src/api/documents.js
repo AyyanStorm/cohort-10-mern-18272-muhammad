@@ -71,3 +71,8 @@ export async function searchDocuments(params) {
   const response = await apiClient.get('/searches/documents', { params });
   return response.data.data;
 }
+
+export async function sendFileToInbox(id) {
+  const response = await apiClient.post(`/files/${id}/to-inbox`);
+  return response.data.data.inboxItem;
+}

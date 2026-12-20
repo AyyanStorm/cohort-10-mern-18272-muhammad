@@ -16,6 +16,7 @@ import {
   restoreFileVersion,
   rotatePdfFile,
   searchDocuments,
+  sendFileToInbox,
   splitPdfFile,
   uploadFileVersion,
 } from '../api/documents.js';
@@ -310,6 +311,19 @@ export default function Documents() {
     }
   }
 
+  async function handleSendToInbox() {
+    if (!selected) return;
+    setBusy(true);
+    try {
+      await sendFileToInbox(selected.id);
+      toast.success('File sent to Universal Inbox');
+    } catch (err) {
+      toast.error(getErrorMessage(err, 'Could not send the file to the inbox'));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function handleBulkDownload(ids) {
     if (!ids.length) {
       toast.error('Select files to download');
@@ -534,6 +548,7 @@ export default function Documents() {
                   <div className="documents-actions">
                     <button type="button" className="btn btn--ghost" disabled={busy || !['pdf', 'image'].includes(selected.category)} onClick={() => handleExtract(false)}>Extract text</button>
                     <button type="button" className="btn btn--ghost" disabled={busy || !['pdf', 'image'].includes(selected.category)} onClick={() => handleExtract(true)}>OCR scanned pages</button>
+                    <button type="button" className="btn btn--ghost" onClick={handleSendToInbox} disabled={busy}>Send to inbox</button>
                   </div>
                   <textarea className="documents-text" rows={5} value={extracted} readOnly placeholder="Extracted PDF text or OCR output appears here." aria-label="Extracted text" />
                 </section>
