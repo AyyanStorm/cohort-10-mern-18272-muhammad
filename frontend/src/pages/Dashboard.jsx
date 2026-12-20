@@ -1478,6 +1478,7 @@ export default function Dashboard() {
           onOpenTasks={() => navigate('/tasks')}
           onOpenProjects={() => navigate('/projects')}
           onOpenProductivity={() => navigate('/productivity')}
+          onOpenFiles={() => navigate('/files')}
           onOpenKnowledge={() => navigate('/knowledge')}
           onOpenCalendar={() => navigate('/calendar')}
           tasksCount={taskSummary?.counts?.active ?? 0}

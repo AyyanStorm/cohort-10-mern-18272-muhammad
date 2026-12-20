@@ -10,8 +10,10 @@ function parseId(raw, label = 'attachment') {
   return id;
 }
 
-function dispositionFor(file, attachmentId) {
-  if (file.category === 'image') {
+function dispositionFor(file, attachmentId, { download = false, inlinePreview = false } = {}) {
+  const previewable = ['image', 'pdf', 'audio', 'video', 'text'].includes(file.category) || String(file.mimeType).startsWith('text/');
+  const inline = !download && (file.category === 'image' || (inlinePreview && previewable));
+  if (inline) {
     return `inline; filename="attachment-${attachmentId}"`;
   }
   const name = file.originalName || `attachment-${attachmentId}`;
@@ -52,7 +54,7 @@ export const attachmentController = {
     res.setHeader('Content-Type', file.mimeType);
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Cache-Control', 'private, max-age=3600');
-    res.setHeader('Content-Disposition', dispositionFor(file, attachmentId));
+    res.setHeader('Content-Disposition', dispositionFor(file, attachmentId, { download: req.query.download === '1', inlinePreview: req.query.inline === '1' || req.query.inline === 'true' }));
 
     // Serve relative to the storage root; the stored name is basename-only and
     // the root option also rejects any path traversal.
