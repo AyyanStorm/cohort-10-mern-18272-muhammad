@@ -1160,7 +1160,7 @@ export default function Dashboard() {
   }
 
   return (
-    <main className="shell shell--dashboard">
+    <main id="main-content" className="shell shell--dashboard">
       <header className="app-header">
         <div className="app-header__top">
           <div className="app-header__brand">

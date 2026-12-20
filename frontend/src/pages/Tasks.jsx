@@ -273,6 +273,15 @@ export default function Tasks() {
   }, [loadSummary, reloadToken]);
 
   useEffect(() => {
+    const onQuickAddCreated = (event) => {
+      if (event.detail?.type && event.detail.type !== 'task') return;
+      setReloadToken((token) => token + 1);
+    };
+    window.addEventListener('memospace:quick-add-created', onQuickAddCreated);
+    return () => window.removeEventListener('memospace:quick-add-created', onQuickAddCreated);
+  }, []);
+
+  useEffect(() => {
     let active = true;
     Promise.allSettled([
       Promise.resolve().then(() => listCategories()),
@@ -725,7 +734,7 @@ export default function Tasks() {
   }));
 
   return (
-    <main className="shell shell--dashboard tasks-shell">
+    <main id="main-content" className="shell shell--dashboard tasks-shell">
       <header className="app-header tasks-header">
         <div className="app-header__top">
           <div className="app-header__brand">

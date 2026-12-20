@@ -396,7 +396,7 @@ export default function Notifications() {
   const emailAvailable = Boolean(preferences?.capabilities?.emailDeliveryAvailable);
 
   return (
-    <main className="shell shell--dashboard notifications-shell">
+    <main id="main-content" className="shell shell--dashboard notifications-shell">
       <header className="app-header">
         <div>
           <p className="eyebrow">Notification center</p>

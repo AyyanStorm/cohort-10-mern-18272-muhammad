@@ -33,6 +33,8 @@ import {
   DownloadIcon,
   KeyboardIcon,
   LockIcon,
+  MaximizeIcon,
+  MinimizeIcon,
   PinIcon,
   StarIcon,
   TemplateIcon,
@@ -59,6 +61,7 @@ const AI_POLL_TIMEOUT_MS = 60_000;
 // Typing fires a change per keystroke; wait for a pause before spending a save.
 const AUTOSAVE_DELAY_MS = 2_000;
 const TAG_MAX_LENGTH = 50;
+const FOCUS_MODE_STORAGE_KEY = 'memospace-focus-mode';
 
 function formatSavedAt(date) {
   return date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
@@ -117,6 +120,13 @@ export default function NoteEditor() {
   const [categoryBusy, setCategoryBusy] = useState(false);
   const [updatedAt, setUpdatedAt] = useState(null);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [focusMode, setFocusMode] = useState(() => {
+    try {
+      return window.localStorage.getItem(FOCUS_MODE_STORAGE_KEY) === '1';
+    } catch {
+      return false;
+    }
+  });
   const pollStartedAt = useRef(null);
   const persistRef = useRef(null);
   // What the backend currently has, so the autosave can tell real edits from the
@@ -620,6 +630,32 @@ export default function NoteEditor() {
   const wordCount = plainText ? plainText.split(/\s+/).filter(Boolean).length : 0;
   const characterCount = plainText.length;
 
+  const changeFocusMode = useCallback((next) => {
+    setFocusMode(next);
+    try {
+      window.localStorage.setItem(FOCUS_MODE_STORAGE_KEY, next ? '1' : '0');
+    } catch {
+      // The mode still applies for this page view if storage is blocked.
+    }
+  }, []);
+
+  const toggleFocusMode = useCallback(() => {
+    setFocusMode((current) => {
+      const next = !current;
+      try {
+        window.localStorage.setItem(FOCUS_MODE_STORAGE_KEY, next ? '1' : '0');
+      } catch {
+        // The mode still applies for this page view if storage is blocked.
+      }
+      return next;
+    });
+  }, []);
+
+  useEffect(() => {
+    document.body.classList.toggle('focus-mode-active', focusMode);
+    return () => document.body.classList.remove('focus-mode-active');
+  }, [focusMode]);
+
   useEffect(() => {
     persistRef.current = persistFull;
   });
@@ -629,9 +665,20 @@ export default function NoteEditor() {
       if (confirmDiscard || shortcutsOpen) return;
 
       const mod = event.ctrlKey || event.metaKey;
+      if (mod && event.shiftKey && !event.altKey && event.key.toLowerCase() === 'f') {
+        event.preventDefault();
+        toggleFocusMode();
+        return;
+      }
       if (mod && !event.altKey && (event.key.toLowerCase() === 's' || event.key === 'Enter')) {
         event.preventDefault();
         persistRef.current?.();
+        return;
+      }
+      if (event.key === 'Escape' && focusMode) {
+        if (document.querySelector('.modal-backdrop')) return;
+        event.preventDefault();
+        changeFocusMode(false);
         return;
       }
 
@@ -655,7 +702,7 @@ export default function NoteEditor() {
 
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
-  }, [confirmDiscard, shortcutsOpen, hasUnsavedChanges, navigate]);
+  }, [confirmDiscard, shortcutsOpen, hasUnsavedChanges, navigate, focusMode, toggleFocusMode, changeFocusMode]);
 
   async function handleCreateTaskFromEditor({ text }) {
     const trimmed = String(text ?? '').trim();
@@ -823,7 +870,7 @@ export default function NoteEditor() {
 
   if (isLocked) {
     return (
-      <main className="shell">
+      <main id="main-content" className="shell">
         <header className="app-header editor-header">
           <div>
             <p className="eyebrow">Locked note</p>
@@ -872,7 +919,44 @@ export default function NoteEditor() {
   }
 
   return (
-    <main className="shell">
+    <main id="main-content" className={`shell${focusMode ? ' note-editor--focus' : ''}`}>
+      {focusMode && (
+        <div className="focus-toolbar" role="toolbar" aria-label="Focus mode controls">
+          <div className="focus-toolbar__identity">
+            <span className="focus-toolbar__eyebrow">Focus mode</span>
+            <span className="focus-toolbar__title">{title || 'Untitled note'}</span>
+          </div>
+          <div className="focus-toolbar__actions">
+            {saveStatus === 'saving' && (
+              <span className="save-status" data-state="saving" role="status">
+                Saving…
+              </span>
+            )}
+            {saveStatus === 'saved' && savedAt && (
+              <span className="save-status" data-state="saved" role="status">
+                Saved at {formatSavedAt(savedAt)}
+              </span>
+            )}
+            {saveStatus === 'error' && (
+              <span className="save-status" data-state="error" role="status">
+                Couldn&apos;t save
+              </span>
+            )}
+            <span className="focus-toolbar__words">
+              {wordCount} {wordCount === 1 ? 'word' : 'words'}
+            </span>
+            <button
+              type="button"
+              className="ghost focus-toolbar__exit"
+              onClick={() => changeFocusMode(false)}
+            >
+              <MinimizeIcon size={17} />
+              <span>Exit focus</span>
+              <kbd>Esc</kbd>
+            </button>
+          </div>
+        </div>
+      )}
       <header className="app-header editor-header">
         <div>
           <p className="eyebrow">{isEditing ? 'Edit note' : 'New note'}</p>
@@ -969,6 +1053,15 @@ export default function NoteEditor() {
             onClick={() => setExportOpen(true)}
           >
             <DownloadIcon size={19} />
+          </button>
+          <button
+            type="button"
+            className="menu-button"
+            aria-label={focusMode ? 'Exit focus mode' : 'Enter focus mode'}
+            title={focusMode ? 'Exit focus mode (Esc)' : 'Focus mode — hide everything but the note'}
+            onClick={() => changeFocusMode(!focusMode)}
+          >
+            {focusMode ? <MinimizeIcon size={19} /> : <MaximizeIcon size={19} />}
           </button>
           <button
             type="button"

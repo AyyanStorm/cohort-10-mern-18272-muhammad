@@ -7,6 +7,7 @@ import {
   CircleIcon,
   ClockIcon,
   CloseIcon,
+  CommandIcon,
   FileTextIcon,
   KeyboardIcon,
   TrashIcon,
@@ -199,6 +200,20 @@ export default function TaskSidebar({
       </nav>
 
       <div className="sidebar__footer">
+        <button
+          type="button"
+          className="nav-item nav-item--footer"
+          onClick={() => {
+            onClose();
+            window.dispatchEvent(new CustomEvent('memospace:open-command-palette'));
+          }}
+        >
+          <CommandIcon size={18} />
+          <span className="nav-item__label">Command menu</span>
+          <kbd className="nav-item__kbd" title="Ctrl or ⌘ + K">
+            ⌘K
+          </kbd>
+        </button>
         <button
           type="button"
           className="nav-item nav-item--footer"
