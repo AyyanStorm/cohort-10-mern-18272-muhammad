@@ -5,6 +5,7 @@ import ProtectedRoute from './components/ProtectedRoute.jsx';
 import { AuthProvider } from './context/AuthContext.jsx';
 import { NotificationProvider } from './context/NotificationContext.jsx';
 import { SocketProvider } from './context/SocketContext.jsx';
+import { WorkspaceProvider } from './context/WorkspaceContext.jsx';
 import Dashboard from './pages/Dashboard.jsx';
 import Calendar from './pages/Calendar.jsx';
 import ForgotPassword from './pages/ForgotPassword.jsx';
@@ -26,8 +27,9 @@ export default function App() {
     <ErrorBoundary>
       <BrowserRouter>
         <AuthProvider>
-          <SocketProvider>
-            <NotificationProvider>
+          <WorkspaceProvider>
+            <SocketProvider>
+              <NotificationProvider>
               <Routes>
               <Route path="/login" element={<Login />} />
               <Route path="/signup" element={<Signup />} />
@@ -112,7 +114,8 @@ export default function App() {
                 },
               }}
             />
-          </SocketProvider>
+            </SocketProvider>
+          </WorkspaceProvider>
         </AuthProvider>
       </BrowserRouter>
     </ErrorBoundary>

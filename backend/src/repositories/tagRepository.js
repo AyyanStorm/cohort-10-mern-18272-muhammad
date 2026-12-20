@@ -1,4 +1,6 @@
 import { db } from '../config/db.js';
+import { currentWorkspaceId } from '../utils/workspaceContext.js';
+import { scopeWorkspace } from '../utils/workspaceScope.js';
 
 function toTag(row) {
   if (!row) return null;
@@ -13,7 +15,7 @@ function toTag(row) {
 
 export const tagRepository = {
   async listForUser(userId) {
-    const rows = await db('tags')
+    const query = db('tags')
       .leftJoin('note_tags', 'note_tags.tag_id', 'tags.id')
       .leftJoin('notes', 'notes.id', 'note_tags.note_id')
       .select(
@@ -24,14 +26,16 @@ export const tagRepository = {
           'COUNT(CASE WHEN notes.deleted_at IS NULL AND notes.archived_at IS NULL THEN note_tags.note_id END) AS note_count',
         ),
       )
-      .where('tags.user_id', userId)
+      .where('tags.user_id', userId);
+    scopeWorkspace(query, 'tags');
+    const rows = await query
       .groupBy('tags.id', 'tags.name', 'tags.color')
       .orderBy('tags.name', 'asc');
     return rows.map(toTag);
   },
 
   async findByIdForUser(userId, tagId) {
-    const row = await db('tags')
+    const query = db('tags')
       .leftJoin('note_tags', 'note_tags.tag_id', 'tags.id')
       .leftJoin('notes', 'notes.id', 'note_tags.note_id')
       .select(
@@ -42,23 +46,29 @@ export const tagRepository = {
           'COUNT(CASE WHEN notes.deleted_at IS NULL AND notes.archived_at IS NULL THEN note_tags.note_id END) AS note_count',
         ),
       )
-      .where({ 'tags.id': tagId, 'tags.user_id': userId })
-      .groupBy('tags.id', 'tags.name', 'tags.color')
-      .first();
+      .where({ 'tags.id': tagId, 'tags.user_id': userId });
+    scopeWorkspace(query, 'tags');
+    const row = await query.groupBy('tags.id', 'tags.name', 'tags.color').first();
     return toTag(row);
   },
 
   // The column collation is case-insensitive, so "Work" finds "work" too.
   async findByNameForUser(userId, name) {
-    const row = await db('tags')
+    const query = db('tags')
       .select('id', 'name', 'color')
-      .where({ user_id: userId, name })
-      .first();
+      .where({ user_id: userId, name });
+    scopeWorkspace(query, 'tags');
+    const row = await query.first();
     return toTag(row);
   },
 
   async create(userId, name, color = null) {
-    const [id] = await db('tags').insert({ user_id: userId, name, color });
+    const [id] = await db('tags').insert({
+      user_id: userId,
+      workspace_id: currentWorkspaceId(),
+      name,
+      color,
+    });
     return { id, name, noteCount: 0, ...(color ? { color } : {}) };
   },
 
@@ -67,7 +77,9 @@ export const tagRepository = {
     if (patch.name !== undefined) data.name = patch.name;
     if (patch.color !== undefined) data.color = patch.color;
     if (Object.keys(data).length === 0) return false;
-    const affected = await db('tags').where({ id: tagId, user_id: userId }).update(data);
+    const query = db('tags').where({ id: tagId, user_id: userId });
+    scopeWorkspace(query, 'tags');
+    const affected = await query.update(data);
     return affected === 1;
   },
 
@@ -77,7 +89,9 @@ export const tagRepository = {
 
   // note_tags.tag_id is ON DELETE CASCADE, so the links disappear with the tag.
   async remove(userId, tagId) {
-    return db('tags').where({ id: tagId, user_id: userId }).del();
+    const query = db('tags').where({ id: tagId, user_id: userId });
+    scopeWorkspace(query, 'tags');
+    return query.del();
   },
 
   async tagsForNote(noteId) {

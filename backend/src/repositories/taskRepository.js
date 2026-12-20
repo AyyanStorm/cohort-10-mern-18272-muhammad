@@ -1,4 +1,6 @@
 import { db } from '../config/db.js';
+import { currentWorkspaceId } from '../utils/workspaceContext.js';
+import { scopeWorkspace } from '../utils/workspaceScope.js';
 
 const TASK_COLUMNS = [
   'tasks.id',
@@ -328,6 +330,7 @@ export const taskRepository = {
   async create(data, trx = db) {
     const [id] = await trx('tasks').insert({
       user_id: data.userId,
+      workspace_id: currentWorkspaceId(),
       note_id: data.noteId ?? null,
       category_id: data.categoryId ?? null,
       title: data.title,
@@ -343,10 +346,11 @@ export const taskRepository = {
   },
 
   async updateForUser(id, userId, patch, trx = db) {
-    return trx('tasks')
+    const query = trx('tasks')
       .where({ id, user_id: userId })
-      .whereNull('deleted_at')
-      .update(patch);
+      .whereNull('deleted_at');
+    scopeWorkspace(query, 'tasks');
+    return query.update(patch);
   },
 
   async syncSubtasks(taskId, subtasks = [], trx = db) {
@@ -391,6 +395,7 @@ export const taskRepository = {
       'tasks.id': id,
       'tasks.user_id': userId,
     });
+    scopeWorkspace(query, 'tasks');
     if (!includeDeleted) query.whereNull('tasks.deleted_at');
     const row = await query.first();
     if (!row) return null;
@@ -401,6 +406,7 @@ export const taskRepository = {
   async listForUser(userId, filters) {
     const { page = 1, limit = 200, sort = 'due_asc' } = filters;
     const base = applyFilters(db('tasks').where('tasks.user_id', userId), filters, userId);
+    scopeWorkspace(base, 'tasks');
     const [{ total }] = await base.clone().count({ total: 'tasks.id' });
     const query = applySort(base.clone().select(TASK_COLUMNS), sort);
     const rows = await query.limit(limit).offset((page - 1) * limit);
@@ -408,10 +414,12 @@ export const taskRepository = {
   },
 
   async countsForUser(userId) {
-    const activeRow = await db('tasks')
+    const activeQuery = db('tasks')
       .where({ user_id: userId })
       .whereNull('deleted_at')
-      .whereNull('archived_at')
+      .whereNull('archived_at');
+    scopeWorkspace(activeQuery, 'tasks');
+    const activeRow = await activeQuery
       .select(
         db.raw("SUM(status = 'pending') AS pending_count"),
         db.raw("SUM(status = 'in_progress') AS in_progress_count"),
@@ -431,17 +439,17 @@ export const taskRepository = {
       )
       .first();
 
-    const archived = await db('tasks')
+    const archivedQuery = db('tasks')
       .where({ user_id: userId })
       .whereNull('deleted_at')
-      .whereNotNull('archived_at')
-      .count({ count: 'id' })
-      .first();
-    const trash = await db('tasks')
+      .whereNotNull('archived_at');
+    scopeWorkspace(archivedQuery, 'tasks');
+    const archived = await archivedQuery.count({ count: 'id' }).first();
+    const trashQuery = db('tasks')
       .where({ user_id: userId })
-      .whereNotNull('deleted_at')
-      .count({ count: 'id' })
-      .first();
+      .whereNotNull('deleted_at');
+    scopeWorkspace(trashQuery, 'tasks');
+    const trash = await trashQuery.count({ count: 'id' }).first();
 
     const pending = Number(activeRow?.pending_count ?? 0);
     const inProgress = Number(activeRow?.in_progress_count ?? 0);
@@ -466,13 +474,15 @@ export const taskRepository = {
   },
 
   async upcomingForUser(userId, limit = 5) {
-    const rows = await db('tasks')
+    const query = db('tasks')
       .select(TASK_COLUMNS)
       .where({ 'tasks.user_id': userId })
       .whereNull('tasks.deleted_at')
       .whereNull('tasks.archived_at')
       .whereNot('tasks.status', 'completed')
-      .whereNotNull('tasks.due_date')
+      .whereNotNull('tasks.due_date');
+    scopeWorkspace(query, 'tasks');
+    const rows = await query
       .orderBy('tasks.due_date', 'asc')
       .orderByRaw(`${PRIORITY_RANK()} ASC`)
       .orderBy('tasks.id', 'desc')
@@ -481,53 +491,67 @@ export const taskRepository = {
   },
 
   async countForNote(noteId) {
-    const row = await db('tasks').where('note_id', noteId).count({ count: 'id' }).first();
+    const query = db('tasks').where('note_id', noteId);
+    scopeWorkspace(query, 'tasks');
+    const row = await query.count({ count: 'id' }).first();
     return Number(row?.count ?? 0);
   },
 
   async listCategoriesForUser(userId, trx = db) {
-    return trx('task_categories')
-      .select('id', 'name', 'color')
-      .where('user_id', userId)
-      .orderBy('name', 'asc');
+    const query = trx('task_categories').select('id', 'name', 'color').where('user_id', userId);
+    scopeWorkspace(query, 'task_categories');
+    return query.orderBy('name', 'asc');
   },
 
   async listTaskTagsForUser(userId, trx = db) {
-    return trx('task_tags')
-      .select('id', 'name', 'color')
-      .where('user_id', userId)
-      .orderBy('name', 'asc');
+    const query = trx('task_tags').select('id', 'name', 'color').where('user_id', userId);
+    scopeWorkspace(query, 'task_tags');
+    return query.orderBy('name', 'asc');
   },
 
   async findCategoryByIdForUser(id, userId, trx = db) {
-    return trx('task_categories').where({ id, user_id: userId }).first();
+    const query = trx('task_categories').where({ id, user_id: userId });
+    scopeWorkspace(query, 'task_categories');
+    return query.first();
   },
 
   async findCategoryByNameForUser(userId, name, trx = db) {
-    return trx('task_categories')
+    const query = trx('task_categories')
       .where('user_id', userId)
-      .whereRaw('LOWER(name) = ?', [name.toLowerCase()])
-      .first();
+      .whereRaw('LOWER(name) = ?', [name.toLowerCase()]);
+    scopeWorkspace(query, 'task_categories');
+    return query.first();
   },
 
   async createCategoryForUser(userId, name, trx = db) {
-    const [id] = await trx('task_categories').insert({ user_id: userId, name });
+    const [id] = await trx('task_categories').insert({
+      user_id: userId,
+      workspace_id: currentWorkspaceId(),
+      name,
+    });
     return trx('task_categories').where({ id, user_id: userId }).first();
   },
 
   async findTagByIdForUser(id, userId, trx = db) {
-    return trx('task_tags').where({ id, user_id: userId }).first();
+    const query = trx('task_tags').where({ id, user_id: userId });
+    scopeWorkspace(query, 'task_tags');
+    return query.first();
   },
 
   async findTagByNameForUser(userId, name, trx = db) {
-    return trx('task_tags')
+    const query = trx('task_tags')
       .where('user_id', userId)
-      .whereRaw('LOWER(name) = ?', [name.toLowerCase()])
-      .first();
+      .whereRaw('LOWER(name) = ?', [name.toLowerCase()]);
+    scopeWorkspace(query, 'task_tags');
+    return query.first();
   },
 
   async createTagForUser(userId, name, trx = db) {
-    const [id] = await trx('task_tags').insert({ user_id: userId, name });
+    const [id] = await trx('task_tags').insert({
+      user_id: userId,
+      workspace_id: currentWorkspaceId(),
+      name,
+    });
     return trx('task_tags').where({ id, user_id: userId }).first();
   },
 
@@ -569,37 +593,45 @@ export const taskRepository = {
       .select(TASK_COLUMNS)
       .where('tasks.user_id', userId)
       .whereIn('tasks.id', ids);
+    scopeWorkspace(query, 'tasks');
     if (!includeDeleted) query.whereNull('tasks.deleted_at');
     return hydrate(await query);
   },
 
   async softDelete(id, userId) {
-    return db('tasks')
+    const query = db('tasks')
       .where({ id, user_id: userId })
-      .whereNull('deleted_at')
-      .update({ deleted_at: db.fn.now() });
+      .whereNull('deleted_at');
+    scopeWorkspace(query, 'tasks');
+    return query.update({ deleted_at: db.fn.now() });
   },
 
   async restore(id, userId) {
-    return db('tasks')
+    const query = db('tasks')
       .where({ id, user_id: userId })
-      .whereNotNull('deleted_at')
-      .update({ deleted_at: null });
+      .whereNotNull('deleted_at');
+    scopeWorkspace(query, 'tasks');
+    return query.update({ deleted_at: null });
   },
 
   async setArchived(id, userId, archived) {
-    return db('tasks')
+    const query = db('tasks')
       .where({ id, user_id: userId })
-      .whereNull('deleted_at')
-      .update({ archived_at: archived ? db.fn.now() : null });
+      .whereNull('deleted_at');
+    scopeWorkspace(query, 'tasks');
+    return query.update({ archived_at: archived ? db.fn.now() : null });
   },
 
   async permanentDelete(id, userId) {
-    return db('tasks').where({ id, user_id: userId }).del();
+    const query = db('tasks').where({ id, user_id: userId });
+    scopeWorkspace(query, 'tasks');
+    return query.del();
   },
 
   async bulkSet(userId, ids, patch) {
-    return db('tasks').where('user_id', userId).whereIn('id', ids).update(patch);
+    const query = db('tasks').where('user_id', userId).whereIn('id', ids);
+    scopeWorkspace(query, 'tasks');
+    return query.update(patch);
   },
 };
 

@@ -25,6 +25,7 @@ import RichTextEditor from '../components/RichTextEditor.jsx';
 import SaveTemplateDialog from '../components/SaveTemplateDialog.jsx';
 import ShortcutsDialog from '../components/ShortcutsDialog.jsx';
 import TemplatePickerDialog from '../components/TemplatePickerDialog.jsx';
+import WorkspaceSwitcher from '../components/WorkspaceSwitcher.jsx';
 import {
   CheckSquareIcon,
   ClockIcon,
@@ -878,6 +879,9 @@ export default function NoteEditor() {
               Locked <em className="heading-accent">note</em>
             </h1>
           </div>
+          <div className="editor-header__actions">
+            <WorkspaceSwitcher variant="compact" />
+          </div>
         </header>
         <section className="card locked-note" aria-label="Locked note">
           <div className="locked-note__icon">
@@ -973,6 +977,7 @@ export default function NoteEditor() {
           </h1>
         </div>
         <div className="editor-header__actions">
+          <WorkspaceSwitcher variant="compact" />
           {!isEditing && (
             <button
               type="button"

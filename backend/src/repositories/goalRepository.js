@@ -1,4 +1,6 @@
 import { db } from '../config/db.js';
+import { currentWorkspaceId } from '../utils/workspaceContext.js';
+import { scopeWorkspace } from '../utils/workspaceScope.js';
 
 const COLUMNS = [
   'id',
@@ -36,9 +38,11 @@ export function toDto(row) {
 }
 
 async function listForUser(userId, date) {
-  const rows = await db('daily_goals')
+  const query = db('daily_goals')
     .select(COLUMNS)
-    .where({ user_id: userId, goal_date: date })
+    .where({ user_id: userId, goal_date: date });
+  scopeWorkspace(query, 'daily_goals');
+  const rows = await query
     .orderBy('completed', 'asc')
     .orderBy('created_at', 'asc')
     .orderBy('id', 'asc');
@@ -46,24 +50,23 @@ async function listForUser(userId, date) {
 }
 
 async function countForDate(userId, date) {
-  const row = await db('daily_goals')
-    .where({ user_id: userId, goal_date: date })
-    .count({ count: 'id' })
-    .first();
+  const query = db('daily_goals').where({ user_id: userId, goal_date: date });
+  scopeWorkspace(query, 'daily_goals');
+  const row = await query.count({ count: 'id' }).first();
   return Number(row?.count ?? 0);
 }
 
 async function findByIdForUser(id, userId, database = db) {
-  const row = await database('daily_goals')
-    .select(COLUMNS)
-    .where({ id, user_id: userId })
-    .first();
+  const query = database('daily_goals').select(COLUMNS).where({ id, user_id: userId });
+  scopeWorkspace(query, 'daily_goals');
+  const row = await query.first();
   return toDto(row);
 }
 
 async function create({ userId, title, goalDate }, database = db) {
   const [id] = await database('daily_goals').insert({
     user_id: userId,
+    workspace_id: currentWorkspaceId(),
     title,
     goal_date: goalDate,
     completed: false,
@@ -72,14 +75,16 @@ async function create({ userId, title, goalDate }, database = db) {
 }
 
 async function update(id, userId, patch, database = db) {
-  await database('daily_goals')
-    .where({ id, user_id: userId })
-    .update({ ...patch, updated_at: database.fn.now() });
+  const query = database('daily_goals').where({ id, user_id: userId });
+  scopeWorkspace(query, 'daily_goals');
+  await query.update({ ...patch, updated_at: database.fn.now() });
   return findByIdForUser(id, userId, database);
 }
 
 async function remove(id, userId, database = db) {
-  return database('daily_goals').where({ id, user_id: userId }).del();
+  const query = database('daily_goals').where({ id, user_id: userId });
+  scopeWorkspace(query, 'daily_goals');
+  return query.del();
 }
 
 export const goalRepository = {

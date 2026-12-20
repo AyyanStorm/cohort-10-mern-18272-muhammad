@@ -1,8 +1,10 @@
 import tokenRepository from '../repositories/tokenRepository.js';
 import userRepository from '../repositories/userRepository.js';
+import workspaceService from '../services/workspaceService.js';
 import { AppError } from '../utils/AppError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { verifyAccessToken } from '../utils/jwt.js';
+import { runWithWorkspace } from '../utils/workspaceContext.js';
 
 export const authMiddleware = asyncHandler(async (req, res, next) => {
   // Cookie first (the browser attaches it automatically), header second so
@@ -43,7 +45,17 @@ export const authMiddleware = asyncHandler(async (req, res, next) => {
   };
   req.token = token;
 
-  next();
+  // Every authenticated request works inside one workspace. The optional
+  // X-Workspace-Id header selects it; otherwise the user's default workspace
+  // is used, which keeps existing clients and tests working unchanged.
+  const workspace = await workspaceService.resolveActiveWorkspace(
+    userId,
+    req.headers['x-workspace-id'],
+  );
+  req.workspaceId = workspace.id;
+  req.workspace = workspace;
+
+  runWithWorkspace(workspace.id, () => next());
 });
 
 export default authMiddleware;

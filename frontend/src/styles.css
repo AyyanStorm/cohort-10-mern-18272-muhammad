@@ -10933,3 +10933,419 @@ button.note-card__body:active:not(:disabled) {
     width: 100%;
   }
 }
+
+/* P2.1 — Workspaces */
+.workspace-boundary {
+  display: contents;
+}
+
+.workspace-loading {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  color: var(--text-secondary);
+  background: var(--bg-primary);
+  font-size: 14px;
+}
+
+.workspace-loading__dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--accent-primary);
+  animation: workspace-pulse 1.1s ease-in-out infinite;
+}
+
+@keyframes workspace-pulse {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scale(0.85);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.workspace-switcher {
+  position: relative;
+  margin: 0 12px 12px;
+  z-index: 25;
+}
+
+.workspace-switcher__button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 11px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  background: var(--surface-card);
+  color: var(--text-primary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.workspace-switcher__button:hover,
+.workspace-switcher__button:focus-visible {
+  border-color: var(--border-primary);
+  background: var(--surface-elevated);
+}
+
+.workspace-switcher__button > svg:last-child {
+  flex-shrink: 0;
+  color: var(--text-muted);
+}
+
+.workspace-switcher__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: var(--accent-primary);
+}
+
+.workspace-switcher__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+  gap: 1px;
+}
+
+.workspace-switcher__name {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.25;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.workspace-switcher__meta {
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  line-height: 1.3;
+}
+
+.workspace-switcher__menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  width: 260px;
+  max-width: calc(100vw - 32px);
+  max-height: min(60vh, 420px);
+  overflow-y: auto;
+  padding: 6px;
+  border: 1px solid var(--border-primary);
+  border-radius: 12px;
+  background: var(--surface-elevated);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.42);
+  z-index: 80;
+}
+
+.workspace-switcher__menu-label {
+  margin: 4px 8px 6px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.workspace-switcher__list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.workspace-switcher__option,
+.workspace-switcher__action {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 9px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.workspace-switcher__option:hover,
+.workspace-switcher__action:hover,
+.workspace-switcher__option:focus-visible,
+.workspace-switcher__action:focus-visible {
+  background: var(--surface-card);
+}
+
+.workspace-switcher__option--active {
+  background: var(--accent-subtle);
+}
+
+.workspace-switcher__option--active:hover {
+  background: var(--accent-subtle);
+}
+
+.workspace-switcher__option-icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  color: var(--text-secondary);
+}
+
+.workspace-switcher__option--active .workspace-switcher__option-icon {
+  color: var(--accent-primary);
+}
+
+.workspace-switcher__option-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+  gap: 1px;
+}
+
+.workspace-switcher__option-name {
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.workspace-switcher__option-meta {
+  font-size: 10px;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.workspace-switcher__option > svg {
+  color: var(--accent-primary);
+  flex-shrink: 0;
+}
+
+.workspace-switcher__divider {
+  height: 1px;
+  margin: 6px 4px;
+  background: var(--border-subtle);
+}
+
+.workspace-switcher__action {
+  color: var(--text-secondary);
+}
+
+.workspace-switcher__action svg {
+  color: var(--text-muted);
+}
+
+.workspace-switcher__action:hover {
+  color: var(--text-primary);
+}
+
+.workspace-switcher__action:hover svg {
+  color: var(--accent-primary);
+}
+
+/* Compact switcher in page headers */
+.workspace-switcher--compact {
+  margin: 0;
+}
+
+.workspace-switcher--compact .workspace-switcher__button {
+  width: auto;
+  max-width: 200px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: var(--surface-card);
+}
+
+.workspace-switcher--compact .workspace-switcher__meta {
+  display: none;
+}
+
+.workspace-switcher--compact .workspace-switcher__text {
+  flex: 0 1 auto;
+}
+
+.workspace-switcher--compact .workspace-switcher__name {
+  font-size: 13px;
+}
+
+.workspace-switcher--compact .workspace-switcher__menu {
+  left: auto;
+  right: 0;
+}
+
+/* Workspace dialog */
+.workspace-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: 100%;
+}
+
+.workspace-dialog__header h2 {
+  margin: 4px 0 6px;
+  font-size: 1.35rem;
+  color: var(--text-primary);
+}
+
+.workspace-dialog__header p.muted {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.workspace-dialog__field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.workspace-dialog__field label,
+.workspace-dialog__types legend {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.workspace-dialog__field input {
+  width: 100%;
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 14px;
+  min-height: 42px;
+}
+
+.workspace-dialog__field input:focus {
+  outline: none;
+  border-color: var(--accent-primary);
+}
+
+.workspace-dialog__types {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.workspace-dialog__types legend {
+  padding: 0;
+  margin-bottom: 2px;
+}
+
+.workspace-dialog__type-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.workspace-type-option {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.workspace-type-option:hover {
+  border-color: var(--border-primary);
+}
+
+.workspace-type-option--active {
+  border-color: var(--accent-primary);
+  background: var(--accent-subtle);
+}
+
+.workspace-type-option__label {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.workspace-type-option__hint {
+  font-size: 11px;
+  line-height: 1.35;
+  color: var(--text-muted);
+}
+
+.workspace-dialog__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.workspace-dialog__actions button {
+  margin-top: 0;
+}
+
+.workspace-dialog__spacer {
+  flex: 1;
+}
+
+@media (max-width: 720px) {
+  .workspace-switcher--compact .workspace-switcher__button {
+    max-width: 150px;
+  }
+
+  .workspace-dialog__type-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 720px) {
+  .workspace-switcher--compact .workspace-switcher__button {
+    width: 38px;
+    max-width: 38px;
+    padding: 6px;
+    justify-content: center;
+  }
+
+  .workspace-switcher--compact .workspace-switcher__text,
+  .workspace-switcher--compact .workspace-switcher__button > svg:last-child {
+    display: none;
+  }
+}
+
+@media (max-width: 720px) {
+  .workspace-switcher--compact .workspace-switcher__menu {
+    position: fixed;
+    top: 68px;
+    right: 12px;
+    left: auto;
+    width: 260px;
+    max-width: calc(100vw - 24px);
+    z-index: 200;
+  }
+}

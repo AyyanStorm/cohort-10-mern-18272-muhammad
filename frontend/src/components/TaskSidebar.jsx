@@ -13,6 +13,7 @@ import {
   KeyboardIcon,
   TrashIcon,
 } from './Icons.jsx';
+import WorkspaceSwitcher from './WorkspaceSwitcher.jsx';
 
 function Count({ value }) {
   return <span className="nav-item__count">{value ?? 0}</span>;
@@ -57,6 +58,8 @@ export default function TaskSidebar({
           <CloseIcon size={18} />
         </button>
       </div>
+
+      <WorkspaceSwitcher />
 
       <nav className="sidebar-nav" aria-label="Workspace">
         <p className="sidebar-nav__heading">Workspace</p>

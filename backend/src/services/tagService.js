@@ -3,6 +3,7 @@ import noteRepository from '../repositories/noteRepository.js';
 import tagRepository from '../repositories/tagRepository.js';
 import { AppError } from '../utils/AppError.js';
 import { sanitizeTagName } from '../utils/sanitize.js';
+import { currentWorkspaceId } from '../utils/workspaceContext.js';
 
 const DUPLICATE_ENTRY = 'ER_DUP_ENTRY';
 
@@ -24,6 +25,15 @@ function isDuplicate(error) {
 async function ownedNote(userId, noteId) {
   const note = await noteRepository.findById(noteId);
   if (!note || note.user_id !== userId) {
+    throw new AppError('Note not found', 404, 'NOTE_NOT_FOUND');
+  }
+  const workspaceId = currentWorkspaceId();
+  if (
+    workspaceId &&
+    note.workspace_id !== undefined &&
+    note.workspace_id !== null &&
+    Number(note.workspace_id) !== Number(workspaceId)
+  ) {
     throw new AppError('Note not found', 404, 'NOTE_NOT_FOUND');
   }
   return note;

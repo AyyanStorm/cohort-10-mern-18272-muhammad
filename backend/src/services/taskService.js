@@ -5,6 +5,7 @@ import { emitToUser } from '../sockets/emitter.js';
 import { AppError } from '../utils/AppError.js';
 import { contentHash } from '../utils/contentHash.js';
 import { sanitizeTitle } from '../utils/sanitize.js';
+import { currentWorkspaceId } from '../utils/workspaceContext.js';
 import { TASK_PRIORITIES, TASK_STATUSES } from '../validators/task.js';
 
 function ensureTask(task) {
@@ -380,6 +381,7 @@ export const taskService = {
     const { noteId, linked } = await taskRepository.runInTransaction(async (trx) => {
       const [newNoteId] = await trx('notes').insert({
         user_id: userId,
+        workspace_id: currentWorkspaceId(),
         title,
         content,
         folder_id: null,

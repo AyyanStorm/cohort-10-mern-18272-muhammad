@@ -25,6 +25,7 @@ import {
   TrashIcon,
 } from '../components/Icons.jsx';
 import ReminderDialog from '../components/ReminderDialog.jsx';
+import WorkspaceSwitcher from '../components/WorkspaceSwitcher.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useNotifications } from '../context/NotificationContext.jsx';
 import { getErrorMessage } from '../utils/errors.js';
@@ -405,6 +406,7 @@ export default function Notifications() {
           </h1>
         </div>
         <div className="profile-header-actions">
+          <WorkspaceSwitcher variant="compact" />
           <Link className="ghost button-link" to="/">
             Back to notes
           </Link>

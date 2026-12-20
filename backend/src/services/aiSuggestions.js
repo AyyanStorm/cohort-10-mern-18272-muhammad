@@ -3,6 +3,7 @@ import { logger } from '../config/logger.js';
 import aiRepository, { parseTags, toAiSuggestions } from '../repositories/aiRepository.js';
 import { AppError } from '../utils/AppError.js';
 import { toPlainText } from '../utils/plainText.js';
+import { currentWorkspaceId } from '../utils/workspaceContext.js';
 import { aiSuggestionSchema } from '../validators/ai.js';
 import { enqueue, registerHandler } from './jobQueue.js';
 import llmClient from './llmClient.js';
@@ -140,6 +141,15 @@ async function loadOwnedNote(noteId, userId) {
   }
   if (note.user_id !== userId) {
     throw new AppError('You do not have access to this note', 403, 'NOTE_FORBIDDEN');
+  }
+  const workspaceId = currentWorkspaceId();
+  if (
+    workspaceId &&
+    note.workspace_id !== undefined &&
+    note.workspace_id !== null &&
+    Number(note.workspace_id) !== Number(workspaceId)
+  ) {
+    throw new AppError('Note not found', 404, 'NOTE_NOT_FOUND');
   }
   return note;
 }

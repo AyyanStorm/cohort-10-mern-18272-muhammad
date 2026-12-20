@@ -9,13 +9,14 @@ import db, { migrateLatest, truncateAll } from '../helpers/db.js';
 
 const TOTAL = 1200;
 
-async function seedNotes(userId, count) {
+async function seedNotes(userId, workspaceId, count) {
   const size = 500;
   for (let start = 0; start < count; start += size) {
     const rows = [];
     for (let index = start; index < Math.min(start + size, count); index += 1) {
       rows.push({
         user_id: userId,
+        workspace_id: workspaceId,
         title: `Seed ${index}`,
         content: `<p>body ${index}</p>`,
       });
@@ -60,7 +61,11 @@ describe('import and export at scale', function () {
   });
 
   it('streams an export of 1200 notes as one JSON document', async function () {
-    await seedNotes(owner.user.id, TOTAL);
+    const workspaceResponse = await request(app)
+      .get('/api/workspaces')
+      .set(authHeader(owner.token));
+    const workspaceId = workspaceResponse.body.data.workspaces[0].id;
+    await seedNotes(owner.user.id, workspaceId, TOTAL);
 
     const response = await request(app)
       .get('/api/notes/export')

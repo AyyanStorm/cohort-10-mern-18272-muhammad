@@ -1,4 +1,6 @@
 import { db } from '../config/db.js';
+import { currentWorkspaceId } from '../utils/workspaceContext.js';
+import { scopeWorkspace } from '../utils/workspaceScope.js';
 import { buildBooleanSearch } from '../utils/searchQuery.js';
 import {
   hasStructuredOperators,
@@ -19,6 +21,7 @@ const FUZZY_CANDIDATE_LIMIT = 1000;
 const COLUMNS = [
   'notes.id',
   'notes.user_id',
+  'notes.workspace_id',
   'notes.title',
   'notes.content',
   'notes.folder_id',
@@ -297,6 +300,7 @@ export const noteRepository = {
   }) {
     const [id] = await db('notes').insert({
       user_id: userId,
+      workspace_id: currentWorkspaceId(),
       title,
       content,
       folder_id: folderId,
@@ -310,12 +314,16 @@ export const noteRepository = {
   // Kept out of COLUMNS so the hash is not part of the notes API payload; the
   // update flow reads it on its own only when deciding whether to queue AI work.
   async hashForUser(id, userId) {
-    const row = await db('notes').select('content_hash').where({ id, user_id: userId }).first();
+    const query = db('notes').select('content_hash').where({ id, user_id: userId });
+    scopeWorkspace(query, 'notes');
+    const row = await query.first();
     return row?.content_hash ?? null;
   },
 
   async lockHashForUser(id, userId) {
-    const row = await db('notes').select('lock_password_hash').where({ id, user_id: userId }).first();
+    const query = db('notes').select('lock_password_hash').where({ id, user_id: userId });
+    scopeWorkspace(query, 'notes');
+    const row = await query.first();
     return row?.lock_password_hash ?? null;
   },
 
@@ -330,6 +338,7 @@ export const noteRepository = {
 
     const rows = notes.map((note) => ({
       user_id: userId,
+      workspace_id: currentWorkspaceId(),
       title: note.title,
       content: note.content,
       content_hash: note.contentHash ?? null,
@@ -347,9 +356,11 @@ export const noteRepository = {
   // Keyset pagination for the export stream: one index range scan per batch, no
   // OFFSET drift while the user keeps writing. Trashed notes are not exported.
   async pageForExport(userId, { afterId = 0, limit = 500 } = {}) {
-    return db('notes')
+    const query = db('notes')
       .select(['id', 'title', 'content', 'created_at', 'updated_at'])
-      .where('user_id', userId)
+      .where('user_id', userId);
+    scopeWorkspace(query, 'notes');
+    return query
       .whereNull('deleted_at')
       .andWhere('id', '>', afterId)
       .orderBy('id', 'asc')
@@ -363,6 +374,7 @@ export const noteRepository = {
     for (let index = 0; index < ids.length; index += 1000) {
       const slice = ids.slice(index, index + 1000);
       const query = db('notes').select(COLUMNS).where('user_id', userId).whereIn('id', slice);
+      scopeWorkspace(query, 'notes');
       if (!includeDeleted) query.whereNull('deleted_at');
       const chunk = await query;
       rows.push(...chunk);
@@ -390,6 +402,7 @@ export const noteRepository = {
       'notes.id': id,
       'notes.user_id': userId,
     });
+    scopeWorkspace(query, 'notes');
     if (!includeDeleted) query.whereNull('notes.deleted_at');
     const row = await query.first();
     if (!row) return row;
@@ -400,6 +413,7 @@ export const noteRepository = {
   async listForUser(userId, filters) {
     const { page = 1, limit = 20, sort = 'updated', view = 'all' } = filters;
     const base = applyFilters(db('notes').where('notes.user_id', userId), filters, userId);
+    scopeWorkspace(base, 'notes');
 
     const [{ total: exactTotal }] = await base.clone().count({ total: 'notes.id' });
     let total = Number(exactTotal);
@@ -415,6 +429,7 @@ export const noteRepository = {
           userId,
           { skipText: true },
         );
+        scopeWorkspace(candidateBase, 'notes');
         const candidates = await candidateBase
           .clone()
           .select(COLUMNS)
@@ -466,8 +481,10 @@ export const noteRepository = {
   },
 
   async countsForUser(userId) {
-    const row = await db('notes')
-      .where({ user_id: userId })
+    const query = db('notes')
+      .where({ user_id: userId });
+    scopeWorkspace(query, 'notes');
+    const row = await query
       .select(
         db.raw('SUM(deleted_at IS NULL AND archived_at IS NULL) AS active_count'),
         db.raw('SUM(deleted_at IS NULL AND archived_at IS NULL AND is_pinned = 1) AS pinned_count'),
@@ -490,19 +507,22 @@ export const noteRepository = {
 
   // Used for import de-duplication: trashed notes should not block re-import.
   async allForUser(userId) {
-    const rows = await db('notes')
+    const query = db('notes')
       .select(COLUMNS)
-      .where('notes.user_id', userId)
+      .where('notes.user_id', userId);
+    scopeWorkspace(query, 'notes');
+    const rows = await query
       .whereNull('notes.deleted_at')
       .orderBy('notes.created_at', 'asc');
     return hydrate(rows);
   },
 
   async updateForUser(id, userId, patch) {
-    const affected = await db('notes')
+    const query = db('notes')
       .where({ id, user_id: userId })
-      .whereNull('deleted_at')
-      .update(patch);
+      .whereNull('deleted_at');
+    scopeWorkspace(query, 'notes');
+    const affected = await query.update(patch);
     if (!affected) return null;
     return this.findByIdForUser(id, userId);
   },
@@ -510,19 +530,25 @@ export const noteRepository = {
   async softDeleteForUser(id, userId, updatedAt = null) {
     const patch = { deleted_at: db.fn.now() };
     if (updatedAt) patch.updated_at = updatedAt;
-    return db('notes').where({ id, user_id: userId }).whereNull('deleted_at').update(patch);
+    const query = db('notes').where({ id, user_id: userId }).whereNull('deleted_at');
+    scopeWorkspace(query, 'notes');
+    return query.update(patch);
   },
 
   async restoreForUser(id, userId, updatedAt = null) {
     const patch = { deleted_at: null };
     if (updatedAt) patch.updated_at = updatedAt;
-    return db('notes').where({ id, user_id: userId }).whereNotNull('deleted_at').update(patch);
+    const query = db('notes').where({ id, user_id: userId }).whereNotNull('deleted_at');
+    scopeWorkspace(query, 'notes');
+    return query.update(patch);
   },
 
   // Permanent delete (row + cascade). Trash cleanup and explicit permanent
   // deletion use this; the normal DELETE endpoint only soft-deletes.
   async deleteForUser(id, userId) {
-    return db('notes').where({ id, user_id: userId }).del();
+    const query = db('notes').where({ id, user_id: userId });
+    scopeWorkspace(query, 'notes');
+    return query.del();
   },
 };
 

@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom';
 import { exportNotes, importNotes } from '../api/notes.js';
 import Modal from '../components/Modal.jsx';
 import NotificationBell from '../components/NotificationBell.jsx';
+import WorkspaceSwitcher from '../components/WorkspaceSwitcher.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { getErrorMessage } from '../utils/errors.js';
 import { formatDate } from '../utils/format.js';
@@ -537,6 +538,7 @@ export default function Profile() {
           </h1>
         </div>
         <div className="profile-header-actions">
+          <WorkspaceSwitcher variant="compact" />
           <NotificationBell />
           <ThemeToggle />
           <Link className="ghost button-link" to="/">

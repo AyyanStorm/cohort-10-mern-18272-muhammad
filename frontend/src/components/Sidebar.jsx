@@ -28,6 +28,7 @@ import {
   safeIcon,
 } from '../utils/customization.js';
 import FolderGlyph from './FolderGlyph.jsx';
+import WorkspaceSwitcher from './WorkspaceSwitcher.jsx';
 
 function Count({ value }) {
   return <span className="nav-item__count">{value ?? 0}</span>;
@@ -177,6 +178,8 @@ export default function Sidebar({
           <CloseIcon size={18} />
         </button>
       </div>
+
+      <WorkspaceSwitcher />
 
       <nav className="sidebar-nav" aria-label="Main">
         <p className="sidebar-nav__heading">Main</p>
