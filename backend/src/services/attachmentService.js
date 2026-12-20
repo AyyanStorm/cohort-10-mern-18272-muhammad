@@ -75,6 +75,18 @@ export const ALLOWED_FILE_MIMES = new Set([
 
 export const MAX_GENERAL_FILE_BYTES = 15 * 1024 * 1024;
 
+export function fileSpecFor(mimeType) {
+  if (FILE_TYPES[mimeType]) return FILE_TYPES[mimeType];
+  if (MIME_EXTENSIONS[mimeType]) {
+    return { extension: MIME_EXTENSIONS[mimeType], category: 'image' };
+  }
+  return null;
+}
+
+export function sanitizeUploadName(name, fallback) {
+  return sanitizeOriginalName(name, fallback);
+}
+
 export function isAllowedImageType(mimeType) {
   return Object.prototype.hasOwnProperty.call(MIME_EXTENSIONS, mimeType);
 }

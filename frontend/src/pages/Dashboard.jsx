@@ -20,7 +20,9 @@ import {
 } from '../api/searches.js';
 import { getTaskSummary } from '../api/tasks.js';
 import { listTags } from '../api/tags.js';
+import { getInboxCounts } from '../api/inbox.js';
 import ConfirmDialog from '../components/ConfirmDialog.jsx';
+import DailyDashboard from '../components/DailyDashboard.jsx';
 import EmptyState from '../components/EmptyState.jsx';
 import FolderBreadcrumbs from '../components/FolderBreadcrumbs.jsx';
 import Logo from '../components/Logo.jsx';
@@ -33,8 +35,6 @@ import NotesToolbar from '../components/NotesToolbar.jsx';
 import SearchAssist from '../components/SearchAssist.jsx';
 import ShortcutsDialog from '../components/ShortcutsDialog.jsx';
 import Sidebar from '../components/Sidebar.jsx';
-import TasksOverview from '../components/TasksOverview.jsx';
-import UpcomingEvents from '../components/UpcomingEvents.jsx';
 import {
   ArchiveIcon,
   ClockIcon,
@@ -144,8 +144,7 @@ export default function Dashboard() {
   const [tags, setTags] = useState([]);
   const [counts, setCounts] = useState(EMPTY_COUNTS);
   const [taskSummary, setTaskSummary] = useState(null);
-  const [taskSummaryLoading, setTaskSummaryLoading] = useState(true);
-  const [taskSummaryError, setTaskSummaryError] = useState('');
+  const [inboxCount, setInboxCount] = useState(0);
   const [pendingPermanent, setPendingPermanent] = useState(null);
   const [deletingPermanent, setDeletingPermanent] = useState(false);
   const [busyNoteIds, setBusyNoteIds] = useState(() => new Set());
@@ -237,12 +236,14 @@ export default function Dashboard() {
   );
 
   const refreshMeta = useCallback(async () => {
-    const [countResult, categoryResult, tagResult, taskResult] = await Promise.allSettled([
-      Promise.resolve().then(() => getNoteCounts()),
-      Promise.resolve().then(() => listCategories()),
-      Promise.resolve().then(() => listTags()),
-      Promise.resolve().then(() => getTaskSummary()),
-    ]);
+    const [countResult, categoryResult, tagResult, taskResult, inboxResult] =
+      await Promise.allSettled([
+        Promise.resolve().then(() => getNoteCounts()),
+        Promise.resolve().then(() => listCategories()),
+        Promise.resolve().then(() => listTags()),
+        Promise.resolve().then(() => getTaskSummary()),
+        Promise.resolve().then(() => getInboxCounts()),
+      ]);
 
     if (countResult.status === 'fulfilled' && countResult.value) {
       setCounts((current) => ({ ...current, ...countResult.value }));
@@ -256,11 +257,10 @@ export default function Dashboard() {
     }
     if (taskResult.status === 'fulfilled' && taskResult.value) {
       setTaskSummary(taskResult.value);
-      setTaskSummaryError('');
-    } else if (taskResult.status === 'rejected') {
-      setTaskSummaryError('Tasks are unavailable right now.');
     }
-    setTaskSummaryLoading(false);
+    if (inboxResult.status === 'fulfilled' && inboxResult.value) {
+      setInboxCount(Number(inboxResult.value.pending ?? 0));
+    }
   }, []);
 
   useEffect(() => {
@@ -1350,14 +1350,7 @@ export default function Dashboard() {
         <p className="muted">Private to {user?.email}</p>
       </div>
 
-      <TasksOverview
-        summary={taskSummary}
-        loading={taskSummaryLoading}
-        error={taskSummaryError}
-        onRetry={refreshMeta}
-      />
-
-      <UpcomingEvents />
+      <DailyDashboard />
 
       {menuOpen && (
         <div
@@ -1389,6 +1382,8 @@ export default function Dashboard() {
             setManageKind('tag');
           }}
           onOpenShortcuts={() => setShortcutsOpen(true)}
+          onOpenInbox={() => navigate('/inbox')}
+          inboxCount={inboxCount}
           onOpenTasks={() => navigate('/tasks')}
           onOpenCalendar={() => navigate('/calendar')}
           tasksCount={taskSummary?.counts?.active ?? 0}

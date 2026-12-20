@@ -233,6 +233,35 @@ export const InboxIcon = (props) => (
   </Svg>
 );
 
+export const LinkIcon = (props) => (
+  <Svg {...props}>
+    <path d="M10 13a5 5 0 0 0 7.5.5l2-2a5 5 0 0 0-7-7l-1.2 1.2" />
+    <path d="M14 11a5 5 0 0 0-7.5-.5l-2 2a5 5 0 0 0 7 7l1.2-1.2" />
+  </Svg>
+);
+
+export const LightbulbIcon = (props) => (
+  <Svg {...props}>
+    <path d="M9 18h6" />
+    <path d="M10 22h4" />
+    <path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.2 1 2V17h6v-.3c0-.8.4-1.5 1-2A7 7 0 0 0 12 2Z" />
+  </Svg>
+);
+
+export const PaperclipIcon = (props) => (
+  <Svg {...props}>
+    <path d="m21.4 11.1-8.9 8.9a5.5 5.5 0 0 1-7.8-7.8l9.2-9.2a3.7 3.7 0 0 1 5.2 5.2l-9.1 9.1a1.8 1.8 0 0 1-2.6-2.6l8.4-8.4" />
+  </Svg>
+);
+
+export const TargetIcon = (props) => (
+  <Svg {...props}>
+    <circle cx="12" cy="12" r="9" />
+    <circle cx="12" cy="12" r="5" />
+    <circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none" />
+  </Svg>
+);
+
 export const EditIcon = (props) => (
   <Svg {...props}>
     <path d="M12 20h9" />

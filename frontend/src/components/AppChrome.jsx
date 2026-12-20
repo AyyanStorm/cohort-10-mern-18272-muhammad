@@ -10,6 +10,7 @@ import {
   CalendarIcon,
   CheckSquareIcon,
   FileTextIcon,
+  InboxIcon,
   KeyboardIcon,
   MoonIcon,
   PlusIcon,
@@ -24,6 +25,7 @@ function routeLabel(pathname) {
   if (pathname.startsWith('/notes/')) return 'Edit note';
   if (pathname.startsWith('/tasks')) return 'Tasks';
   if (pathname.startsWith('/calendar')) return 'Calendar';
+  if (pathname.startsWith('/inbox')) return 'Inbox';
   if (pathname.startsWith('/notifications')) return 'Notifications';
   if (pathname.startsWith('/profile')) return 'Profile';
   return 'MemoSpace';
@@ -138,6 +140,24 @@ export default function AppChrome() {
         icon: <FileTextIcon size={17} />,
         keywords: ['dashboard', 'home', 'folders'],
         run: () => navigate('/'),
+      },
+      {
+        id: 'capture-inbox',
+        group: 'Create',
+        label: 'Capture to inbox',
+        hint: 'Note, task, link, idea or file before organizing',
+        icon: <InboxIcon size={17} />,
+        keywords: ['inbox', 'capture', 'link', 'idea', 'file', 'save'],
+        run: () => navigate('/inbox?capture=1'),
+      },
+      {
+        id: 'go-inbox',
+        group: 'Go to',
+        label: 'Inbox',
+        hint: 'Captures waiting to be organized',
+        icon: <InboxIcon size={17} />,
+        keywords: ['inbox', 'triage', 'captures'],
+        run: () => navigate('/inbox'),
       },
       {
         id: 'go-tasks',

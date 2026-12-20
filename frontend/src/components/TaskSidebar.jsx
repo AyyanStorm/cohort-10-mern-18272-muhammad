@@ -9,6 +9,7 @@ import {
   CloseIcon,
   CommandIcon,
   FileTextIcon,
+  InboxIcon,
   KeyboardIcon,
   TrashIcon,
 } from './Icons.jsx';
@@ -27,6 +28,7 @@ export default function TaskSidebar({
   onSelectStatus,
   onNavigateNotes,
   onNavigateCalendar,
+  onNavigateInbox,
   onNavigateNotifications,
   unreadCount,
   onOpenShortcuts,
@@ -78,6 +80,18 @@ export default function TaskSidebar({
               >
                 <CalendarIcon size={18} />
                 <span className="nav-item__label">Calendar</span>
+              </button>
+            </li>
+          )}
+          {onNavigateInbox && (
+            <li>
+              <button
+                type="button"
+                className="nav-item"
+                onClick={() => choose(onNavigateInbox)}
+              >
+                <InboxIcon size={18} />
+                <span className="nav-item__label">Inbox</span>
               </button>
             </li>
           )}

@@ -141,3 +141,9 @@ export async function uploadNoteFile(noteId, file) {
 export async function deleteNoteAttachment(noteId, attachmentId) {
   await apiClient.delete(`/notes/${noteId}/files/${attachmentId}`);
 }
+
+export async function getRecentNotes(limit = 4) {
+  const response = await apiClient.get('/notes', { params: { sort: 'updated', limit } });
+  const payload = response.data?.data ?? response.data ?? {};
+  return payload.notes ?? [];
+}

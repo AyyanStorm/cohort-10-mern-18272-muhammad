@@ -23,6 +23,8 @@ export async function truncateAll() {
   const tables = [
     'jobs',
     'notification_deliveries',
+    'inbox_items',
+    'daily_goals',
     'notifications',
     'reminders',
     'notification_preferences',
