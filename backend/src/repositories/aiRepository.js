@@ -1,4 +1,6 @@
 import { db } from '../config/db.js';
+import { currentWorkspaceId } from '../utils/workspaceContext.js';
+import { scopeWorkspace } from '../utils/workspaceScope.js';
 
 // Storage helpers for AI suggestions and the organisation tables they feed.
 // Nothing here calls a model; it only reads/writes the columns added by the
@@ -7,6 +9,7 @@ import { db } from '../config/db.js';
 const AI_COLUMNS = [
   'id',
   'user_id',
+  'workspace_id',
   'title',
   'content',
   'folder_id',
@@ -42,6 +45,9 @@ export function toAiSuggestions(note) {
 }
 
 export const aiRepository = {
+  // Intentionally unscoped by workspace: ownership and workspace access are
+  // checked by callers (which must answer 403 for another user's note), and the
+  // background AI job runs outside any request workspace context.
   async findNoteById(id) {
     return db('notes').select(AI_COLUMNS).where({ id }).first();
   },
@@ -93,8 +99,15 @@ export const aiRepository = {
   },
 
   async ensureTag(userId, name) {
-    await db.raw('INSERT IGNORE INTO tags (user_id, name) VALUES (?, ?)', [userId, name]);
-    const row = await db('tags').select('id').where({ user_id: userId, name }).first();
+    const workspaceId = currentWorkspaceId();
+    await db.raw('INSERT IGNORE INTO tags (user_id, workspace_id, name) VALUES (?, ?, ?)', [
+      userId,
+      workspaceId,
+      name,
+    ]);
+    const query = db('tags').select('id').where({ user_id: userId, name });
+    scopeWorkspace(query, 'tags');
+    const row = await query.first();
     return row?.id;
   },
 
@@ -104,8 +117,15 @@ export const aiRepository = {
   },
 
   async ensureFolder(userId, name) {
-    await db.raw('INSERT IGNORE INTO folders (user_id, name) VALUES (?, ?)', [userId, name]);
-    const row = await db('folders').select('id').where({ user_id: userId, name }).first();
+    const workspaceId = currentWorkspaceId();
+    await db.raw('INSERT IGNORE INTO folders (user_id, workspace_id, name) VALUES (?, ?, ?)', [
+      userId,
+      workspaceId,
+      name,
+    ]);
+    const query = db('folders').select('id').where({ user_id: userId, name });
+    scopeWorkspace(query, 'folders');
+    const row = await query.first();
     return row?.id;
   },
 

@@ -14,6 +14,7 @@ import EmptyState from '../components/EmptyState.jsx';
 import InboxComposer from '../components/InboxComposer.jsx';
 import InboxItemCard, { INBOX_TYPE_LABELS } from '../components/InboxItemCard.jsx';
 import NotificationBell from '../components/NotificationBell.jsx';
+import WorkspaceSwitcher from '../components/WorkspaceSwitcher.jsx';
 import { InboxIcon, SearchIcon, CloseIcon } from '../components/Icons.jsx';
 import { useDebounce } from '../hooks/useDebounce.js';
 import { getErrorMessage } from '../utils/errors.js';
@@ -210,6 +211,7 @@ export default function Inbox() {
           </p>
         </div>
         <div className="profile-header-actions">
+          <WorkspaceSwitcher variant="compact" />
           <NotificationBell />
           <Link className="ghost button-link" to="/">
             Back to notes

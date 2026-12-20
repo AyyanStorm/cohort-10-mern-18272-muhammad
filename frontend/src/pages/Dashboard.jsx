@@ -31,6 +31,7 @@ import NoteCard from '../components/NoteCard.jsx';
 import NotePreview from '../components/NotePreview.jsx';
 import NotesBulkBar from '../components/NotesBulkBar.jsx';
 import NotificationBell from '../components/NotificationBell.jsx';
+import WorkspaceSwitcher from '../components/WorkspaceSwitcher.jsx';
 import NotesToolbar from '../components/NotesToolbar.jsx';
 import SearchAssist from '../components/SearchAssist.jsx';
 import ShortcutsDialog from '../components/ShortcutsDialog.jsx';
@@ -1182,6 +1183,7 @@ export default function Dashboard() {
             <Logo className="app-header__logo" size={32} />
           </div>
           <div className={`header-actions${searchOpen ? ' header-actions--searching' : ''}`}>
+            <WorkspaceSwitcher variant="compact" />
             <button
               type="button"
               className="new-note-button"

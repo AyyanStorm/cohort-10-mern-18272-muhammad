@@ -24,6 +24,7 @@ import ConfirmDialog from '../components/ConfirmDialog.jsx';
 import EmptyState from '../components/EmptyState.jsx';
 import Logo from '../components/Logo.jsx';
 import NotificationBell from '../components/NotificationBell.jsx';
+import WorkspaceSwitcher from '../components/WorkspaceSwitcher.jsx';
 import TaskCard from '../components/TaskCard.jsx';
 import TaskDialog from '../components/TaskDialog.jsx';
 import TaskSidebar from '../components/TaskSidebar.jsx';
@@ -751,6 +752,7 @@ export default function Tasks() {
             <Logo className="app-header__logo" size={32} />
           </div>
           <div className="header-actions">
+            <WorkspaceSwitcher variant="compact" />
             <button
               type="button"
               className="new-note-button"

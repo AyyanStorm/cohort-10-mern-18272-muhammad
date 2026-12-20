@@ -16,6 +16,7 @@ import { AppError } from '../utils/AppError.js';
 import { contentHash } from '../utils/contentHash.js';
 import { buildDocxBuffer } from '../utils/docx.js';
 import { sanitizeNoteContent, sanitizeTitle } from '../utils/sanitize.js';
+import { currentWorkspaceId } from '../utils/workspaceContext.js';
 
 // Export/import work in batches so a large library never has to fit in memory.
 const EXPORT_BATCH_SIZE = 500;
@@ -38,6 +39,15 @@ function ensureOwnership(note, userId) {
   }
   if (note.user_id !== userId) {
     throw new AppError('You do not have access to this note', 403, 'NOTE_FORBIDDEN');
+  }
+  const workspaceId = currentWorkspaceId();
+  if (
+    workspaceId &&
+    note.workspace_id !== undefined &&
+    note.workspace_id !== null &&
+    Number(note.workspace_id) !== Number(workspaceId)
+  ) {
+    throw new AppError('Note not found', 404, 'NOTE_NOT_FOUND');
   }
   return note;
 }

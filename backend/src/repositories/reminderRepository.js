@@ -1,4 +1,6 @@
 import { db } from '../config/db.js';
+import { currentWorkspaceId } from '../utils/workspaceContext.js';
+import { scopeWorkspace } from '../utils/workspaceScope.js';
 import { toUtcDate } from '../utils/time.js';
 
 const REMINDER_COLUMNS = [
@@ -83,6 +85,7 @@ export async function listRemindersForUser(
   database = db,
 ) {
   const query = reminderQuery(database).where('reminders.user_id', userId);
+  scopeWorkspace(query, 'reminders');
   if (status === 'active') query.andWhere('reminders.is_active', true);
   if (status === 'inactive') query.andWhere('reminders.is_active', false);
   if (taskId) query.andWhere('reminders.task_id', taskId);
@@ -96,16 +99,18 @@ export async function listRemindersForUser(
 }
 
 export async function findReminderByIdForUser(id, userId, database = db) {
-  const row = await reminderQuery(database)
+  const query = reminderQuery(database)
     .where('reminders.id', id)
-    .andWhere('reminders.user_id', userId)
-    .first();
+    .andWhere('reminders.user_id', userId);
+  scopeWorkspace(query, 'reminders');
+  const row = await query.first();
   return toReminderDto(row);
 }
 
 export async function createReminder(data, database = db) {
   const record = {
     user_id: data.userId,
+    workspace_id: currentWorkspaceId(),
     task_id: data.taskId ?? null,
     note_id: data.noteId ?? null,
     title: data.title,
@@ -136,15 +141,17 @@ export async function updateReminder(id, userId, patch, database = db) {
   if (patch.active !== undefined) updates.is_active = patch.active;
 
   if (Object.keys(updates).length > 0) {
-    await database('reminders')
-      .where({ id, user_id: userId })
-      .update({ ...updates, updated_at: database.fn.now() });
+    const query = database('reminders').where({ id, user_id: userId });
+    scopeWorkspace(query, 'reminders');
+    await query.update({ ...updates, updated_at: database.fn.now() });
   }
   return findReminderByIdForUser(id, userId, database);
 }
 
 export async function removeReminder(id, userId, database = db) {
-  return database('reminders').where({ id, user_id: userId }).del();
+  const query = database('reminders').where({ id, user_id: userId });
+  scopeWorkspace(query, 'reminders');
+  return query.del();
 }
 
 export async function lockDueReminders(now, limit = 100, database = db) {

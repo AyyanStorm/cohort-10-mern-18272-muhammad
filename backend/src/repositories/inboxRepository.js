@@ -1,4 +1,6 @@
 import { db } from '../config/db.js';
+import { currentWorkspaceId } from '../utils/workspaceContext.js';
+import { scopeWorkspace } from '../utils/workspaceScope.js';
 
 const COLUMNS = [
   'id',
@@ -55,6 +57,7 @@ export function toDto(row) {
 
 async function listForUser(userId, { status = 'pending', type, search, page = 1, limit = 50 } = {}) {
   const base = db('inbox_items').where('inbox_items.user_id', userId);
+  scopeWorkspace(base, 'inbox_items');
   if (status !== 'all') base.andWhere('inbox_items.status', status);
   if (type) base.andWhere('inbox_items.type', type);
   if (search && search.trim()) {
@@ -80,10 +83,11 @@ async function listForUser(userId, { status = 'pending', type, search, page = 1,
 }
 
 async function countsForUser(userId) {
-  const rows = await db('inbox_items')
+  const query = db('inbox_items')
     .select('status', 'type', db.raw('COUNT(*) AS count'))
-    .where('user_id', userId)
-    .groupBy('status', 'type');
+    .where('user_id', userId);
+  scopeWorkspace(query, 'inbox_items');
+  const rows = await query.groupBy('status', 'type');
   const byType = { note: 0, task: 0, link: 0, idea: 0, file: 0 };
   let pending = 0;
   let organized = 0;
@@ -102,13 +106,16 @@ async function countsForUser(userId) {
 }
 
 async function findByIdForUser(id, userId, database = db) {
-  const row = await database('inbox_items').select(COLUMNS).where({ id, user_id: userId }).first();
+  const query = database('inbox_items').select(COLUMNS).where({ id, user_id: userId });
+  scopeWorkspace(query, 'inbox_items');
+  const row = await query.first();
   return row ?? null;
 }
 
 async function create(data, database = db) {
   const [id] = await database('inbox_items').insert({
     user_id: data.userId,
+    workspace_id: currentWorkspaceId(),
     type: data.type,
     title: data.title ?? null,
     content: data.content ?? null,
@@ -124,14 +131,16 @@ async function create(data, database = db) {
 }
 
 async function update(id, userId, patch, database = db) {
-  await database('inbox_items')
-    .where({ id, user_id: userId })
-    .update({ ...patch, updated_at: database.fn.now() });
+  const query = database('inbox_items').where({ id, user_id: userId });
+  scopeWorkspace(query, 'inbox_items');
+  await query.update({ ...patch, updated_at: database.fn.now() });
   return findByIdForUser(id, userId, database);
 }
 
 async function remove(id, userId, database = db) {
-  return database('inbox_items').where({ id, user_id: userId }).del();
+  const query = database('inbox_items').where({ id, user_id: userId });
+  scopeWorkspace(query, 'inbox_items');
+  return query.del();
 }
 
 export const inboxRepository = {

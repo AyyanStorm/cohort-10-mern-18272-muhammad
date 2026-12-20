@@ -4,6 +4,7 @@ import attachmentRepository from '../repositories/attachmentRepository.js';
 import noteRepository from '../repositories/noteRepository.js';
 import storageProvider from '../storage/index.js';
 import { AppError } from '../utils/AppError.js';
+import { currentWorkspaceId } from '../utils/workspaceContext.js';
 
 // Extensions are chosen from the validated MIME type, never from the client's
 // filename — so an uploaded name can't smuggle a path or another extension.
@@ -137,6 +138,15 @@ async function ensureOwnedNote(userId, noteId) {
   if (!note || note.user_id !== userId) {
     throw new AppError('Note not found', 404, 'NOTE_NOT_FOUND');
   }
+  const workspaceId = currentWorkspaceId();
+  if (
+    workspaceId &&
+    note.workspace_id !== undefined &&
+    note.workspace_id !== null &&
+    Number(note.workspace_id) !== Number(workspaceId)
+  ) {
+    throw new AppError('Note not found', 404, 'NOTE_NOT_FOUND');
+  }
   if (note.locked) {
     throw new AppError('This note is locked. Unlock it before changing its files.', 423, 'NOTE_LOCKED');
   }
@@ -230,6 +240,15 @@ export const attachmentService = {
       throw new AppError('Attachment not found', 404, 'ATTACHMENT_NOT_FOUND');
     }
     const note = await noteRepository.findById(row.note_id);
+    const workspaceId = currentWorkspaceId();
+    if (
+      workspaceId &&
+      note?.workspace_id !== undefined &&
+      note?.workspace_id !== null &&
+      Number(note.workspace_id) !== Number(workspaceId)
+    ) {
+      throw new AppError('Attachment not found', 404, 'ATTACHMENT_NOT_FOUND');
+    }
     if (note?.locked) {
       throw new AppError('This note is locked. Unlock it before changing its files.', 423, 'NOTE_LOCKED');
     }
@@ -245,6 +264,15 @@ export const attachmentService = {
       throw new AppError('Attachment not found', 404, 'ATTACHMENT_NOT_FOUND');
     }
     const note = await noteRepository.findById(row.note_id);
+    const workspaceId = currentWorkspaceId();
+    if (
+      workspaceId &&
+      note?.workspace_id !== undefined &&
+      note?.workspace_id !== null &&
+      Number(note.workspace_id) !== Number(workspaceId)
+    ) {
+      throw new AppError('Attachment not found', 404, 'ATTACHMENT_NOT_FOUND');
+    }
     if (note?.locked) {
       throw new AppError('This note is locked. Unlock it before viewing its files.', 423, 'NOTE_LOCKED');
     }

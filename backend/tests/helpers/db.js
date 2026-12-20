@@ -45,6 +45,8 @@ export async function truncateAll() {
     'folders',
     'revoked_tokens',
     'password_reset_tokens',
+    'workspace_members',
+    'workspaces',
     'users',
   ];
   await db.raw('SET FOREIGN_KEY_CHECKS = 0');

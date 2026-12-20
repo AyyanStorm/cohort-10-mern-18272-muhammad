@@ -1,4 +1,6 @@
 import { db } from '../config/db.js';
+import { currentWorkspaceId } from '../utils/workspaceContext.js';
+import { scopeWorkspace } from '../utils/workspaceScope.js';
 
 const EVENT_COLUMNS = [
   'events.id',
@@ -56,6 +58,7 @@ function baseQuery(database = db) {
 
 async function listForUser(userId, { from, to, limit = 200 } = {}) {
   const query = baseQuery().where('events.user_id', userId);
+  scopeWorkspace(query, 'events');
   if (from) query.where('events.end_at', '>', from);
   if (to) query.where('events.start_at', '<', to);
   const rows = await query.orderBy('events.start_at', 'asc').orderBy('events.id', 'asc').limit(limit);
@@ -63,9 +66,11 @@ async function listForUser(userId, { from, to, limit = 200 } = {}) {
 }
 
 async function upcomingForUser(userId, { from, limit = 6 } = {}) {
-  const rows = await baseQuery()
+  const query = baseQuery()
     .where('events.user_id', userId)
-    .where('events.end_at', '>=', from)
+    .where('events.end_at', '>=', from);
+  scopeWorkspace(query, 'events');
+  const rows = await query
     .orderBy('events.start_at', 'asc')
     .orderBy('events.id', 'asc')
     .limit(limit);
@@ -73,13 +78,16 @@ async function upcomingForUser(userId, { from, limit = 6 } = {}) {
 }
 
 async function findByIdForUser(id, userId, database = db) {
-  const row = await baseQuery(database).where('events.id', id).where('events.user_id', userId).first();
+  const query = baseQuery(database).where('events.id', id).where('events.user_id', userId);
+  scopeWorkspace(query, 'events');
+  const row = await query.first();
   return toDto(row);
 }
 
 async function create(data, database = db) {
   const [id] = await database('events').insert({
     user_id: data.userId,
+    workspace_id: currentWorkspaceId(),
     task_id: data.taskId ?? null,
     note_id: data.noteId ?? null,
     title: data.title,
@@ -96,12 +104,16 @@ async function create(data, database = db) {
 
 async function update(id, userId, patch, database = db) {
   const changes = { ...patch, updated_at: database.fn.now() };
-  await database('events').where({ id, user_id: userId }).update(changes);
+  const query = database('events').where({ id, user_id: userId });
+  scopeWorkspace(query, 'events');
+  await query.update(changes);
   return findByIdForUser(id, userId, database);
 }
 
 async function remove(id, userId, database = db) {
-  return database('events').where({ id, user_id: userId }).del();
+  const query = database('events').where({ id, user_id: userId });
+  scopeWorkspace(query, 'events');
+  return query.del();
 }
 
 export const eventRepository = {

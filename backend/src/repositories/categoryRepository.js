@@ -1,4 +1,6 @@
 import { db } from '../config/db.js';
+import { currentWorkspaceId } from '../utils/workspaceContext.js';
+import { scopeWorkspace } from '../utils/workspaceScope.js';
 
 function toCategory(row) {
   if (!row) return null;
@@ -28,7 +30,7 @@ const CATEGORY_COLUMNS = [
 // attached to a note becomes a category with its data untouched.
 export const categoryRepository = {
   async listForUser(userId) {
-    const rows = await db('folders')
+    const query = db('folders')
       .select(
         ...CATEGORY_COLUMNS,
         db('notes')
@@ -38,13 +40,14 @@ export const categoryRepository = {
           .whereNull('notes.archived_at')
           .as('note_count'),
       )
-      .where('folders.user_id', userId)
-      .orderBy('folders.name', 'asc');
+      .where('folders.user_id', userId);
+    scopeWorkspace(query, 'folders');
+    const rows = await query.orderBy('folders.name', 'asc');
     return rows.map(toCategory);
   },
 
   async findByIdForUser(userId, categoryId) {
-    const row = await db('folders')
+    const query = db('folders')
       .select(
         ...CATEGORY_COLUMNS,
         db('notes')
@@ -54,16 +57,18 @@ export const categoryRepository = {
           .whereNull('notes.archived_at')
           .as('note_count'),
       )
-      .where({ 'folders.id': categoryId, 'folders.user_id': userId })
-      .first();
+      .where({ 'folders.id': categoryId, 'folders.user_id': userId });
+    scopeWorkspace(query, 'folders');
+    const row = await query.first();
     return toCategory(row);
   },
 
   async findByNameForUser(userId, name) {
-    const row = await db('folders')
+    const query = db('folders')
       .select('id', 'name', 'parent_id', 'color', 'icon', 'pinned', 'favorite')
-      .where({ user_id: userId, name })
-      .first();
+      .where({ user_id: userId, name });
+    scopeWorkspace(query, 'folders');
+    const row = await query.first();
     if (!row) return null;
     return toCategory({ ...row, note_count: 0 });
   },
@@ -76,6 +81,7 @@ export const categoryRepository = {
   ) {
     const [id] = await db('folders').insert({
       user_id: userId,
+      workspace_id: currentWorkspaceId(),
       name,
       parent_id: parentId,
       color,
@@ -104,9 +110,9 @@ export const categoryRepository = {
     if (patch.pinned !== undefined) data.pinned = patch.pinned;
     if (patch.favorite !== undefined) data.favorite = patch.favorite;
     if (Object.keys(data).length === 0) return false;
-    const affected = await db('folders')
-      .where({ id: categoryId, user_id: userId })
-      .update(data);
+    const query = db('folders').where({ id: categoryId, user_id: userId });
+    scopeWorkspace(query, 'folders');
+    const affected = await query.update(data);
     return affected === 1;
   },
 
@@ -115,7 +121,9 @@ export const categoryRepository = {
   },
 
   async remove(userId, categoryId) {
-    return db('folders').where({ id: categoryId, user_id: userId }).del();
+    const query = db('folders').where({ id: categoryId, user_id: userId });
+    scopeWorkspace(query, 'folders');
+    return query.del();
   },
 };
 

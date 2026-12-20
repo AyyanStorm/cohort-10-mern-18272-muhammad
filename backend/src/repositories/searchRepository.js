@@ -1,4 +1,6 @@
 import { db } from '../config/db.js';
+import { currentWorkspaceId } from '../utils/workspaceContext.js';
+import { scopeWorkspace } from '../utils/workspaceScope.js';
 
 const SAVED_COLUMNS = [
   'id',
@@ -57,39 +59,44 @@ function serializeFilters(filters) {
 
 export const searchRepository = {
   async listSaved(userId) {
-    const rows = await db('saved_searches')
+    const query = db('saved_searches')
       .select(SAVED_COLUMNS)
-      .where({ user_id: userId })
-      .orderBy('name', 'asc')
-      .orderBy('id', 'asc');
+      .where({ user_id: userId });
+    scopeWorkspace(query, 'saved_searches');
+    const rows = await query.orderBy('name', 'asc').orderBy('id', 'asc');
     return rows.map(toSavedSearch);
   },
 
   async countSaved(userId) {
-    const [row] = await db('saved_searches').where({ user_id: userId }).count({ total: 'id' });
+    const query = db('saved_searches').where({ user_id: userId });
+    scopeWorkspace(query, 'saved_searches');
+    const [row] = await query.count({ total: 'id' });
     return Number(row?.total ?? 0);
   },
 
   async findSavedById(id, userId) {
-    const row = await db('saved_searches')
+    const query = db('saved_searches')
       .select(SAVED_COLUMNS)
-      .where({ id, user_id: userId })
-      .first();
+      .where({ id, user_id: userId });
+    scopeWorkspace(query, 'saved_searches');
+    const row = await query.first();
     return toSavedSearch(row);
   },
 
   async findSavedByName(userId, name) {
-    const row = await db('saved_searches')
+    const query = db('saved_searches')
       .select(SAVED_COLUMNS)
       .where({ user_id: userId })
-      .whereRaw('LOWER(name) = LOWER(?)', [name])
-      .first();
+      .whereRaw('LOWER(name) = LOWER(?)', [name]);
+    scopeWorkspace(query, 'saved_searches');
+    const row = await query.first();
     return toSavedSearch(row);
   },
 
   async createSaved({ userId, name, query = '', filters = {} }) {
     const [id] = await db('saved_searches').insert({
       user_id: userId,
+      workspace_id: currentWorkspaceId(),
       name,
       query,
       filters: serializeFilters(filters),
@@ -100,19 +107,25 @@ export const searchRepository = {
   async updateSaved(id, userId, patch) {
     const payload = { ...patch, updated_at: db.fn.now() };
     if (patch.filters !== undefined) payload.filters = serializeFilters(patch.filters);
-    const affected = await db('saved_searches').where({ id, user_id: userId }).update(payload);
+    const query = db('saved_searches').where({ id, user_id: userId });
+    scopeWorkspace(query, 'saved_searches');
+    const affected = await query.update(payload);
     if (!affected) return null;
     return this.findSavedById(id, userId);
   },
 
   async deleteSaved(id, userId) {
-    return db('saved_searches').where({ id, user_id: userId }).del();
+    const query = db('saved_searches').where({ id, user_id: userId });
+    scopeWorkspace(query, 'saved_searches');
+    return query.del();
   },
 
   async listHistory(userId, limit = MAX_HISTORY) {
-    const rows = await db('search_history')
+    const query = db('search_history')
       .select(HISTORY_COLUMNS)
-      .where({ user_id: userId })
+      .where({ user_id: userId });
+    scopeWorkspace(query, 'search_history');
+    const rows = await query
       .orderBy('searched_at', 'desc')
       .orderBy('id', 'desc')
       .limit(limit);
@@ -120,51 +133,57 @@ export const searchRepository = {
   },
 
   async recordHistory({ userId, query, filters = {} }) {
-    const existing = await db('search_history')
+    const existingQuery = db('search_history')
       .select('id')
       .where({ user_id: userId })
-      .whereRaw('LOWER(query) = LOWER(?)', [query])
-      .orderBy('searched_at', 'desc')
-      .first();
+      .whereRaw('LOWER(query) = LOWER(?)', [query]);
+    scopeWorkspace(existingQuery, 'search_history');
+    const existing = await existingQuery.orderBy('searched_at', 'desc').first();
 
     let id;
     if (existing) {
       id = existing.id;
-      await db('search_history')
-        .where({ id, user_id: userId })
-        .update({
-          query,
-          filters: serializeFilters(filters),
-          searched_at: db.fn.now(),
-        });
+      const updateQuery = db('search_history').where({ id, user_id: userId });
+      scopeWorkspace(updateQuery, 'search_history');
+      await updateQuery.update({
+        query,
+        filters: serializeFilters(filters),
+        searched_at: db.fn.now(),
+      });
     } else {
       [id] = await db('search_history').insert({
         user_id: userId,
+        workspace_id: currentWorkspaceId(),
         query,
         filters: serializeFilters(filters),
       });
     }
 
-    // Keep only the newest MAX_HISTORY rows for this user.
-    const rows = await db('search_history')
+    // Keep only the newest MAX_HISTORY rows for this user + workspace.
+    const rowsQuery = db('search_history')
       .select('id')
-      .where({ user_id: userId })
-      .orderBy('searched_at', 'desc')
-      .orderBy('id', 'desc');
+      .where({ user_id: userId });
+    scopeWorkspace(rowsQuery, 'search_history');
+    const rows = await rowsQuery.orderBy('searched_at', 'desc').orderBy('id', 'desc');
     if (rows.length > MAX_HISTORY) {
       const stale = rows.slice(MAX_HISTORY).map((row) => row.id);
-      await db('search_history').where({ user_id: userId }).whereIn('id', stale).del();
+      const deleteQuery = db('search_history').where({ user_id: userId });
+      scopeWorkspace(deleteQuery, 'search_history');
+      await deleteQuery.whereIn('id', stale).del();
     }
 
-    const row = await db('search_history')
+    const rowQuery = db('search_history')
       .select(HISTORY_COLUMNS)
-      .where({ id, user_id: userId })
-      .first();
+      .where({ id, user_id: userId });
+    scopeWorkspace(rowQuery, 'search_history');
+    const row = await rowQuery.first();
     return toHistory(row);
   },
 
   async clearHistory(userId) {
-    return db('search_history').where({ user_id: userId }).del();
+    const query = db('search_history').where({ user_id: userId });
+    scopeWorkspace(query, 'search_history');
+    return query.del();
   },
 
   async suggestions(userId, { q = '', limit = 10 } = {}) {
@@ -172,9 +191,11 @@ export const searchRepository = {
     const like = `%${escapeLike(term)}%`;
     const suggestions = [];
 
-    const historyRows = await db('search_history')
+    const historyQuery = db('search_history')
       .select(HISTORY_COLUMNS)
-      .where({ user_id: userId })
+      .where({ user_id: userId });
+    scopeWorkspace(historyQuery, 'search_history');
+    const historyRows = await historyQuery
       .andWhere((builder) => {
         if (term) builder.whereRaw("query LIKE ? ESCAPE '\\\\'", [like]);
       })
@@ -190,9 +211,11 @@ export const searchRepository = {
       });
     }
 
-    const savedRows = await db('saved_searches')
+    const savedQuery = db('saved_searches')
       .select(SAVED_COLUMNS)
-      .where({ user_id: userId })
+      .where({ user_id: userId });
+    scopeWorkspace(savedQuery, 'saved_searches');
+    const savedRows = await savedQuery
       .andWhere((builder) => {
         if (term) {
           builder
@@ -214,9 +237,11 @@ export const searchRepository = {
     }
 
     if (term) {
-      const tagRows = await db('tags')
+      const tagQuery = db('tags')
         .select('id', 'name', 'color')
-        .where({ user_id: userId })
+        .where({ user_id: userId });
+      scopeWorkspace(tagQuery, 'tags');
+      const tagRows = await tagQuery
         .whereRaw("name LIKE ? ESCAPE '\\\\'", [like])
         .orderBy('name', 'asc')
         .limit(3);
@@ -230,9 +255,11 @@ export const searchRepository = {
         });
       }
 
-      const folderRows = await db('folders')
+      const folderQuery = db('folders')
         .select('id', 'name', 'color')
-        .where({ user_id: userId })
+        .where({ user_id: userId });
+      scopeWorkspace(folderQuery, 'folders');
+      const folderRows = await folderQuery
         .whereRaw("name LIKE ? ESCAPE '\\\\'", [like])
         .orderBy('name', 'asc')
         .limit(3);
@@ -246,11 +273,13 @@ export const searchRepository = {
         });
       }
 
-      const noteRows = await db('notes')
+      const noteQuery = db('notes')
         .select('id', 'title')
         .where({ user_id: userId })
         .whereNull('deleted_at')
-        .whereNull('archived_at')
+        .whereNull('archived_at');
+      scopeWorkspace(noteQuery, 'notes');
+      const noteRows = await noteQuery
         .whereRaw("title LIKE ? ESCAPE '\\\\'", [like])
         .orderBy('updated_at', 'desc')
         .limit(5);

@@ -10,6 +10,7 @@ import EmptyState from '../components/EmptyState.jsx';
 import EventDialog from '../components/EventDialog.jsx';
 import Logo from '../components/Logo.jsx';
 import NotificationBell from '../components/NotificationBell.jsx';
+import WorkspaceSwitcher from '../components/WorkspaceSwitcher.jsx';
 import {
   CalendarIcon,
   ChevronLeftIcon,
@@ -244,6 +245,7 @@ export default function Calendar() {
             <Logo className="app-header__logo" size={32} onClick={() => navigate('/')} />
           </div>
           <div className="header-actions">
+            <WorkspaceSwitcher variant="compact" />
             <button
               type="button"
               className="ghost calendar-nav-link"

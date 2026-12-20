@@ -49,6 +49,9 @@ jest.mock('../api/tags.js', () => ({
   renameTag: jest.fn(),
   deleteTag: jest.fn(),
 }));
+jest.mock('../api/inbox.js', () => ({
+  getInboxCounts: jest.fn().mockResolvedValue({ pending: 0 }),
+}));
 jest.mock('../api/tasks.js', () => ({
   getTaskSummary: jest.fn().mockResolvedValue({
     counts: {

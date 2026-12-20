@@ -14,6 +14,7 @@ import tagRoutes from './tagRoutes.js';
 import taskRoutes from './taskRoutes.js';
 import templateRoutes from './templateRoutes.js';
 import userRoutes from './userRoutes.js';
+import workspaceRoutes from './workspaceRoutes.js';
 
 const router = Router();
 
@@ -31,5 +32,6 @@ router.use('/events', eventRoutes);
 router.use('/inbox', inboxRoutes);
 router.use('/goals', goalRoutes);
 router.use('/templates', templateRoutes);
+router.use('/workspaces', workspaceRoutes);
 
 export default router;
