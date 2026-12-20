@@ -41,6 +41,11 @@ export const searchController = {
     res.status(204).end();
   }),
 
+  universal: asyncHandler(async (req, res) => {
+    const data = await searchService.universal(req.user.id, req.validatedQuery ?? req.query);
+    res.json({ success: true, data });
+  }),
+
   suggestions: asyncHandler(async (req, res) => {
     const data = await searchService.suggestions(req.user.id, req.validatedQuery ?? req.query);
     res.json({ success: true, data });

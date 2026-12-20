@@ -195,6 +195,7 @@ export default function Knowledge() {
         <div className="header-actions">
           <button type="button" className="btn btn--ghost" onClick={() => navigate('/knowledge/graph')}>Note graph</button>
           <button type="button" className="btn btn--ghost" onClick={() => navigate('/knowledge/canvas')}>Canvas</button>
+          <button type="button" className="btn btn--ghost" onClick={() => navigate('/views')}>Views</button>
           <WorkspaceSwitcher variant="compact" />
         </div>
       </header>
