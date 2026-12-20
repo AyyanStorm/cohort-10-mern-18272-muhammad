@@ -14,6 +14,7 @@ import Login from './pages/Login.jsx';
 import NoteEditor from './pages/NoteEditor.jsx';
 import Notifications from './pages/Notifications.jsx';
 import Profile from './pages/Profile.jsx';
+import Projects from './pages/Projects.jsx';
 import ResetPassword from './pages/ResetPassword.jsx';
 import Signup from './pages/Signup.jsx';
 import Tasks from './pages/Tasks.jsx';
@@ -64,6 +65,14 @@ export default function App() {
                 element={
                   <Protected>
                     <Tasks />
+                  </Protected>
+                }
+              />
+              <Route
+                path="/projects"
+                element={
+                  <Protected>
+                    <Projects />
                   </Protected>
                 }
               />

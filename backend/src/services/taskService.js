@@ -1,5 +1,6 @@
 import { logger } from '../config/logger.js';
 import noteRepository from '../repositories/noteRepository.js';
+import projectRepository from '../repositories/projectRepository.js';
 import taskRepository from '../repositories/taskRepository.js';
 import { emitToUser } from '../sockets/emitter.js';
 import { AppError } from '../utils/AppError.js';
@@ -153,6 +154,40 @@ async function loadTask(userId, id, options = {}) {
   return taskRepository.findByIdForUser(id, userId, options);
 }
 
+async function resolvePlacement(userId, payload, existing = null) {
+  const hasProject = payload.project_id !== undefined;
+  const hasColumn = payload.board_column_id !== undefined;
+  if (!hasProject && !hasColumn) return null;
+
+  let projectId = hasProject ? payload.project_id : existing?.project_id ?? null;
+  if (projectId != null) {
+    const project = await projectRepository.findByIdForUser(projectId, userId);
+    if (!project) throw new AppError('Project not found', 404, 'PROJECT_NOT_FOUND');
+  } else {
+    projectId = null;
+  }
+
+  const projectChanged = hasProject && projectId !== (existing?.project_id ?? null);
+  let columnId = hasColumn ? payload.board_column_id : existing?.board_column_id ?? null;
+  if (!projectId) columnId = null;
+
+  if (columnId != null) {
+    const column = await projectRepository.findColumnForUser(columnId, userId, projectId);
+    if (!column) throw new AppError('Column not found', 404, 'COLUMN_NOT_FOUND');
+  }
+
+  if (projectChanged && projectId != null && !hasColumn) {
+    const columns = await projectRepository.listColumns(projectId, userId);
+    columnId = columns[0]?.id ?? null;
+  }
+
+  return {
+    projectId,
+    columnId,
+    columnChanged: hasColumn && columnId !== (existing?.board_column_id ?? null),
+  };
+}
+
 export const taskService = {
   async list(userId, query) {
     const page = Math.max(1, Number(query.page) || 1);
@@ -215,6 +250,7 @@ export const taskService = {
         ? 100
         : subtaskProgress(subtasks) ?? Math.min(100, Math.max(0, requestedProgress));
     const tagNames = normalizeTaskTagNames(payload.task_tags);
+    const placement = await resolvePlacement(userId, payload);
 
     const taskId = await taskRepository.runInTransaction(async (trx) => {
       const categoryId = await resolveTaskCategory(userId, payload, trx);
@@ -222,6 +258,8 @@ export const taskService = {
         {
           userId,
           noteId,
+          projectId: placement?.projectId ?? null,
+          columnId: placement?.columnId ?? null,
           categoryId: categoryId ?? null,
           title,
           description: payload.description ?? '',
@@ -251,6 +289,11 @@ export const taskService = {
     validatePriority(payload.priority);
 
     const patch = {};
+    const placement = await resolvePlacement(userId, payload, existing);
+    if (placement) {
+      if (placement.projectId !== (existing.project_id ?? null)) patch.project_id = placement.projectId;
+      if (placement.columnId !== (existing.board_column_id ?? null)) patch.board_column_id = placement.columnId;
+    }
     if (payload.title !== undefined) {
       const title = sanitizeTitle(payload.title);
       if (!title) throw new AppError('Task title is required', 400, 'VALIDATION_ERROR');
@@ -278,6 +321,21 @@ export const taskService = {
       patch.completed_at =
         payload.status === 'completed' ? existing.completed_at ?? new Date() : null;
     }
+    if (placement?.columnChanged && placement.columnId != null) {
+      const column = await projectRepository.findColumnForUser(
+        placement.columnId,
+        userId,
+        placement.projectId,
+      );
+      if (column?.isDone) {
+        patch.status = 'completed';
+        patch.completed_at = existing.completed_at ?? new Date();
+      } else if (existing.status === 'completed' && payload.status === undefined) {
+        patch.status = 'in_progress';
+        patch.completed_at = null;
+      }
+    }
+    const effectiveStatus = patch.status !== undefined ? patch.status : nextStatus;
 
     const hasSubtaskChanges = payload.subtasks !== undefined;
     const nextSubtasks = hasSubtaskChanges
@@ -286,7 +344,7 @@ export const taskService = {
     const hasTagChanges = payload.task_tags !== undefined;
     const tagNames = hasTagChanges ? normalizeTaskTagNames(payload.task_tags) : [];
 
-    if (nextStatus === 'completed') {
+    if (effectiveStatus === 'completed') {
       patch.progress = 100;
     } else if (payload.progress !== undefined) {
       patch.progress = payload.progress;
@@ -419,6 +477,8 @@ export const taskService = {
         {
           userId,
           noteId: existing.note_id ?? null,
+          projectId: existing.project_id ?? null,
+          columnId: existing.board_column_id ?? null,
           categoryId: existing.category_id ?? null,
           title,
           description: existing.description ?? '',
