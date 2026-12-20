@@ -5,13 +5,17 @@ export async function listTags() {
   return response.data.data;
 }
 
-export async function createTag(name) {
-  const response = await apiClient.post('/tags', { name });
+export async function createTag(name, color = undefined) {
+  const payload = { name };
+  if (color !== undefined) payload.color = color;
+  const response = await apiClient.post('/tags', payload);
   return response.data.data.tag;
 }
 
-export async function renameTag(id, name) {
-  const response = await apiClient.patch(`/tags/${id}`, { name });
+export async function renameTag(id, name, color = undefined) {
+  const payload = { name };
+  if (color !== undefined) payload.color = color;
+  const response = await apiClient.patch(`/tags/${id}`, payload);
   return response.data.data.tag;
 }
 

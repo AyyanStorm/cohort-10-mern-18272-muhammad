@@ -48,7 +48,13 @@ export function buildFolderTree(categories = []) {
   }
 
   const sortTree = (list) => {
-    list.sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
+    list.sort((a, b) => {
+      const pinnedDelta = Number(Boolean(b.pinned)) - Number(Boolean(a.pinned));
+      if (pinnedDelta !== 0) return pinnedDelta;
+      const favoriteDelta = Number(Boolean(b.favorite)) - Number(Boolean(a.favorite));
+      if (favoriteDelta !== 0) return favoriteDelta;
+      return a.name.localeCompare(b.name, undefined, { sensitivity: 'base' });
+    });
     for (const node of list) sortTree(node.children);
   };
   sortTree(roots);

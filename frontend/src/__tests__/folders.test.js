@@ -74,6 +74,15 @@ describe('folder hierarchy helpers', () => {
     expect(parents.some((option) => option.name === `Level ${MAX_FOLDER_DEPTH}`)).toBe(false);
   });
 
+  it('sorts pinned and favorite folders ahead of plain alphabetical siblings', () => {
+    const tree = buildFolderTree([
+      { id: 1, name: 'Alpha' },
+      { id: 2, name: 'Zeta', pinned: true },
+      { id: 3, name: 'Beta', favorite: true },
+    ]);
+    expect(tree.map((node) => node.name)).toEqual(['Zeta', 'Beta', 'Alpha']);
+  });
+
   it('survives orphaned parents and cyclic data defensively', () => {
     const tree = buildFolderTree([
       { id: 1, name: 'A', parentId: 2 },

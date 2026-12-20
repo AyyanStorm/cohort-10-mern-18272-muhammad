@@ -4,7 +4,7 @@ import tagController from '../controllers/tagController.js';
 import authMiddleware from '../middlewares/auth.js';
 import { writeLimiter } from '../middlewares/rateLimit.js';
 import validate, { validateIdParam } from '../middlewares/validate.js';
-import { tagNameSchema } from '../validators/tag.js';
+import { tagNameSchema, tagUpdateSchema } from '../validators/tag.js';
 
 const router = Router();
 
@@ -16,7 +16,7 @@ router.patch(
   '/:id',
   writeLimiter,
   validateIdParam,
-  validate(tagNameSchema),
+  validate(tagUpdateSchema),
   tagController.rename,
 );
 router.delete('/:id', writeLimiter, validateIdParam, tagController.remove);

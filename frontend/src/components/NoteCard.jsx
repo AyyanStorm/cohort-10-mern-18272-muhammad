@@ -15,6 +15,7 @@ import {
   TrashIcon,
 } from './Icons.jsx';
 import { formatDate, htmlToText } from '../utils/format.js';
+import { tagChipStyle } from '../utils/customization.js';
 
 export const NOTE_LONG_PRESS_MS = 500;
 const LONG_PRESS_MOVE_TOLERANCE = 10;
@@ -393,7 +394,11 @@ export default function NoteCard({
         {visibleTags.length > 0 && (
           <span className="note-card__tags" aria-label="Tags">
             {visibleTags.map((tag) => (
-              <span className="chip chip--note" key={tag.id ?? tag.name}>
+              <span
+                className="chip chip--note"
+                key={tag.id ?? tag.name}
+                style={tagChipStyle(tag.color)}
+              >
                 <Highlight text={tag.name} query={searchTerm} />
               </span>
             ))}
