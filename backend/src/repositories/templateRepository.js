@@ -2,13 +2,20 @@ import { db } from '../config/db.js';
 import { currentWorkspaceId } from '../utils/workspaceContext.js';
 import { scopeWorkspace } from '../utils/workspaceScope.js';
 
-const COLUMNS = ['id', 'user_id', 'name', 'title', 'content', 'created_at', 'updated_at'];
+const COLUMNS = ['id', 'user_id', 'name', 'kind', 'description', 'data', 'title', 'content', 'created_at', 'updated_at'];
 
 function toDto(row) {
   if (!row) return null;
+  let data = null;
+  if (row.data) {
+    try { data = typeof row.data === 'string' ? JSON.parse(row.data) : row.data; } catch { data = null; }
+  }
   return {
     id: row.id,
     name: row.name,
+    kind: row.kind ?? 'note',
+    description: row.description ?? '',
+    data: data && typeof data === 'object' ? data : {},
     title: row.title ?? '',
     content: row.content ?? '',
     createdAt: row.created_at,
@@ -17,10 +24,11 @@ function toDto(row) {
 }
 
 export const templateRepository = {
-  async listForUser(userId) {
+  async listForUser(userId, kind = null) {
     const query = db('note_templates')
       .select(COLUMNS)
       .where({ user_id: userId });
+    if (kind) query.andWhere('kind', kind);
     scopeWorkspace(query, 'note_templates');
     const rows = await query.orderBy('updated_at', 'desc').orderBy('id', 'desc');
     return rows.map(toDto);
@@ -40,11 +48,14 @@ export const templateRepository = {
     return toDto(row);
   },
 
-  async create({ userId, name, title, content }) {
+  async create({ userId, name, kind = 'note', description = '', data = null, title = '', content = '' }) {
     const [id] = await db('note_templates').insert({
       user_id: userId,
       workspace_id: currentWorkspaceId(),
       name,
+      kind,
+      description: description || null,
+      data: data ? JSON.stringify(data) : null,
       title,
       content,
     });

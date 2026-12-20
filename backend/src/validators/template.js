@@ -1,7 +1,12 @@
 import Joi from 'joi';
 
+export const templateKinds = ['note', 'board', 'project'];
+
 export const templatePayloadSchema = Joi.object({
   name: Joi.string().trim().min(1).max(100).required(),
+  kind: Joi.string().valid(...templateKinds).default('note'),
+  description: Joi.string().allow('').max(255).default(''),
+  data: Joi.object().default({}),
   title: Joi.string().allow('').max(255).default(''),
   content: Joi.string().allow('').max(100_000).default(''),
 }).messages({
