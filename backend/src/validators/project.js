@@ -94,3 +94,37 @@ export default {
   validateColumnIdParam,
   validateTaskIdParam,
 };
+
+export const createProjectViewSchema = Joi.object({
+  name: Joi.string().trim().min(1).max(80).required(),
+  type: Joi.string().valid('list', 'table', 'timeline', 'calendar', 'gantt').required(),
+  config: Joi.object({
+    status: Joi.string().valid('pending', 'in_progress', 'completed').allow(''),
+    priority: Joi.string().valid('low', 'medium', 'high').allow(''),
+    sort: Joi.string().valid('due_date', 'priority', 'title', 'created_at'),
+    groupBy: Joi.string().valid('status', 'priority', 'column'),
+  }).default({}),
+  isDefault: Joi.boolean().default(false),
+});
+
+export const updateProjectViewSchema = Joi.object({
+  name: Joi.string().trim().min(1).max(80),
+  type: Joi.string().valid('list', 'table', 'timeline', 'calendar', 'gantt'),
+  config: Joi.object({
+    status: Joi.string().valid('pending', 'in_progress', 'completed').allow(''),
+    priority: Joi.string().valid('low', 'medium', 'high').allow(''),
+    sort: Joi.string().valid('due_date', 'priority', 'title', 'created_at'),
+    groupBy: Joi.string().valid('status', 'priority', 'column'),
+  }),
+  isDefault: Joi.boolean(),
+  position: Joi.number().integer().min(0),
+}).min(1);
+
+export function validateViewIdParam(req, res, next) {
+  const viewId = Number(req.params.viewId);
+  if (!Number.isInteger(viewId) || viewId < 1) {
+    return res.status(400).json({ success: false, error: { message: 'Invalid view id', code: 'VALIDATION_ERROR' } });
+  }
+  req.viewId = viewId;
+  return next();
+}
