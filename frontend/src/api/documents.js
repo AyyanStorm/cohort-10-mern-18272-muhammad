@@ -66,3 +66,8 @@ export async function bulkDownloadFiles(attachmentIds) {
   const response = await apiClient.post('/files/bulk-download', { attachment_ids: attachmentIds }, { responseType: 'blob' });
   return response.data;
 }
+
+export async function searchDocuments(params) {
+  const response = await apiClient.get('/searches/documents', { params });
+  return response.data.data;
+}

@@ -11957,3 +11957,8 @@ button.note-card__body:active:not(:disabled) {
 .transfer-notes li { display: grid; gap: 2px; padding: 7px; border: 1px solid var(--border-subtle); border-radius: 8px; }
 .transfer-notes small { color: var(--text-muted); }
 .transfer-dup { color: var(--warning); }
+
+/* Document and transcript search */
+.doc-search-result { display: grid; gap: 2px; width: 100%; text-align: left; padding: 8px; margin-bottom: 5px; border: 1px solid var(--border-subtle); border-radius: 8px; background: var(--surface-card); color: var(--text-primary); cursor: pointer; }
+.doc-search-result small { color: var(--text-muted); font-size: 10px; }
+.doc-search-result span { color: var(--text-secondary); font-size: 11px; }

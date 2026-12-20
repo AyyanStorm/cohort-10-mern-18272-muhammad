@@ -15,6 +15,7 @@ import {
   mergePdfFiles,
   restoreFileVersion,
   rotatePdfFile,
+  searchDocuments,
   splitPdfFile,
   uploadFileVersion,
 } from '../api/documents.js';
@@ -44,6 +45,8 @@ export default function Documents() {
   const [notes, setNotes] = useState([]);
   const [category, setCategory] = useState('');
   const [search, setSearch] = useState('');
+  const [docQuery, setDocQuery] = useState('');
+  const [docResults, setDocResults] = useState(null);
   const [uploadNoteId, setUploadNoteId] = useState('');
   const [selectedId, setSelectedId] = useState(null);
   const [annotations, setAnnotations] = useState([]);
@@ -355,6 +358,12 @@ export default function Documents() {
     }
   }
 
+  async function handleDocSearch(event) {
+    event.preventDefault();
+    if (!docQuery.trim()) { setDocResults(null); return; }
+    try { setDocResults(await searchDocuments({ q: docQuery.trim() })); } catch (err) { toast.error(getErrorMessage(err, 'Document search failed')); }
+  }
+
   const drawings = annotations.filter((item) => item.type === 'drawing' && item.data?.points?.length > 1);
 
   return (
@@ -373,6 +382,28 @@ export default function Documents() {
         <h1>Files &amp; <em className="heading-accent">documents</em></h1>
         <p className="muted">Preview, annotate, extract text and manage versions of everything attached to your notes.</p>
       </div>
+
+      <section className="knowledge-card">
+        <h2>Search document text and transcripts</h2>
+        <form className="knowledge-form knowledge-form--row" onSubmit={handleDocSearch}>
+          <input type="search" value={docQuery} onChange={(event) => setDocQuery(event.target.value)} placeholder="Search extracted PDF/OCR text and audio transcripts…" aria-label="Search document text" />
+          <button type="submit" className="btn btn--primary">Search</button>
+        </form>
+        {docResults && (
+          <div className="views-universal">
+            <div><h3>Documents</h3>{docResults.documents.length === 0 ? <p className="muted">No document matches.</p> : docResults.documents.map((item) => (
+              <button key={item.attachmentId} type="button" className="doc-search-result" onClick={() => { setCategory(''); setSearch(''); setSelectedId(item.attachmentId); }}>
+                <strong>{item.title}</strong><small>{item.source} {item.pageCount ? `· ${item.pageCount}p` : ''} · {item.noteTitle}</small><span>{item.snippet}</span>
+              </button>
+            ))}</div>
+            <div><h3>Transcripts</h3>{docResults.transcripts.length === 0 ? <p className="muted">No transcript matches.</p> : docResults.transcripts.map((item) => (
+              <button key={item.id} type="button" className="doc-search-result" onClick={() => navigate(`/notes/${item.noteId}`)}>
+                <strong>{item.title}</strong><small>{item.language || 'transcript'} · {item.status}</small><span>{item.snippet}</span>
+              </button>
+            ))}</div>
+          </div>
+        )}
+      </section>
 
       <section className="knowledge-card documents-toolbar">
         <div className="project-view__toolbar">

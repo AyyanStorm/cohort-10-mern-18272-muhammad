@@ -46,6 +46,10 @@ export const searchController = {
     res.json({ success: true, data });
   }),
 
+  documents: asyncHandler(async (req, res) => {
+    const data = await searchService.documents(req.user.id, req.validatedQuery ?? req.query);
+    res.json({ success: true, data });
+  }),
   suggestions: asyncHandler(async (req, res) => {
     const data = await searchService.suggestions(req.user.id, req.validatedQuery ?? req.query);
     res.json({ success: true, data });

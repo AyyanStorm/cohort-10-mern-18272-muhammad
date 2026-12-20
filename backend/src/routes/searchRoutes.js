@@ -18,6 +18,7 @@ router.use(authMiddleware);
 router.get('/', searchController.listSaved);
 router.post('/', writeLimiter, validate(savedSearchCreateSchema), searchController.createSaved);
 router.get('/universal', searchController.universal);
+router.get('/documents', searchController.documents);
 router.get('/history', searchController.listHistory);
 router.post('/history', writeLimiter, validate(searchHistoryCreateSchema), searchController.recordHistory);
 router.delete('/history', writeLimiter, searchController.clearHistory);
