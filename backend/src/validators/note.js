@@ -40,7 +40,23 @@ export const listNotesQuerySchema = Joi.object({
   view: Joi.string().valid('all', 'pinned', 'favorites', 'recent', 'archive', 'trash').default('all'),
   from: Joi.date().iso(),
   to: Joi.date().iso(),
+  updatedFrom: Joi.string()
+    .trim()
+    .max(40)
+    .custom((value, helpers) =>
+      Number.isNaN(new Date(value).getTime()) ? helpers.error('any.invalid') : value,
+    ),
+  updatedTo: Joi.string()
+    .trim()
+    .max(40)
+    .custom((value, helpers) =>
+      Number.isNaN(new Date(value).getTime()) ? helpers.error('any.invalid') : value,
+    ),
   tag: Joi.number().integer().min(1),
+  tagIds: Joi.string()
+    .pattern(/^\d+(,\d+)*$/)
+    .max(200),
+  tagMatch: Joi.string().valid('any', 'all').default('any'),
   category: Joi.number().integer().min(1),
   page: Joi.number().integer().min(1).default(1),
   limit: Joi.number().integer().min(1).max(50).default(20),

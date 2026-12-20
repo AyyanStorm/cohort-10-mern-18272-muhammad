@@ -37,6 +37,8 @@ export async function truncateAll() {
     'note_attachments',
     'note_tags',
     'notes',
+    'saved_searches',
+    'search_history',
     'tags',
     'folders',
     'revoked_tokens',

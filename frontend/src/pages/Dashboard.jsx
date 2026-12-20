@@ -11,6 +11,13 @@ import {
   updateNote,
 } from '../api/notes.js';
 import { listCategories } from '../api/categories.js';
+import {
+  clearSearchHistory,
+  createSavedSearch,
+  deleteSavedSearch,
+  listSavedSearches,
+  recordSearchHistory,
+} from '../api/searches.js';
 import { getTaskSummary } from '../api/tasks.js';
 import { listTags } from '../api/tags.js';
 import ConfirmDialog from '../components/ConfirmDialog.jsx';
@@ -23,6 +30,7 @@ import NotePreview from '../components/NotePreview.jsx';
 import NotesBulkBar from '../components/NotesBulkBar.jsx';
 import NotificationBell from '../components/NotificationBell.jsx';
 import NotesToolbar from '../components/NotesToolbar.jsx';
+import SearchAssist from '../components/SearchAssist.jsx';
 import ShortcutsDialog from '../components/ShortcutsDialog.jsx';
 import Sidebar from '../components/Sidebar.jsx';
 import TasksOverview from '../components/TasksOverview.jsx';
@@ -51,14 +59,24 @@ import { useDebounce } from '../hooks/useDebounce.js';
 import { useNotes } from '../hooks/useNotes.js';
 import { getErrorMessage } from '../utils/errors.js';
 import { isTypingTarget } from '../utils/keyboard.js';
+import {
+  buildFilterSnapshot,
+  hasActiveSearch,
+  SORT_VALUES,
+  stripSearchOperators,
+} from '../utils/search.js';
 
 const EMPTY_FILTERS = {
   search: '',
   sort: 'updated',
   categoryId: null,
   tagId: null,
+  tagIds: [],
+  tagMatch: 'any',
   from: '',
   to: '',
+  updatedFrom: '',
+  updatedTo: '',
 };
 
 const EMPTY_COUNTS = { all: 0, recent: 0, pinned: 0, favorites: 0, archive: 0, trash: 0 };
@@ -138,6 +156,9 @@ export default function Dashboard() {
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [manageKind, setManageKind] = useState(null);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [searchAssistOpen, setSearchAssistOpen] = useState(false);
+  const [savedSearches, setSavedSearches] = useState([]);
+  const [assistVersion, setAssistVersion] = useState(0);
   const [selectionMode, setSelectionMode] = useState(false);
   const [selectedIds, setSelectedIds] = useState(() => new Set());
   const [bulkBusy, setBulkBusy] = useState(false);
@@ -154,6 +175,9 @@ export default function Dashboard() {
   const profileButtonRef = useRef(null);
   const searchInputRef = useRef(null);
   const searchTriggerRef = useRef(null);
+  const searchBoxRef = useRef(null);
+  const lastHistoryKeyRef = useRef('');
+  const skipAssistOnFocusRef = useRef(false);
 
   const query = useMemo(() => {
     const params = { sort: filters.sort };
@@ -162,6 +186,12 @@ export default function Dashboard() {
     if (filters.to) params.to = filters.to;
     if (filters.categoryId) params.category = filters.categoryId;
     if (filters.tagId) params.tag = filters.tagId;
+    if (filters.tagIds?.length) {
+      params.tagIds = filters.tagIds.join(',');
+      if (filters.tagMatch === 'all') params.tagMatch = 'all';
+    }
+    if (filters.updatedFrom) params.updatedFrom = filters.updatedFrom;
+    if (filters.updatedTo) params.updatedTo = filters.updatedTo;
     if (['pinned', 'favorites', 'recent', 'archive', 'trash'].includes(section)) {
       params.view = section;
     }
@@ -173,11 +203,24 @@ export default function Dashboard() {
     filters.to,
     filters.categoryId,
     filters.tagId,
+    filters.tagIds,
+    filters.tagMatch,
+    filters.updatedFrom,
+    filters.updatedTo,
     section,
   ]);
 
-  const { notes, hasMore, loadingMore, loading, error, setNotes, loadMore, reload } =
-    useNotes(query);
+  const {
+    notes,
+    hasMore,
+    loadingMore,
+    loading,
+    error,
+    fuzzy,
+    setNotes,
+    loadMore,
+    reload,
+  } = useNotes(query);
 
   const previewNote = useMemo(
     () => (previewRequest ? notes.find((note) => note.id === previewRequest.id) ?? null : null),
@@ -277,6 +320,46 @@ export default function Dashboard() {
     if (searchOpen) searchInputRef.current?.focus();
   }, [searchOpen]);
 
+  useEffect(() => {
+    let active = true;
+    listSavedSearches()
+      .then((items) => {
+        if (active) setSavedSearches(items);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!searchAssistOpen) return undefined;
+    const onPointerDown = (event) => {
+      if (!searchBoxRef.current?.contains(event.target)) setSearchAssistOpen(false);
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('touchstart', onPointerDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('touchstart', onPointerDown);
+    };
+  }, [searchAssistOpen]);
+
+  useEffect(() => {
+    const term = debouncedSearch.trim();
+    if (!searchOpen || !term) {
+      lastHistoryKeyRef.current = '';
+      return;
+    }
+    const snapshot = buildFilterSnapshot(filters, section);
+    const key = `${term.toLowerCase()}|${JSON.stringify(snapshot)}`;
+    if (lastHistoryKeyRef.current === key) return;
+    lastHistoryKeyRef.current = key;
+    recordSearchHistory({ query: term, filters: snapshot })
+      .then(() => setAssistVersion((version) => version + 1))
+      .catch(() => {});
+  }, [debouncedSearch, searchOpen, filters, section]);
+
   const resetSelection = useCallback(() => {
     setSelectionMode(false);
     setSelectedIds(new Set());
@@ -293,6 +376,7 @@ export default function Dashboard() {
   const closeSearch = useCallback(
     ({ restoreFocus = false } = {}) => {
       setSearchOpen(false);
+      setSearchAssistOpen(false);
       // Never leave a hidden search filter running once the field collapses.
       setFilters((current) => ({ ...current, search: '' }));
       resetSelection();
@@ -320,6 +404,7 @@ export default function Dashboard() {
     if (open) {
       setMenuOpen(false);
       setProfileMenuOpen(false);
+      setSearchAssistOpen(false);
     }
   }, []);
 
@@ -330,8 +415,12 @@ export default function Dashboard() {
         ...current,
         categoryId: null,
         tagId: null,
+        tagIds: [],
+        tagMatch: 'any',
         from: '',
         to: '',
+        updatedFrom: '',
+        updatedTo: '',
       }));
       setPreviewRequest(null);
       resetSelection();
@@ -346,8 +435,12 @@ export default function Dashboard() {
         ...current,
         categoryId: current.categoryId === categoryId ? null : categoryId,
         tagId: null,
+        tagIds: [],
+        tagMatch: 'any',
         from: '',
         to: '',
+        updatedFrom: '',
+        updatedTo: '',
       }));
       resetSelection();
     },
@@ -360,9 +453,13 @@ export default function Dashboard() {
       setFilters((current) => ({
         ...current,
         tagId: current.tagId === tagId ? null : tagId,
+        tagIds: [],
+        tagMatch: 'any',
         categoryId: null,
         from: '',
         to: '',
+        updatedFrom: '',
+        updatedTo: '',
       }));
       resetSelection();
     },
@@ -377,8 +474,12 @@ export default function Dashboard() {
       ...current,
       categoryId: next.categoryId,
       tagId: next.tagId,
+      tagIds: next.tagIds ?? [],
+      tagMatch: next.tagMatch === 'all' ? 'all' : 'any',
       from: next.from,
       to: next.to,
+      updatedFrom: next.updatedFrom ?? '',
+      updatedTo: next.updatedTo ?? '',
     }));
     resetSelection();
   }
@@ -389,10 +490,106 @@ export default function Dashboard() {
       ...current,
       categoryId: null,
       tagId: null,
+      tagIds: [],
+      tagMatch: 'any',
       from: '',
       to: '',
+      updatedFrom: '',
+      updatedTo: '',
     }));
     resetSelection();
+  }
+
+  function applySearchState({ query: nextQuery = '', filters: savedFilters = {} }) {
+    const next = savedFilters ?? {};
+    const nextSection =
+      next.status === 'pinned' || next.status === 'favorites' ? next.status : 'all';
+    setSection(nextSection);
+    setFilters((current) => ({
+      ...current,
+      search: nextQuery ?? '',
+      sort: SORT_VALUES.includes(next.sort) ? next.sort : current.sort,
+      categoryId: next.categoryId ?? null,
+      tagId: next.tagId ?? null,
+      tagIds: Array.isArray(next.tagIds)
+        ? next.tagIds.map(Number).filter((id) => Number.isInteger(id) && id > 0)
+        : [],
+      tagMatch: next.tagMatch === 'all' ? 'all' : 'any',
+      from: next.from ?? '',
+      to: next.to ?? '',
+      updatedFrom: next.updatedFrom ?? '',
+      updatedTo: next.updatedTo ?? '',
+    }));
+    setSearchAssistOpen(false);
+    if (nextQuery) {
+      if (!searchOpen) skipAssistOnFocusRef.current = true;
+      setSearchOpen(true);
+    } else {
+      setSearchOpen(false);
+    }
+    resetSelection();
+  }
+
+  function insertSearchText(value) {
+    setFilters((current) => {
+      const currentSearch = current.search ?? '';
+      const spacer = currentSearch && !/\s$/.test(currentSearch) ? ' ' : '';
+      return { ...current, search: `${currentSearch}${spacer}${value}` };
+    });
+    setSearchOpen(true);
+    resetSelection();
+    window.setTimeout(() => searchInputRef.current?.focus(), 0);
+  }
+
+  function handlePickSuggestion(item) {
+    if (!item) return;
+    if (item.type === 'history' || item.type === 'saved') {
+      applySearchState({ query: item.value ?? '', filters: item.filters ?? {} });
+      return;
+    }
+    if (item.type === 'operator') {
+      insertSearchText(item.value);
+      setSearchAssistOpen(true);
+      return;
+    }
+    if (item.type === 'tag' || item.type === 'folder' || item.type === 'note') {
+      insertSearchText(item.value);
+      setSearchAssistOpen(false);
+    }
+  }
+
+  async function handleSaveSearch(name) {
+    const query = filters.search.trim();
+    const snapshot = buildFilterSnapshot(filters, section);
+    if (!hasActiveSearch(snapshot, query)) {
+      throw new Error('Apply a search or filter before saving.');
+    }
+    const created = await createSavedSearch({ name, query, filters: snapshot });
+    setSavedSearches((current) =>
+      [...current.filter((item) => item.id !== created.id), created].sort((a, b) =>
+        a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }),
+      ),
+    );
+    setAssistVersion((version) => version + 1);
+    toast.success('Search saved');
+    return created;
+  }
+
+  async function handleDeleteSavedSearch(id) {
+    await deleteSavedSearch(id);
+    setSavedSearches((current) => current.filter((item) => item.id !== id));
+    setAssistVersion((version) => version + 1);
+    toast.success('Saved search removed');
+  }
+
+  async function handleClearHistory() {
+    try {
+      await clearSearchHistory();
+      setAssistVersion((version) => version + 1);
+      toast.success('Search history cleared');
+    } catch {
+      toast.error('Could not clear search history');
+    }
   }
 
   function countLabel() {
@@ -402,8 +599,11 @@ export default function Dashboard() {
         debouncedSearch ||
           filters.categoryId ||
           filters.tagId ||
+          filters.tagIds?.length ||
           filters.from ||
           filters.to ||
+          filters.updatedFrom ||
+          filters.updatedTo ||
           section === 'pinned' ||
           section === 'favorites' ||
           section === 'archive' ||
@@ -419,6 +619,8 @@ export default function Dashboard() {
     if (SECTION_LABELS[section]) parts.push(SECTION_LABELS[section]);
     if (activeCategory) parts.push(activeCategory.name);
     if (activeTag) parts.push(activeTag.name);
+    if (filters.tagIds?.length > 1) parts.push(`${filters.tagIds.length} tags`);
+    if (filters.updatedFrom || filters.updatedTo) parts.push('Edited date');
     return parts.join(' · ');
   }
 
@@ -426,8 +628,12 @@ export default function Dashboard() {
     status: section === 'pinned' || section === 'favorites' ? section : 'all',
     categoryId: filters.categoryId,
     tagId: filters.tagId,
+    tagIds: filters.tagIds,
+    tagMatch: filters.tagMatch,
     from: filters.from,
     to: filters.to,
+    updatedFrom: filters.updatedFrom,
+    updatedTo: filters.updatedTo,
   };
 
   const matchesSection = useCallback(
@@ -710,6 +916,12 @@ export default function Dashboard() {
     if (manageKind === 'tag' && filters.tagId === id) {
       setFilters((current) => ({ ...current, tagId: null }));
     }
+    if (manageKind === 'tag' && filters.tagIds?.includes(id)) {
+      setFilters((current) => ({
+        ...current,
+        tagIds: current.tagIds.filter((tagId) => tagId !== id),
+      }));
+    }
   }
 
   function handleToggleSelectionMode() {
@@ -774,8 +986,12 @@ export default function Dashboard() {
       ...current,
       categoryId: folderId,
       tagId: null,
+      tagIds: [],
+      tagMatch: 'any',
       from: '',
       to: '',
+      updatedFrom: '',
+      updatedTo: '',
     }));
     setPreviewRequest(null);
   }
@@ -892,7 +1108,13 @@ export default function Dashboard() {
         </EmptyState>
       );
     }
-    if (filters.from || filters.to) {
+    if (
+      filters.from ||
+      filters.to ||
+      filters.updatedFrom ||
+      filters.updatedTo ||
+      filters.tagIds?.length
+    ) {
       return (
         <EmptyState
           icon={<ClockIcon size={26} />}
@@ -968,7 +1190,10 @@ export default function Dashboard() {
               <PlusIcon size={18} />
               <span>New note</span>
             </button>
-            <div className={`header-search${searchOpen ? ' header-search--open' : ''}`}>
+            <div
+              className={`header-search${searchOpen ? ' header-search--open' : ''}`}
+              ref={searchBoxRef}
+            >
               <div className="header-search__field">
                 <label className="visually-hidden" htmlFor="notes-search">
                   Search notes
@@ -979,7 +1204,15 @@ export default function Dashboard() {
                   type="search"
                   value={filters.search}
                   placeholder="Search notes, tags, categories…"
+                  autoComplete="off"
                   onChange={(event) => updateFilter('search', event.target.value)}
+                  onFocus={() => {
+                    if (skipAssistOnFocusRef.current) {
+                      skipAssistOnFocusRef.current = false;
+                      return;
+                    }
+                    setSearchAssistOpen(true);
+                  }}
                   onKeyDown={(event) => {
                     if (event.key === 'Escape') {
                       event.preventDefault();
@@ -987,6 +1220,7 @@ export default function Dashboard() {
                       closeSearch({ restoreFocus: true });
                     }
                   }}
+                  aria-controls={searchOpen ? 'search-assist' : undefined}
                   tabIndex={searchOpen ? 0 : -1}
                   aria-hidden={searchOpen ? undefined : true}
                 />
@@ -1023,6 +1257,13 @@ export default function Dashboard() {
               >
                 <SearchIcon size={22} />
               </button>
+              <SearchAssist
+                open={searchOpen && searchAssistOpen}
+                query={filters.search}
+                reloadKey={assistVersion}
+                onPick={handlePickSuggestion}
+                onClearHistory={handleClearHistory}
+              />
             </div>
             <NotificationBell />
             <div
@@ -1172,6 +1413,12 @@ export default function Dashboard() {
             onOpenChange={handleToolbarOpenChange}
             selectionMode={selectionMode}
             onToggleSelectionMode={handleToggleSelectionMode}
+            savedSearches={savedSearches}
+            onSaveSearch={handleSaveSearch}
+            onApplySavedSearch={(saved) =>
+              applySearchState({ query: saved.query ?? '', filters: saved.filters ?? {} })
+            }
+            onDeleteSavedSearch={handleDeleteSavedSearch}
           />
 
           <FolderBreadcrumbs
@@ -1222,6 +1469,13 @@ export default function Dashboard() {
             </p>
           )}
 
+          {!loading && !error && fuzzy && debouncedSearch && (
+            <p className="search-fuzzy-note" role="status">
+              No exact matches — showing close matches for{' '}
+              <strong>{stripSearchOperators(debouncedSearch) || debouncedSearch}</strong>.
+            </p>
+          )}
+
           {!loading && !error && notes.length === 0 && renderEmptyState()}
 
           {!loading && !error && notes.length > 0 && (
@@ -1244,7 +1498,7 @@ export default function Dashboard() {
                   onRestore={handleRestoreFromTrash}
                   onPermanentDelete={handleRequestPermanentDelete}
                   onCreateTask={(selected) => navigate(`/tasks?new=1&noteId=${selected.id}`)}
-                  searchTerm={debouncedSearch}
+                  searchTerm={stripSearchOperators(debouncedSearch)}
                   busy={busyNoteIds.has(note.id)}
                   selectable={selectionMode}
                   selected={selectedIds.has(note.id)}
