@@ -272,7 +272,7 @@ export default function Sidebar({
                 onClick={() => choose(onOpenProjects)}
               >
                 <FolderIcon size={18} />
-                <span className="nav-item__label">Projects</span>
+                <span className="nav-item__label">Project boards</span>
               </button>
             </li>
           )}

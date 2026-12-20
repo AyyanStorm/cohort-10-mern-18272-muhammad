@@ -80,7 +80,7 @@ export default function TaskSidebar({
             <li>
               <button type="button" className="nav-item" onClick={() => choose(onNavigateProjects)}>
                 <FolderIcon size={18} />
-                <span className="nav-item__label">Projects</span>
+                <span className="nav-item__label">Project boards</span>
               </button>
             </li>
           )}
