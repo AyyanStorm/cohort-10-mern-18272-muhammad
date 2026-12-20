@@ -1,5 +1,7 @@
 import { logger } from '../config/logger.js';
+import { db } from '../config/db.js';
 import searchRepository, { MAX_SAVED_SEARCHES } from '../repositories/searchRepository.js';
+import { scopeWorkspace } from '../utils/workspaceScope.js';
 import { AppError } from '../utils/AppError.js';
 
 const DUPLICATE_ENTRY = 'ER_DUP_ENTRY';
@@ -130,6 +132,35 @@ export const searchService = {
 
   async clearHistory(userId) {
     await searchRepository.clearHistory(userId);
+  },
+
+
+  async universal(userId, query) {
+    const q = String(query.q ?? '').trim().slice(0, 120);
+    if (!q) return { results: { notes: [], tasks: [], projects: [], events: [] } };
+    const term = `%${q.replace(/[%_]/g, '\\$&')}%`;
+    const noteQuery = db('notes').select('id', 'title', 'note_type', 'updated_at').where({ user_id: userId }).whereNull('deleted_at').whereRaw('(notes.title LIKE ? OR notes.content LIKE ?)', [term, term]);
+    scopeWorkspace(noteQuery, 'notes');
+    const taskQuery = db('tasks').select('id', 'title', 'status', 'due_date').where({ user_id: userId }).whereNull('deleted_at').andWhere('title', 'like', term);
+    scopeWorkspace(taskQuery, 'tasks');
+    const projectQuery = db('projects').select('id', 'name', 'status').where({ user_id: userId }).whereNull('archived_at').andWhere('name', 'like', term);
+    scopeWorkspace(projectQuery, 'projects');
+    const eventQuery = db('events').select('id', 'title', 'start_at').where({ user_id: userId }).andWhere('title', 'like', term);
+    scopeWorkspace(eventQuery, 'events');
+    const [notes, tasks, projects, events] = await Promise.all([
+      noteQuery.orderBy('updated_at', 'desc').limit(8),
+      taskQuery.orderBy('updated_at', 'desc').limit(8),
+      projectQuery.orderBy('updated_at', 'desc').limit(8),
+      eventQuery.orderBy('start_at', 'asc').limit(8),
+    ]);
+    return {
+      results: {
+        notes: notes.map((note) => ({ id: note.id, title: note.title, noteType: note.note_type ?? 'note', updatedAt: note.updated_at })),
+        tasks: tasks.map((task) => ({ id: task.id, title: task.title, status: task.status, dueDate: task.due_date ? String(task.due_date).slice(0, 10) : null })),
+        projects: projects.map((project) => ({ id: project.id, name: project.name, status: project.status })),
+        events: events.map((event) => ({ id: event.id, title: event.title, startAt: event.start_at })),
+      },
+    };
   },
 
   async suggestions(userId, query) {
