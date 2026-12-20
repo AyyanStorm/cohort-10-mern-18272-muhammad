@@ -28,6 +28,8 @@ const COLUMNS = [
   'notes.is_pinned',
   'notes.is_favorite',
   'notes.color',
+  'notes.note_type',
+  'notes.note_date',
   'notes.sort_order',
   'notes.lock_password_hash',
   'notes.archived_at',
@@ -55,6 +57,8 @@ function toNote(row) {
   const { is_pinned, is_favorite, lock_password_hash, ...rest } = row;
   return {
     ...rest,
+    note_type: row.note_type ?? 'note',
+    note_date: row.note_date ? String(row.note_date).slice(0, 10) : null,
     pinned: Boolean(is_pinned),
     favorite: Boolean(is_favorite),
     locked: Boolean(lock_password_hash),
@@ -298,6 +302,8 @@ export const noteRepository = {
     folderId = null,
     contentHash = null,
     color = null,
+    noteType = 'note',
+    noteDate = null,
     pinned = false,
     favorite = false,
   }) {
@@ -312,6 +318,8 @@ export const noteRepository = {
       folder_id: folderId,
       content_hash: contentHash,
       color,
+      note_type: noteType,
+      note_date: noteDate,
       is_pinned: pinned ? 1 : 0,
       is_favorite: favorite ? 1 : 0,
       sort_order: Number(maxRow?.max_order ?? -1) + 1,
