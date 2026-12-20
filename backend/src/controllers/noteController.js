@@ -52,6 +52,31 @@ export const noteController = {
     res.status(201).json({ success: true, data: { note } });
   }),
 
+  lock: asyncHandler(async (req, res) => {
+    const note = await noteService.lock(req.user.id, parseId(req.params.id), req.body.password);
+    res.json({ success: true, data: { note } });
+  }),
+
+  unlock: asyncHandler(async (req, res) => {
+    const note = await noteService.unlock(req.user.id, parseId(req.params.id), req.body.password);
+    res.json({ success: true, data: { note } });
+  }),
+
+  exportDocx: asyncHandler(async (req, res) => {
+    const { buffer, title } = await noteService.exportDocx(req.user.id, parseId(req.params.id));
+    const safe = String(title)
+      .replace(/[\\/:*?"<>|]+/g, '-')
+      .trim()
+      .slice(0, 80) || 'note';
+    res.setHeader(
+      'Content-Type',
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    );
+    res.setHeader('Content-Disposition', `attachment; filename="${safe}.docx"`);
+    res.setHeader('Content-Length', buffer.length);
+    res.end(buffer);
+  }),
+
   listVersions: asyncHandler(async (req, res) => {
     const data = await noteService.listVersions(req.user.id, parseId(req.params.id));
     res.json({ success: true, data });

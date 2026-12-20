@@ -7,18 +7,23 @@ import {
   createNote,
   dismissAiSuggestions,
   duplicateNote,
+  exportNoteDocx,
   getNote,
   refreshAiSuggestions,
+  unlockNote,
   updateNote,
 } from '../api/notes.js';
 import { createCategory, listCategories } from '../api/categories.js';
 import { attachTagToNote, detachTagFromNote, listTags } from '../api/tags.js';
 import ConfirmDialog from '../components/ConfirmDialog.jsx';
 import FullPageLoader from '../components/FullPageLoader.jsx';
+import LockNoteDialog from '../components/LockNoteDialog.jsx';
 import Modal from '../components/Modal.jsx';
 import NoteHistoryDialog from '../components/NoteHistoryDialog.jsx';
 import RichTextEditor from '../components/RichTextEditor.jsx';
+import SaveTemplateDialog from '../components/SaveTemplateDialog.jsx';
 import ShortcutsDialog from '../components/ShortcutsDialog.jsx';
+import TemplatePickerDialog from '../components/TemplatePickerDialog.jsx';
 import {
   CheckSquareIcon,
   ClockIcon,
@@ -26,8 +31,10 @@ import {
   CopyIcon,
   DownloadIcon,
   KeyboardIcon,
+  LockIcon,
   PinIcon,
   StarIcon,
+  TemplateIcon,
 } from '../components/Icons.jsx';
 import { getErrorMessage } from '../utils/errors.js';
 import { clearDraft, readDraft, writeDraft } from '../utils/drafts.js';
@@ -37,6 +44,7 @@ import {
   buildNoteHtml,
   buildNoteMarkdown,
   buildNoteText,
+  downloadBlobFile,
   downloadTextFile,
   noteTitle,
   printNote,
@@ -82,6 +90,14 @@ export default function NoteEditor() {
   const [historyOpen, setHistoryOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
   const [duplicating, setDuplicating] = useState(false);
+  const [exportBusy, setExportBusy] = useState(false);
+  const [isLocked, setIsLocked] = useState(false);
+  const [unlockPassword, setUnlockPassword] = useState('');
+  const [unlockError, setUnlockError] = useState('');
+  const [unlocking, setUnlocking] = useState(false);
+  const [lockDialogOpen, setLockDialogOpen] = useState(false);
+  const [templatePickerOpen, setTemplatePickerOpen] = useState(false);
+  const [saveTemplateOpen, setSaveTemplateOpen] = useState(false);
   const [aiSuggestions, setAiSuggestions] = useState(null);
   const [aiBusy, setAiBusy] = useState(false);
   const [tags, setTags] = useState([]);
@@ -123,6 +139,27 @@ export default function NoteEditor() {
         const serverTitle = note.title || '';
         const serverFolder = note.folder || note.category || '';
         const serverContent = note.content || '';
+        setTags(note.tags ?? []);
+        setPinned(Boolean(note.pinned));
+        setFavorite(Boolean(note.favorite));
+        setUpdatedAt(note.updated_at ?? null);
+        setError('');
+
+        if (note.locked) {
+          serverSnapshotRef.current = { title: serverTitle, folder: serverFolder, content: '' };
+          setIsLocked(true);
+          setTitle(serverTitle);
+          setFolder(serverFolder);
+          setContent('');
+          contentRef.current = '';
+          savedContent.current = '';
+          metaDirty.current = false;
+          setHasUnsavedChanges(false);
+          setDraftInfo(null);
+          setAiSuggestions(null);
+          return;
+        }
+
         serverSnapshotRef.current = {
           title: serverTitle,
           folder: serverFolder,
@@ -151,11 +188,6 @@ export default function NoteEditor() {
         setDraftInfo(restored ? localDraft : null);
         if (localDraft && !restored) clearDraft(noteId);
         setAiSuggestions(note.aiSuggestions ?? null);
-        setTags(note.tags ?? []);
-        setPinned(Boolean(note.pinned));
-        setFavorite(Boolean(note.favorite));
-        setUpdatedAt(note.updated_at ?? null);
-        setError('');
       })
       .catch((err) => {
         if (active) setError(getErrorMessage(err, 'Could not load this note'));
@@ -673,9 +705,86 @@ export default function NoteEditor() {
     setEditorVersion((version) => version + 1);
   }
 
+  async function handleUnlock(event) {
+    event.preventDefault();
+    if (!unlockPassword) {
+      setUnlockError('Enter the note password.');
+      return;
+    }
+    setUnlocking(true);
+    setUnlockError('');
+    try {
+      const note = await unlockNote(noteId, unlockPassword);
+      const nextContent = note.content || '';
+      setTitle(note.title || '');
+      setFolder(note.folder || note.category || '');
+      setContent(nextContent);
+      contentRef.current = nextContent;
+      savedContent.current = nextContent;
+      serverSnapshotRef.current = {
+        title: note.title || '',
+        folder: note.folder || note.category || '',
+        content: nextContent,
+      };
+      failedContent.current = null;
+      metaDirty.current = false;
+      setIsLocked(false);
+      setUnlockPassword('');
+      setUnlockError('');
+      setTags(note.tags ?? []);
+      setPinned(Boolean(note.pinned));
+      setFavorite(Boolean(note.favorite));
+      setUpdatedAt(note.updated_at ?? null);
+      setHasUnsavedChanges(false);
+      setSaveStatus('idle');
+      setDraftInfo(null);
+      clearDraft(noteId);
+      setEditorVersion((version) => version + 1);
+      toast.success('Note unlocked');
+    } catch (err) {
+      setUnlockError(getErrorMessage(err, 'Could not unlock this note.'));
+    } finally {
+      setUnlocking(false);
+    }
+  }
+
+  function handleLocked(lockedNote) {
+    setLockDialogOpen(false);
+    clearDraft(noteId);
+    setDraftInfo(null);
+    setIsLocked(true);
+    setTitle(lockedNote?.title || '');
+    setFolder(lockedNote?.folder || lockedNote?.category || '');
+    setContent('');
+    contentRef.current = '';
+    savedContent.current = '';
+    metaDirty.current = false;
+    failedContent.current = null;
+    setHasUnsavedChanges(false);
+    setSaveStatus('idle');
+    setUnlockPassword('');
+    setUnlockError('');
+    setUpdatedAt(lockedNote?.updated_at ?? updatedAt);
+    toast.success('Note locked');
+  }
+
+  function handleApplyTemplate(template) {
+    const nextContent = template?.content || '';
+    setTitle(template?.title || template?.name || '');
+    setContent(nextContent);
+    contentRef.current = nextContent;
+    setEditorVersion((version) => version + 1);
+    setHasUnsavedChanges(true);
+    setDraftInfo(null);
+    setSaveStatus('idle');
+    setError('');
+    toast.success(`Inserted ${template?.name || 'template'}`);
+  }
+
   function handleExport(kind) {
     const note = { title, content: contentRef.current || content };
     const base = safeFilename(noteTitle(note), 'note');
+    setExportOpen(false);
     if (kind === 'md') {
       downloadTextFile(`${base}.md`, buildNoteMarkdown(note), 'text/markdown;charset=utf-8');
       toast.success('Markdown file exported');
@@ -687,12 +796,71 @@ export default function NoteEditor() {
       toast.success('Text file exported');
     } else if (kind === 'print') {
       printNote(note);
+    } else if (kind === 'docx') {
+      if (!isEditing) return;
+      setExportBusy(true);
+      exportNoteDocx(noteId)
+        .then(({ blob, filename }) => {
+          downloadBlobFile(filename, blob);
+          toast.success('Word document exported');
+        })
+        .catch((err) => toast.error(getErrorMessage(err, 'Could not export Word document.')))
+        .finally(() => setExportBusy(false));
     }
-    setExportOpen(false);
   }
 
   if (loading) {
     return <FullPageLoader label="Loading note…" />;
+  }
+
+  if (isLocked) {
+    return (
+      <main className="shell">
+        <header className="app-header editor-header">
+          <div>
+            <p className="eyebrow">Locked note</p>
+            <h1>
+              Locked <em className="heading-accent">note</em>
+            </h1>
+          </div>
+        </header>
+        <section className="card locked-note" aria-label="Locked note">
+          <div className="locked-note__icon">
+            <LockIcon size={28} />
+          </div>
+          <h2>This note is locked</h2>
+          <p className="muted">
+            Enter the note password to reveal the body and edit it. Note:{' '}
+            <strong>{title || 'Untitled note'}</strong>
+          </p>
+          <form className="locked-note__form" onSubmit={handleUnlock} noValidate>
+            <label htmlFor="unlock-note-password">Note password</label>
+            <input
+              id="unlock-note-password"
+              type="password"
+              autoComplete="current-password"
+              value={unlockPassword}
+              onChange={(event) => setUnlockPassword(event.target.value)}
+              maxLength={100}
+              required
+            />
+            {unlockError && (
+              <p className="alert" role="alert">
+                {unlockError}
+              </p>
+            )}
+            <div className="dialog-actions">
+              <button type="submit" disabled={unlocking}>
+                {unlocking ? 'Unlocking…' : 'Unlock note'}
+              </button>
+              <button type="button" className="ghost" onClick={() => navigate('/')}>
+                Back to notes
+              </button>
+            </div>
+          </form>
+        </section>
+      </main>
+    );
   }
 
   return (
@@ -713,6 +881,44 @@ export default function NoteEditor() {
           </h1>
         </div>
         <div className="editor-header__actions">
+          {!isEditing && (
+            <button
+              type="button"
+              className="ghost"
+              title="Start from a template"
+              onClick={() => setTemplatePickerOpen(true)}
+            >
+              <TemplateIcon size={18} />
+              <span>Templates</span>
+            </button>
+          )}
+          {isEditing && (
+            <button
+              type="button"
+              className="menu-button"
+              aria-label="Save as template"
+              title="Save as template"
+              onClick={() => setSaveTemplateOpen(true)}
+            >
+              <TemplateIcon size={19} />
+            </button>
+          )}
+          {isEditing && (
+            <button
+              type="button"
+              className="menu-button"
+              aria-label="Lock note"
+              title={
+                hasUnsavedChanges || saving
+                  ? 'Save your changes before locking this note'
+                  : 'Lock note'
+              }
+              disabled={hasUnsavedChanges || saving}
+              onClick={() => setLockDialogOpen(true)}
+            >
+              <LockIcon size={19} />
+            </button>
+          )}
           {isEditing && (
             <button
               type="button"
@@ -1125,6 +1331,32 @@ export default function NoteEditor() {
 
       <ShortcutsDialog open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
 
+      {!isEditing && templatePickerOpen && (
+        <TemplatePickerDialog
+          open={templatePickerOpen}
+          onClose={() => setTemplatePickerOpen(false)}
+          onApply={handleApplyTemplate}
+        />
+      )}
+
+      {isEditing && saveTemplateOpen && (
+        <SaveTemplateDialog
+          open={saveTemplateOpen}
+          title={title}
+          content={content}
+          onClose={() => setSaveTemplateOpen(false)}
+        />
+      )}
+
+      {isEditing && lockDialogOpen && (
+        <LockNoteDialog
+          open={lockDialogOpen}
+          noteId={noteId}
+          onClose={() => setLockDialogOpen(false)}
+          onLocked={handleLocked}
+        />
+      )}
+
       {isEditing && historyOpen && (
         <NoteHistoryDialog
           open={historyOpen}
@@ -1168,6 +1400,17 @@ export default function NoteEditor() {
             <strong>Plain text</strong>
             <span className="muted">.txt — text only, no formatting</span>
           </button>
+          {isEditing && (
+            <button
+              type="button"
+              className="export-option"
+              disabled={exportBusy}
+              onClick={() => handleExport('docx')}
+            >
+              <strong>Word document</strong>
+              <span className="muted">.docx — opens in Word or Google Docs</span>
+            </button>
+          )}
           <button type="button" className="export-option" onClick={() => handleExport('print')}>
             <strong>Print / Save as PDF</strong>
             <span className="muted">Opens the browser print dialog</span>
