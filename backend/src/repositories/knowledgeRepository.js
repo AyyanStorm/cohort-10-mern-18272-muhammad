@@ -184,6 +184,88 @@ export const knowledgeRepository = {
     });
   },
 
+
+  async graphData(userId, filters = {}) {
+    const query = db('notes')
+      .select('notes.id', 'notes.title', 'notes.note_type', 'notes.folder_id', 'notes.updated_at')
+      .where({ 'notes.user_id': userId })
+      .whereNull('notes.deleted_at');
+    scopeWorkspace(query, 'notes');
+    if (filters.note_type) query.andWhere('notes.note_type', filters.note_type);
+    if (filters.folder_id) query.andWhere('notes.folder_id', filters.folder_id);
+    if (filters.tag_id) {
+      query.whereExists(function tagFilter() {
+        this.select(db.raw('1')).from('note_tags')
+          .whereRaw('note_tags.note_id = notes.id')
+          .andWhere('note_tags.tag_id', filters.tag_id);
+      });
+    }
+    const notes = await query.orderBy('notes.updated_at', 'desc').limit(150);
+    const ids = notes.map((note) => note.id);
+    let edges = [];
+    if (ids.length) {
+      const edgeQuery = db('note_links')
+        .select('note_links.source_note_id', 'note_links.target_note_id', 'note_links.context')
+        .where({ 'note_links.user_id': userId, 'note_links.target_type': 'note' })
+        .whereIn('note_links.source_note_id', ids)
+        .whereIn('note_links.target_note_id', ids);
+      scopeWorkspace(edgeQuery, 'note_links');
+      const rows = await edgeQuery;
+      edges = rows.map((row) => ({ source: row.source_note_id, target: row.target_note_id, context: row.context ?? null }));
+    }
+    return {
+      nodes: notes.map((note) => ({
+        id: note.id,
+        title: note.title,
+        type: note.note_type ?? 'note',
+        folderId: note.folder_id ?? null,
+      })),
+      edges,
+    };
+  },
+
+  async addEntityLink({ userId, noteId, targetType, targetId }) {
+    const query = db('note_links').where({
+      user_id: userId,
+      source_note_id: noteId,
+      target_type: targetType,
+      target_id: targetId,
+    });
+    scopeWorkspace(query, 'note_links');
+    const existing = await query.first();
+    if (existing) return { id: existing.id, target_type: targetType, target_id: targetId };
+    const [id] = await db('note_links').insert({
+      user_id: userId,
+      workspace_id: currentWorkspaceId(),
+      source_note_id: noteId,
+      target_note_id: null,
+      target_type: targetType,
+      target_id: targetId,
+    });
+    return { id, target_type: targetType, target_id: targetId };
+  },
+
+  async entityLinks(noteId, userId) {
+    const query = db('note_links')
+      .select('id', 'target_type', 'target_id')
+      .where({ source_note_id: noteId, user_id: userId })
+      .whereIn('target_type', ['project', 'task'])
+      .whereNotNull('target_id');
+    scopeWorkspace(query, 'note_links');
+    const rows = await query.orderBy('id', 'asc');
+    return rows.map((row) => ({ id: row.id, target_type: row.target_type, target_id: row.target_id }));
+  },
+
+  async removeEntityLink(linkId, noteId, userId) {
+    const query = db('note_links').where({
+      id: linkId,
+      source_note_id: noteId,
+      user_id: userId,
+    }).whereIn('target_type', ['project', 'task']);
+    scopeWorkspace(query, 'note_links');
+    return query.del();
+  },
+
   async outgoingLinks(noteId, userId) {
     const query = db('note_links')
       .join('notes', 'notes.id', 'note_links.target_note_id')

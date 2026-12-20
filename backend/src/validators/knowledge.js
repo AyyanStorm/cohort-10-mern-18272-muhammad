@@ -51,3 +51,15 @@ export function validateCollectionIdParam(req, res, next) {
   req.collectionId = id;
   return next();
 }
+
+export const entityLinkSchema = Joi.object({
+  target_type: Joi.string().valid('project', 'task').required(),
+  target_id: Joi.number().integer().min(1).required(),
+});
+
+export function validateLinkIdParam(req, res, next) {
+  const id = Number(req.params.linkId);
+  if (!Number.isInteger(id) || id <= 0) return res.status(400).json({ success: false, error: { message: 'Invalid link id', code: 'VALIDATION_ERROR' } });
+  req.linkId = id;
+  return next();
+}

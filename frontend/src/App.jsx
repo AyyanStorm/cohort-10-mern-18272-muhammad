@@ -16,6 +16,8 @@ import Notifications from './pages/Notifications.jsx';
 import Profile from './pages/Profile.jsx';
 import Projects from './pages/Projects.jsx';
 import Knowledge from './pages/Knowledge.jsx';
+import KnowledgeGraph from './pages/KnowledgeGraph.jsx';
+import Canvas from './pages/Canvas.jsx';
 import ResetPassword from './pages/ResetPassword.jsx';
 import Signup from './pages/Signup.jsx';
 import Tasks from './pages/Tasks.jsx';
@@ -66,6 +68,22 @@ export default function App() {
                 element={
                   <Protected>
                     <Tasks />
+                  </Protected>
+                }
+              />
+              <Route
+                path="/knowledge/graph"
+                element={
+                  <Protected>
+                    <KnowledgeGraph />
+                  </Protected>
+                }
+              />
+              <Route
+                path="/knowledge/canvas"
+                element={
+                  <Protected>
+                    <Canvas />
                   </Protected>
                 }
               />

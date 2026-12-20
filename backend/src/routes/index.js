@@ -3,6 +3,7 @@ import { Router } from 'express';
 import attachmentRoutes from './attachmentRoutes.js';
 import authRoutes from './authRoutes.js';
 import categoryRoutes from './categoryRoutes.js';
+import canvasRoutes from './canvasRoutes.js';
 import eventRoutes from './eventRoutes.js';
 import goalRoutes from './goalRoutes.js';
 import inboxRoutes from './inboxRoutes.js';
@@ -39,5 +40,6 @@ router.use('/workspaces', workspaceRoutes);
 router.use('/quick-links', quickLinkRoutes);
 router.use('/projects', projectRoutes);
 router.use('/knowledge', knowledgeRoutes);
+router.use('/canvases', canvasRoutes);
 
 export default router;

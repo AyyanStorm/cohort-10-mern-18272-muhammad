@@ -1,6 +1,8 @@
 import { logger } from '../config/logger.js';
 import knowledgeRepository from '../repositories/knowledgeRepository.js';
 import noteRepository from '../repositories/noteRepository.js';
+import projectRepository from '../repositories/projectRepository.js';
+import taskRepository from '../repositories/taskRepository.js';
 import { contentHash } from '../utils/contentHash.js';
 import { sanitizeNoteContent, sanitizeTitle } from '../utils/sanitize.js';
 import { AppError } from '../utils/AppError.js';
@@ -95,7 +97,8 @@ export const knowledgeService = {
       knowledgeRepository.backlinks(noteId, userId),
       knowledgeRepository.relatedByTags(noteId, userId),
     ]);
-    return { outgoing, backlinks, related };
+    const entityLinks = await knowledgeRepository.entityLinks(noteId, userId);
+    return { outgoing, backlinks, related, entityLinks };
   },
 
   async syncLinks(userId, noteId) {
@@ -140,6 +143,39 @@ export const knowledgeService = {
     });
     await syncNoteLinks(userId, note.id).catch(() => {});
     return { note };
+  },
+
+
+  async graph(userId, filters = {}) {
+    return knowledgeRepository.graphData(userId, {
+      note_type: filters.type || filters.note_type || null,
+      folder_id: filters.folder_id ? Number(filters.folder_id) : null,
+      tag_id: filters.tag_id ? Number(filters.tag_id) : null,
+    });
+  },
+
+  async linkEntity(userId, noteId, payload) {
+    await ensureNote(userId, noteId);
+    const targetType = payload.target_type;
+    const targetId = Number(payload.target_id);
+    if (!['project', 'task'].includes(targetType)) throw new AppError('target_type must be project or task', 400, 'VALIDATION_ERROR');
+    if (!Number.isInteger(targetId) || targetId <= 0) throw new AppError('target_id is required', 400, 'VALIDATION_ERROR');
+    if (targetType === 'project') {
+      const project = await projectRepository.findByIdForUser(targetId, userId);
+      if (!project) throw new AppError('Project not found', 404, 'PROJECT_NOT_FOUND');
+    } else {
+      const task = await taskRepository.findByIdForUser(targetId, userId);
+      if (!task) throw new AppError('Task not found', 404, 'TASK_NOT_FOUND');
+    }
+    const link = await knowledgeRepository.addEntityLink({ userId, noteId, targetType, targetId });
+    return { link };
+  },
+
+  async unlinkEntity(userId, noteId, linkId) {
+    await ensureNote(userId, noteId);
+    const removed = await knowledgeRepository.removeEntityLink(linkId, noteId, userId);
+    if (!removed) throw new AppError('Link not found', 404, 'LINK_NOT_FOUND');
+    return { id: Number(linkId) };
   },
 
   async properties(userId, noteId) {

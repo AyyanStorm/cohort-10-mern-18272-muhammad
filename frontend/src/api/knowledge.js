@@ -49,3 +49,18 @@ export async function getCollectionNotes(id) {
   const response = await apiClient.get(`/knowledge/collections/${id}/notes`);
   return response.data.data;
 }
+
+export async function getGraph(filters = {}) {
+  const response = await apiClient.get('/knowledge/graph', { params: filters });
+  return response.data.data;
+}
+
+export async function linkNoteEntity(noteId, payload) {
+  const response = await apiClient.post(`/knowledge/notes/${noteId}/links/entity`, payload);
+  return response.data.data.link;
+}
+
+export async function unlinkNoteEntity(noteId, linkId) {
+  const response = await apiClient.delete(`/knowledge/notes/${noteId}/links/entity/${linkId}`);
+  return response.data.data;
+}
