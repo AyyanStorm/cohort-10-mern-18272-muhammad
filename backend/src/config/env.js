@@ -56,6 +56,14 @@ const env = {
   // Writes (create/update/delete/import/ai actions) allowed per user per minute.
   noteWriteRateLimit: readNumber(process.env.NOTE_WRITE_RATE_LIMIT, 60),
   // Where uploaded note images are stored (files are written with random names).
+  transcription: {
+    provider: process.env.TRANSCRIPTION_PROVIDER || 'auto',
+    enabled: process.env.TRANSCRIPTION_ENABLED === 'true',
+    apiKey: process.env.TRANSCRIPTION_API_KEY || '',
+    apiBaseUrl: process.env.TRANSCRIPTION_API_BASE_URL || 'https://api.openai.com/v1',
+    model: process.env.TRANSCRIPTION_MODEL || 'whisper-1',
+    language: process.env.TRANSCRIPTION_LANGUAGE || '',
+  },
   uploadDir: process.env.UPLOAD_DIR || path.resolve(process.cwd(), 'uploads'),
   // Q3 storage provider; only the local disk provider ships today.
   storageProvider: process.env.STORAGE_PROVIDER || 'local',
