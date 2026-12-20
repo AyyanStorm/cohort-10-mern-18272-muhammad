@@ -287,6 +287,20 @@ export default function Sidebar({
               <Count value={counts.recent ?? counts.all} />
             </button>
           </li>
+          <li>
+            <button
+              type="button"
+              className={`nav-item${section === 'viewed' && !activeCategoryId && !activeTagId ? ' nav-item--active' : ''}`}
+              aria-current={
+                section === 'viewed' && !activeCategoryId && !activeTagId ? 'page' : undefined
+              }
+              onClick={() => choose(() => onSelectSection('viewed'))}
+            >
+              <ClockIcon size={18} />
+              <span className="nav-item__label">Recently Viewed</span>
+              <Count value={counts.viewed ?? 0} />
+            </button>
+          </li>
         </ul>
       </nav>
 

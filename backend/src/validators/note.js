@@ -37,7 +37,9 @@ export const updateNoteSchema = Joi.object({
 export const listNotesQuerySchema = Joi.object({
   search: Joi.string().trim().max(200),
   sort: Joi.string().valid('newest', 'oldest', 'title', 'title_desc', 'updated'),
-  view: Joi.string().valid('all', 'pinned', 'favorites', 'recent', 'archive', 'trash').default('all'),
+  view: Joi.string()
+    .valid('all', 'pinned', 'favorites', 'recent', 'viewed', 'archive', 'trash')
+    .default('all'),
   from: Joi.date().iso(),
   to: Joi.date().iso(),
   updatedFrom: Joi.string()
