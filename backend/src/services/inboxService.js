@@ -2,6 +2,7 @@ import { logger } from '../config/logger.js';
 import attachmentRepository from '../repositories/attachmentRepository.js';
 import inboxRepository, { toDto as toInboxDto } from '../repositories/inboxRepository.js';
 import storageProvider from '../storage/index.js';
+import { assertWithinStorageQuota } from './storageQuotaService.js';
 import { emitToUser } from '../sockets/emitter.js';
 import noteService from './noteService.js';
 import taskService from './taskService.js';
@@ -148,6 +149,7 @@ async function uploadFile(userId, file, rawTitle = '') {
   if (!spec) {
     throw new AppError('This file type is not supported', 415, 'UNSUPPORTED_MEDIA_TYPE');
   }
+  await assertWithinStorageQuota(userId, file.size);
   const originalName = sanitizeUploadName(file.originalname, `file${spec.extension}`);
   const saved = await storageProvider.save(file.buffer, { extension: spec.extension });
   const title = cleanText(rawTitle, 255) || originalName.slice(0, 255);
