@@ -374,3 +374,15 @@ export const BriefcaseIcon = (props) => (
     <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" />
   </Svg>
 );
+
+export const ArrowUpIcon = (props) => (
+  <Svg {...props}>
+    <path d="M12 19V5M5 12l7-7 7 7" />
+  </Svg>
+);
+
+export const ArrowDownIcon = (props) => (
+  <Svg {...props}>
+    <path d="M12 5v14M19 12l-7 7-7-7" />
+  </Svg>
+);

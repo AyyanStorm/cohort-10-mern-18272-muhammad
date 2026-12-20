@@ -27,6 +27,7 @@ const COLUMNS = [
   'notes.folder_id',
   'notes.is_pinned',
   'notes.is_favorite',
+  'notes.sort_order',
   'notes.lock_password_hash',
   'notes.archived_at',
   'notes.deleted_at',
@@ -298,6 +299,9 @@ export const noteRepository = {
     pinned = false,
     favorite = false,
   }) {
+    const maxQuery = db('notes').where('user_id', userId).max({ max_order: 'sort_order' });
+    scopeWorkspace(maxQuery, 'notes');
+    const maxRow = await maxQuery.first();
     const [id] = await db('notes').insert({
       user_id: userId,
       workspace_id: currentWorkspaceId(),
@@ -307,6 +311,7 @@ export const noteRepository = {
       content_hash: contentHash,
       is_pinned: pinned ? 1 : 0,
       is_favorite: favorite ? 1 : 0,
+      sort_order: Number(maxRow?.max_order ?? -1) + 1,
     });
     return this.findByIdForUser(id, userId);
   },
@@ -484,6 +489,14 @@ export const noteRepository = {
     const ordered = base.clone().select(COLUMNS);
     if (viewed) {
       ordered.orderBy('note_views.viewed_at', 'desc').orderBy('notes.id', 'desc');
+    } else if (sort === 'custom') {
+      ordered.orderBy('notes.sort_order', 'asc').orderBy('notes.id', 'asc');
+    } else if (sort === 'size_desc' || sort === 'size_asc') {
+      if (ACTIVE_VIEWS.has(view)) ordered.orderBy('notes.is_pinned', 'desc');
+      const direction = sort === 'size_asc' ? 'ASC' : 'DESC';
+      ordered
+        .orderByRaw(`CHAR_LENGTH(notes.content) ${direction}`)
+        .orderBy('notes.id', 'desc');
     } else {
       // Pinned notes float above the rest only in the working views (All Notes,
       // Recently Updated, Pinned). The selected sort still orders each group.
@@ -493,6 +506,19 @@ export const noteRepository = {
 
     const rows = await ordered.limit(limit).offset((page - 1) * limit);
     return { rows: await hydrate(rows), total, fuzzy: false };
+  },
+
+  async reorderForUser(userId, ids) {
+    await db.transaction(async (trx) => {
+      for (let index = 0; index < ids.length; index += 1) {
+        const query = trx('notes')
+          .where({ id: ids[index], user_id: userId })
+          .whereNull('deleted_at');
+        scopeWorkspace(query, 'notes');
+        await query.update({ sort_order: index, updated_at: trx.raw('updated_at') });
+      }
+    });
+    return ids.length;
   },
 
   async recordView(userId, noteId) {

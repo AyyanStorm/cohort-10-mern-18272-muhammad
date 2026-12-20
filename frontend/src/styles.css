@@ -11349,3 +11349,12 @@ button.note-card__body:active:not(:disabled) {
     z-index: 200;
   }
 }
+
+/* Note custom sorting */
+.note-card[draggable='true'] {
+  cursor: grab;
+}
+
+.note-card--dragging {
+  opacity: 0.45;
+}

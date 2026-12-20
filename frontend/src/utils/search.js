@@ -3,7 +3,16 @@
 // snapshots; the server remains the source of truth for filtering.
 const OPERATOR_PATTERN = /(^|\s)(tag|folder|category|is|created|updated):(?:"[^"]*"|\S+)/gi;
 
-export const SORT_VALUES = ['updated', 'newest', 'oldest', 'title', 'title_desc'];
+export const SORT_VALUES = [
+  'updated',
+  'newest',
+  'oldest',
+  'title',
+  'title_desc',
+  'size_desc',
+  'size_asc',
+  'custom',
+];
 
 export const OPERATOR_HINTS = [
   { value: 'tag:', label: 'tag:', description: 'Has a tag' },

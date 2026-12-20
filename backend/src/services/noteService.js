@@ -437,6 +437,17 @@ export const noteService = {
     return { counts: await noteRepository.countsForUser(userId) };
   },
 
+  async reorder(userId, ids) {
+    const notes = await noteRepository.findByIdsForUser(userId, ids);
+    if (notes.length !== ids.length) {
+      throw new AppError('Some notes were not found', 404, 'NOTE_NOT_FOUND');
+    }
+    await noteRepository.reorderForUser(userId, ids);
+    logger.info({ event: 'note.reordered', userId, count: ids.length }, 'notes reordered');
+    emitToUser(userId, 'note:bulk_updated', { action: 'reorder', ids });
+    return { ids };
+  },
+
   /**
    * Yields the user's notes in id order, one batch at a time, so the caller can
    * write them straight to the response without ever holding the whole library

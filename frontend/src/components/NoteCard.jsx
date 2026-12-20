@@ -3,6 +3,8 @@ import { useEffect, useRef, useState } from 'react';
 import Highlight from './Highlight.jsx';
 import {
   ArchiveIcon,
+  ArrowDownIcon,
+  ArrowUpIcon,
   CheckSquareIcon,
   ClockIcon,
   EditIcon,
@@ -38,6 +40,13 @@ export default function NoteCard({
   selectable = false,
   selected = false,
   onSelect,
+  draggable = false,
+  dragging = false,
+  onDragStart,
+  onDragEnd,
+  onDropNote,
+  onMoveUp,
+  onMoveDown,
 }) {
   const isLocked = Boolean(note.locked);
   const preview = isLocked ? 'Locked note — unlock to view the body.' : htmlToText(note.content).slice(0, 140);
@@ -119,6 +128,12 @@ export default function NoteCard({
     }
     if (onArchive) {
       actions.push({ key: 'archive', label: 'Archive', icon: ArchiveIcon, run: onArchive });
+    }
+    if (onMoveUp) {
+      actions.push({ key: 'move-up', label: 'Move earlier', icon: ArrowUpIcon, run: onMoveUp });
+    }
+    if (onMoveDown) {
+      actions.push({ key: 'move-down', label: 'Move later', icon: ArrowDownIcon, run: onMoveDown });
     }
     if (onDelete) {
       actions.push({ key: 'delete', label: 'Delete', icon: TrashIcon, danger: true, run: onDelete });
@@ -256,7 +271,23 @@ export default function NoteCard({
         isArchived ? ' note-card--archived' : ''
       }${isTrashed ? ' note-card--trashed' : ''}${
         selectable ? ' note-card--selectable' : ''
-      }${selected ? ' note-card--selected' : ''}`}
+      }${selected ? ' note-card--selected' : ''}${dragging ? ' note-card--dragging' : ''}`}
+      draggable={draggable}
+      onDragStart={(event) => {
+        if (!draggable) return;
+        event.dataTransfer?.setData('text/plain', String(note.id));
+        if (event.dataTransfer) event.dataTransfer.effectAllowed = 'move';
+        onDragStart?.(note.id);
+      }}
+      onDragOver={(event) => {
+        if (draggable && onDropNote) event.preventDefault();
+      }}
+      onDrop={(event) => {
+        if (!draggable || !onDropNote) return;
+        event.preventDefault();
+        onDropNote(note.id);
+      }}
+      onDragEnd={() => onDragEnd?.()}
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerEnd}

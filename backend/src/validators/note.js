@@ -36,7 +36,16 @@ export const updateNoteSchema = Joi.object({
 
 export const listNotesQuerySchema = Joi.object({
   search: Joi.string().trim().max(200),
-  sort: Joi.string().valid('newest', 'oldest', 'title', 'title_desc', 'updated'),
+  sort: Joi.string().valid(
+    'newest',
+    'oldest',
+    'title',
+    'title_desc',
+    'updated',
+    'size_desc',
+    'size_asc',
+    'custom',
+  ),
   view: Joi.string()
     .valid('all', 'pinned', 'favorites', 'recent', 'viewed', 'archive', 'trash')
     .default('all'),
@@ -73,6 +82,10 @@ export const bulkNoteSchema = Joi.object({
     return helpers.message('A folderId is required to move notes');
   }
   return value;
+});
+
+export const reorderNotesSchema = Joi.object({
+  ids: Joi.array().items(Joi.number().integer().min(1)).min(1).max(500).unique().required(),
 });
 
 export const importPayloadSchema = Joi.array()

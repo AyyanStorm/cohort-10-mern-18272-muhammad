@@ -47,6 +47,11 @@ export const noteController = {
     res.json({ success: true, data });
   }),
 
+  reorder: asyncHandler(async (req, res) => {
+    const data = await noteService.reorder(req.user.id, req.body.ids);
+    res.json({ success: true, data });
+  }),
+
   permanentRemove: asyncHandler(async (req, res) => {
     await noteService.permanentRemove(req.user.id, parseId(req.params.id));
     res.status(204).end();
