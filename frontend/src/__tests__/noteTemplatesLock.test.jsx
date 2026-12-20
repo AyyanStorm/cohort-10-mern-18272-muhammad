@@ -16,6 +16,9 @@ jest.mock('../api/notes.js', () => ({
   lockNote: jest.fn(),
   unlockNote: jest.fn(),
   exportNoteDocx: jest.fn(),
+  listNoteAttachments: jest.fn().mockResolvedValue([]),
+  uploadNoteFile: jest.fn(),
+  deleteNoteAttachment: jest.fn(),
 }));
 
 jest.mock('../api/templates.js', () => ({

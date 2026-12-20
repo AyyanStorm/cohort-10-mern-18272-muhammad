@@ -116,3 +116,21 @@ export async function uploadAttachment(noteId, file) {
   });
   return response.data.data.attachment;
 }
+
+export async function listNoteAttachments(noteId) {
+  const response = await apiClient.get(`/notes/${noteId}/attachments`);
+  return response.data.data.attachments;
+}
+
+export async function uploadNoteFile(noteId, file) {
+  const form = new FormData();
+  form.append('file', file);
+  const response = await apiClient.post(`/notes/${noteId}/files`, form, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+  });
+  return response.data.data.attachment;
+}
+
+export async function deleteNoteAttachment(noteId, attachmentId) {
+  await apiClient.delete(`/notes/${noteId}/files/${attachmentId}`);
+}
