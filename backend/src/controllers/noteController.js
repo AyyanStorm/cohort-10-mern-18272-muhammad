@@ -47,6 +47,29 @@ export const noteController = {
     res.status(204).end();
   }),
 
+  duplicate: asyncHandler(async (req, res) => {
+    const note = await noteService.duplicate(req.user.id, parseId(req.params.id));
+    res.status(201).json({ success: true, data: { note } });
+  }),
+
+  listVersions: asyncHandler(async (req, res) => {
+    const data = await noteService.listVersions(req.user.id, parseId(req.params.id));
+    res.json({ success: true, data });
+  }),
+
+  restoreVersion: asyncHandler(async (req, res) => {
+    const versionId = parseId(req.params.versionId);
+    if (!Number.isInteger(versionId) || versionId <= 0) {
+      throw new AppError('Invalid version id', 400, 'INVALID_VERSION_ID');
+    }
+    const note = await noteService.restoreVersion(
+      req.user.id,
+      parseId(req.params.id),
+      versionId,
+    );
+    res.json({ success: true, data: { note } });
+  }),
+
   counts: asyncHandler(async (req, res) => {
     const data = await noteService.counts(req.user.id);
     res.json({ success: true, data });

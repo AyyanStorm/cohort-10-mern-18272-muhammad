@@ -6,6 +6,7 @@ import {
   acceptAiSuggestions,
   createNote,
   dismissAiSuggestions,
+  duplicateNote,
   getNote,
   refreshAiSuggestions,
   updateNote,
@@ -14,13 +15,33 @@ import { createCategory, listCategories } from '../api/categories.js';
 import { attachTagToNote, detachTagFromNote, listTags } from '../api/tags.js';
 import ConfirmDialog from '../components/ConfirmDialog.jsx';
 import FullPageLoader from '../components/FullPageLoader.jsx';
+import Modal from '../components/Modal.jsx';
+import NoteHistoryDialog from '../components/NoteHistoryDialog.jsx';
 import RichTextEditor from '../components/RichTextEditor.jsx';
 import ShortcutsDialog from '../components/ShortcutsDialog.jsx';
-import { CheckSquareIcon, KeyboardIcon, PinIcon, StarIcon } from '../components/Icons.jsx';
+import {
+  CheckSquareIcon,
+  ClockIcon,
+  CloseIcon,
+  CopyIcon,
+  DownloadIcon,
+  KeyboardIcon,
+  PinIcon,
+  StarIcon,
+} from '../components/Icons.jsx';
 import { getErrorMessage } from '../utils/errors.js';
 import { clearDraft, readDraft, writeDraft } from '../utils/drafts.js';
 import { formatDate, htmlToText } from '../utils/format.js';
 import { isTypingTarget } from '../utils/keyboard.js';
+import {
+  buildNoteHtml,
+  buildNoteMarkdown,
+  buildNoteText,
+  downloadTextFile,
+  noteTitle,
+  printNote,
+  safeFilename,
+} from '../utils/noteExport.js';
 
 const AI_POLL_INTERVAL_MS = 3_000;
 const AI_POLL_TIMEOUT_MS = 60_000;
@@ -58,6 +79,9 @@ export default function NoteEditor() {
   const [editorVersion, setEditorVersion] = useState(0);
   const metaDirty = useRef(false);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [exportOpen, setExportOpen] = useState(false);
+  const [duplicating, setDuplicating] = useState(false);
   const [aiSuggestions, setAiSuggestions] = useState(null);
   const [aiBusy, setAiBusy] = useState(false);
   const [tags, setTags] = useState([]);
@@ -615,6 +639,58 @@ export default function NoteEditor() {
     navigate(`/tasks?${params.toString()}`);
   }
 
+  async function handleDuplicate() {
+    if (!isEditing || duplicating) return;
+    setDuplicating(true);
+    try {
+      const copy = await duplicateNote(noteId);
+      toast.success('Note duplicated');
+      clearDraft(noteId);
+      setDraftInfo(null);
+      navigate(`/notes/${copy.id}`);
+    } catch (err) {
+      toast.error(getErrorMessage(err, 'Could not duplicate this note.'));
+    } finally {
+      setDuplicating(false);
+    }
+  }
+
+  function handleVersionRestored(note) {
+    const nextContent = note?.content || '';
+    setTitle(note?.title || '');
+    setFolder(note?.folder || note?.category || '');
+    setContent(nextContent);
+    contentRef.current = nextContent;
+    savedContent.current = nextContent;
+    failedContent.current = null;
+    metaDirty.current = false;
+    setHasUnsavedChanges(false);
+    setSaveStatus('idle');
+    setError('');
+    if (note?.updated_at) setUpdatedAt(note.updated_at);
+    setDraftInfo(null);
+    clearDraft(noteId);
+    setEditorVersion((version) => version + 1);
+  }
+
+  function handleExport(kind) {
+    const note = { title, content: contentRef.current || content };
+    const base = safeFilename(noteTitle(note), 'note');
+    if (kind === 'md') {
+      downloadTextFile(`${base}.md`, buildNoteMarkdown(note), 'text/markdown;charset=utf-8');
+      toast.success('Markdown file exported');
+    } else if (kind === 'html') {
+      downloadTextFile(`${base}.html`, buildNoteHtml(note), 'text/html;charset=utf-8');
+      toast.success('HTML file exported');
+    } else if (kind === 'txt') {
+      downloadTextFile(`${base}.txt`, buildNoteText(note), 'text/plain;charset=utf-8');
+      toast.success('Text file exported');
+    } else if (kind === 'print') {
+      printNote(note);
+    }
+    setExportOpen(false);
+  }
+
   if (loading) {
     return <FullPageLoader label="Loading note…" />;
   }
@@ -648,6 +724,38 @@ export default function NoteEditor() {
               <span>Create task</span>
             </button>
           )}
+          {isEditing && (
+            <button
+              type="button"
+              className="menu-button"
+              aria-label="Version history"
+              title="Version history"
+              onClick={() => setHistoryOpen(true)}
+            >
+              <ClockIcon size={19} />
+            </button>
+          )}
+          {isEditing && (
+            <button
+              type="button"
+              className="menu-button"
+              aria-label="Duplicate note"
+              title="Duplicate note"
+              disabled={duplicating}
+              onClick={handleDuplicate}
+            >
+              <CopyIcon size={19} />
+            </button>
+          )}
+          <button
+            type="button"
+            className="menu-button"
+            aria-label="Export note"
+            title="Export note"
+            onClick={() => setExportOpen(true)}
+          >
+            <DownloadIcon size={19} />
+          </button>
           <button
             type="button"
             className="menu-button"
@@ -1016,6 +1124,56 @@ export default function NoteEditor() {
       />
 
       <ShortcutsDialog open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
+
+      {isEditing && historyOpen && (
+        <NoteHistoryDialog
+          open={historyOpen}
+          noteId={noteId}
+          onClose={() => setHistoryOpen(false)}
+          onRestored={handleVersionRestored}
+        />
+      )}
+
+      <Modal
+        open={exportOpen}
+        titleId="export-note-title"
+        onClose={() => setExportOpen(false)}
+        initialFocusSelector=".modal-close"
+        className="export-note-modal"
+      >
+        <div className="modal-header">
+          <h2 id="export-note-title">
+            <DownloadIcon size={20} /> Export note
+          </h2>
+          <button
+            type="button"
+            className="modal-close"
+            aria-label="Close export"
+            onClick={() => setExportOpen(false)}
+          >
+            <CloseIcon size={18} />
+          </button>
+        </div>
+        <p className="muted">Download this note in a portable format, or print / save as PDF.</p>
+        <div className="export-options">
+          <button type="button" className="export-option" onClick={() => handleExport('md')}>
+            <strong>Markdown</strong>
+            <span className="muted">.md — portable plain text with formatting</span>
+          </button>
+          <button type="button" className="export-option" onClick={() => handleExport('html')}>
+            <strong>Standalone HTML</strong>
+            <span className="muted">.html — opens in any browser</span>
+          </button>
+          <button type="button" className="export-option" onClick={() => handleExport('txt')}>
+            <strong>Plain text</strong>
+            <span className="muted">.txt — text only, no formatting</span>
+          </button>
+          <button type="button" className="export-option" onClick={() => handleExport('print')}>
+            <strong>Print / Save as PDF</strong>
+            <span className="muted">Opens the browser print dialog</span>
+          </button>
+        </div>
+      </Modal>
     </main>
   );
 }

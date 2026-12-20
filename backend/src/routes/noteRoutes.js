@@ -26,6 +26,14 @@ router.get('/:id', validateIdParam, noteController.get);
 router.put('/:id', writeLimiter, validateIdParam, validate(updateNoteSchema), noteController.update);
 router.delete('/:id', writeLimiter, validateIdParam, noteController.remove);
 router.post('/:id/restore', writeLimiter, validateIdParam, noteController.restore);
+router.post('/:id/duplicate', writeLimiter, validateIdParam, noteController.duplicate);
+router.get('/:id/versions', validateIdParam, noteController.listVersions);
+router.post(
+  '/:id/versions/:versionId/restore',
+  writeLimiter,
+  validateIdParam,
+  noteController.restoreVersion,
+);
 router.delete('/:id/permanent', writeLimiter, validateIdParam, noteController.permanentRemove);
 router.post('/:id/attachments', writeLimiter, validateIdParam, imageUpload.single('image'), attachmentController.upload);
 router.post('/:id/tags', writeLimiter, validateIdParam, validate(noteTagSchema), tagController.attachToNote);
