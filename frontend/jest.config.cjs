@@ -5,6 +5,7 @@ module.exports = {
     '\\.(css|less|scss)$': 'identity-obj-proxy',
     '^.*config/env\\.js$': '<rootDir>/src/__mocks__/env.js',
   },
+  transformIgnorePatterns: ['/node_modules/(?!(lowlight|highlight.js|devlop)/)'],
   transform: {
     '^.+\\.(js|jsx)$': [
       'babel-jest',

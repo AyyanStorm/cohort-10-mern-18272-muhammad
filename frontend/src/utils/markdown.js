@@ -222,6 +222,18 @@ function nodeToMarkdown(node, options) {
   return inlineMarkdown(node);
 }
 
+const ADVANCED_BLOCK_PATTERN =
+  /<(table|details|mark)\b|\bdata-callout=|\bdata-equation\b|style="[^"]*(?:color|background-color)/i;
+
+/**
+ * Markdown mode only models basic rich text; switching a note that uses
+ * tables, equations, callouts, collapsibles, highlights or colours would drop
+ * them, so the editor refuses the switch instead of losing content.
+ */
+export function canConvertToMarkdown(html) {
+  return !ADVANCED_BLOCK_PATTERN.test(String(html || ''));
+}
+
 export function htmlToMarkdown(html) {
   if (typeof html !== 'string' || !html.trim()) return '';
   if (typeof DOMParser === 'undefined') return html.replace(/<[^>]+>/g, '');
