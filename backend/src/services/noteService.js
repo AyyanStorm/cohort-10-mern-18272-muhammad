@@ -167,21 +167,29 @@ export const noteService = {
         (patch.content !== undefined && patch.content !== existing.content) ||
         (patch.folder_id !== undefined && patch.folder_id !== existing.folder_id));
     if (meaningfulChange) {
-      let previousFolder = '';
-      if (existing.folder_id) {
-        const folderRow = await db('folders')
-          .where({ id: existing.folder_id, user_id: userId })
-          .select('name')
-          .first();
-        previousFolder = folderRow?.name || '';
+      try {
+        let previousFolder = '';
+        if (existing.folder_id) {
+          const folderRow = await db('folders')
+            .where({ id: existing.folder_id, user_id: userId })
+            .select('name')
+            .first();
+          previousFolder = folderRow?.name || '';
+        }
+        await versionRepository.createForNote({
+          noteId: existing.id,
+          userId,
+          title: existing.title || '',
+          content: existing.content || '',
+          folder: previousFolder,
+        });
+      } catch (error) {
+        // History is best-effort: a snapshot failure must never block a save.
+        logger.error(
+          { event: 'note.version_snapshot_failed', noteId: existing.id, userId, err: error },
+          'could not snapshot note version',
+        );
       }
-      await versionRepository.createForNote({
-        noteId: existing.id,
-        userId,
-        title: existing.title || '',
-        content: existing.content || '',
-        folder: previousFolder,
-      });
     }
 
     const note = await noteRepository.updateForUser(existing.id, userId, patch);
