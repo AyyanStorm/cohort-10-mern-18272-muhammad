@@ -45,25 +45,9 @@ function FacebookIcon() {
   );
 }
 
-function AppleIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-      <path
-        fill="currentColor"
-        d="M16.37 12.72c-.03-2.8 2.28-4.14 2.39-4.21-1.31-1.92-3.33-2.18-4.05-2.22-1.71-.17-3.35 1.01-4.22 1.01-.87 0-2.2-.98-3.63-.95-1.86.03-3.58 1.08-4.54 2.76-1.94 3.37-.5 8.35 1.4 11.09.93 1.34 2.02 2.85 3.47 2.8 1.39-.06 1.92-.9 3.6-.9 1.68 0 2.16.9 3.63.87 1.5-.02 2.45-1.36 3.37-2.71 1.06-1.55 1.5-3.05 1.52-3.13-.03-.01-2.92-1.12-2.94-4.41z"
-      />
-      <path
-        fill="currentColor"
-        d="M13.75 4.44c.76-.92 1.27-2.2 1.13-3.47-1.1.04-2.42.73-3.21 1.65-.71.82-1.33 2.13-1.16 3.38 1.22.1 2.47-.62 3.24-1.56z"
-      />
-    </svg>
-  );
-}
-
 const PROVIDERS = [
   { id: 'google', label: 'Continue with Google', icon: <GoogleIcon /> },
   { id: 'facebook', label: 'Continue with Facebook', icon: <FacebookIcon /> },
-  { id: 'apple', label: 'Continue with Apple', icon: <AppleIcon /> },
 ];
 
 export default function SocialAuthButtons({ disabled = false, onPendingChange, redirectTo = '' }) {

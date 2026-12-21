@@ -1,13 +1,12 @@
 export const PROVIDER_LABELS = {
   google: 'Google',
   facebook: 'Facebook',
-  apple: 'Apple',
 };
 
 export const OAUTH_REDIRECT_STORAGE_KEY = 'memospace.oauth.redirect';
 
 export const SOCIAL_AUTH_NOT_CONFIGURED_MESSAGE =
-  'Social sign-in is not configured yet. Add the Supabase project URL and anon key to enable Google, Facebook and Apple.';
+  'Social sign-in is not configured yet. Add the Supabase project URL and anon key to enable Google and Facebook.';
 
 export function describeOAuthError(params) {
   const code = params.get('error_code') || params.get('error') || '';
