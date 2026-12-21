@@ -35,18 +35,16 @@ describe('SocialAuthButtons', () => {
     getSupabaseClient.mockReturnValue({ auth: { signInWithOAuth } });
   });
 
-  it('renders recognizable Google and Facebook controls only', () => {
+  it('renders a recognizable Google control only', () => {
     renderButtons();
 
     expect(screen.getByText('Continue with')).toBeInTheDocument();
     const google = screen.getByRole('button', { name: 'Continue with Google' });
-    const facebook = screen.getByRole('button', { name: 'Continue with Facebook' });
+    expect(google).toBeInTheDocument();
+    expect(google.querySelector('svg')).toBeInTheDocument();
+    expect(google).toHaveTextContent('');
+    expect(screen.queryByRole('button', { name: 'Continue with Facebook' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Continue with Apple' })).not.toBeInTheDocument();
-    for (const button of [google, facebook]) {
-      expect(button).toBeInTheDocument();
-      expect(button.querySelector('svg')).toBeInTheDocument();
-      expect(button).toHaveTextContent('');
-    }
     expect(screen.getByLabelText('Social sign in')).toBeInTheDocument();
   });
 
@@ -77,11 +75,7 @@ describe('SocialAuthButtons', () => {
     expect(google).toBeDisabled();
     expect(google).toHaveAttribute('aria-busy', 'true');
     expect(screen.getByRole('button', { name: 'Connecting to Google…' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Continue with Facebook' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Connecting to Google…' }).querySelector('.social-auth__spinner')).toBeInTheDocument();
-
-    await user.click(screen.getByRole('button', { name: 'Continue with Facebook' }));
-    expect(signInWithOAuth).toHaveBeenCalledTimes(1);
 
     resolveOAuth({
       data: { url: 'https://test-project.supabase.co/auth/v1/authorize?provider=google' },
@@ -95,7 +89,7 @@ describe('SocialAuthButtons', () => {
     );
   });
 
-  it('supports the Facebook provider button and remembers the return path', async () => {
+  it('starts Google OAuth and remembers the return path', async () => {
     signInWithOAuth.mockResolvedValue({
       data: { url: 'https://test-project.supabase.co/auth/v1/authorize' },
       error: null,
@@ -104,10 +98,10 @@ describe('SocialAuthButtons', () => {
     window.sessionStorage.setItem(OAUTH_REDIRECT_STORAGE_KEY, '');
     renderButtons({ redirectTo: '/notes/new' });
 
-    await user.click(screen.getByRole('button', { name: 'Continue with Facebook' }));
+    await user.click(screen.getByRole('button', { name: 'Continue with Google' }));
 
     expect(signInWithOAuth).toHaveBeenCalledWith(
-      expect.objectContaining({ provider: 'facebook' }),
+      expect.objectContaining({ provider: 'google' }),
     );
     expect(window.sessionStorage.getItem(OAUTH_REDIRECT_STORAGE_KEY)).toBe('/notes/new');
   });
@@ -132,7 +126,7 @@ describe('SocialAuthButtons', () => {
     const user = userEvent.setup();
     renderButtons();
 
-    await user.click(screen.getByRole('button', { name: 'Continue with Facebook' }));
+    await user.click(screen.getByRole('button', { name: 'Continue with Google' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Social sign-in is not configured yet',
@@ -157,7 +151,7 @@ describe('SocialAuthButtons', () => {
   it('disables social buttons while the email form is submitting', () => {
     renderButtons({ disabled: true });
 
-    for (const name of ['Continue with Google', 'Continue with Facebook']) {
+    for (const name of ['Continue with Google']) {
       expect(screen.getByRole('button', { name })).toBeDisabled();
     }
   });
