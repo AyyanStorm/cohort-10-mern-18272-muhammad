@@ -40,7 +40,7 @@ export const userRepository = {
       auth_provider: authProvider || null,
       email_verified_at: emailVerifiedAt || null,
     });
-    return this.findById(id);
+    return this.findAuthProfileById(id);
   },
 
   async linkSupabase({ userId, supabaseUserId, authProvider, avatarUrl }) {
@@ -53,21 +53,21 @@ export const userRepository = {
         auth_provider: authProvider || current.auth_provider || null,
         avatar_url: current.avatar_url || avatarUrl || null,
       });
-    return this.findById(userId);
+    return this.findAuthProfileById(userId);
   },
 
   async updateAvatarIfMissing(userId, avatarUrl) {
     if (!avatarUrl) {
-      return db('users').select(PUBLIC_COLUMNS).where({ id: userId }).first();
+      return this.findAuthProfileById(userId);
     }
     const changed = await db('users')
       .where({ id: userId })
       .whereNull('avatar_url')
       .update({ avatar_url: avatarUrl });
     if (!changed) {
-      return db('users').select(PUBLIC_COLUMNS).where({ id: userId }).first();
+      return this.findAuthProfileById(userId);
     }
-    return this.findById(userId);
+    return this.findAuthProfileById(userId);
   },
 
   async markEmailVerified(userId, trx = db, verifiedAt = new Date()) {
@@ -77,6 +77,15 @@ export const userRepository = {
 
   async findById(id) {
     return db('users').select(PUBLIC_COLUMNS).where({ id }).first();
+  },
+
+  // Social login needs the token version and moderation fields to mint a JWT
+  // that matches the auth middleware and to enforce suspension/deletion.
+  async findAuthProfileById(id) {
+    return db('users')
+      .select([...PROFILE_COLUMNS, 'token_version', 'deleted_at'])
+      .where({ id })
+      .first();
   },
 
   // Auth middleware needs the token version to reject JWTs issued before a
