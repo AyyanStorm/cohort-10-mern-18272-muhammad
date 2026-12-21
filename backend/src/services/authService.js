@@ -1,6 +1,7 @@
 import { logger } from '../config/logger.js';
 import env from '../config/env.js';
 import passwordResetTokenRepository from '../repositories/passwordResetTokenRepository.js';
+import sessionRepository from '../repositories/sessionRepository.js';
 import tokenRepository from '../repositories/tokenRepository.js';
 import { invalidateUserAuthCache } from '../middlewares/authCache.js';
 import { isSuspensionActive } from './accessControl.js';
@@ -10,6 +11,7 @@ import { signAccessToken } from '../utils/jwt.js';
 import { hashPassword, verifyPassword } from '../utils/password.js';
 import { createResetToken, hashResetToken } from '../utils/resetToken.js';
 import mailer from './mailer.js';
+import settingsService from './settingsService.js';
 
 function toPublicUser(user) {
   if (!user) return null;
@@ -25,6 +27,7 @@ function toPublicUser(user) {
 
 export const authService = {
   async signup({ name, email, password }) {
+    await settingsService.assertRegistrationOpen();
     const existing = await userRepository.findByEmail(email);
     if (existing) {
       throw new AppError('Email is already registered', 409, 'EMAIL_IN_USE');
@@ -35,7 +38,8 @@ export const authService = {
 
     // Signing up logs the user in: the same token/cookie flow as login, so the
     // client never has to send a second request with the password it just typed.
-    const { token, jti } = signAccessToken(user);
+    const { token, jti, expiresAt } = signAccessToken(user);
+    await sessionRepository.create({ userId: user.id, jti, expiresAt });
     logger.info({ event: 'auth.signup', userId: user.id, jti }, 'user signed up');
     return { user: toPublicUser(user), token };
   },
@@ -61,7 +65,8 @@ export const authService = {
     }
 
     await userRepository.touchLastLogin(user.id);
-    const { token, jti } = signAccessToken(user);
+    const { token, jti, expiresAt } = signAccessToken(user);
+    await sessionRepository.create({ userId: user.id, jti, expiresAt });
     logger.info({ event: 'auth.login', userId: user.id, jti }, 'user logged in');
 
     return { token, user: toPublicUser(user) };
@@ -77,6 +82,7 @@ export const authService = {
       userId,
       expiresAt: new Date(exp * 1000),
     });
+    await sessionRepository.revokeByJti(jti);
 
     logger.info({ event: 'auth.logout', userId, jti }, 'user logged out');
   },

@@ -1485,6 +1485,8 @@ export default function Dashboard() {
           tasksCount={taskSummary?.counts?.active ?? 0}
           onNavigateNotifications={() => navigate('/notifications')}
           unreadCount={unreadCount}
+          userRole={user?.role}
+          onOpenAdmin={() => navigate('/admin')}
         />
 
         <section className="list-panel" aria-label="Notes">

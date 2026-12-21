@@ -13,6 +13,7 @@ export default function Login() {
   const [form, setForm] = useState({ email: '', password: '' });
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [blocked, setBlocked] = useState(null);
 
   const redirectTo = location.state?.from || '/';
   const notice = location.state?.notice || '';
@@ -32,9 +33,15 @@ export default function Login() {
       toast.success('Welcome back');
       navigate(redirectTo, { replace: true });
     } catch (err) {
+      const payload = err?.response?.data?.error;
       const message = getErrorMessage(err, 'Could not log in');
-      setError(message);
-      toast.error(message);
+      if (payload?.code === 'ACCOUNT_SUSPENDED' || payload?.code === 'ACCOUNT_DELETED') {
+        setBlocked({ code: payload.code, message });
+        setError('');
+      } else {
+        setError(message);
+        toast.error(message);
+      }
     } finally {
       setSubmitting(false);
     }
@@ -54,6 +61,13 @@ export default function Login() {
           </p>
         )}
 
+        {blocked ? (
+          <div className="auth-suspended" role="alert">
+            <h2>{blocked.code === 'ACCOUNT_SUSPENDED' ? 'Account suspended' : 'Account unavailable'}</h2>
+            <p>{blocked.message}</p>
+            <button type="button" className="ghost" onClick={() => setBlocked(null)}>Use another account</button>
+          </div>
+        ) : (
         <form onSubmit={handleSubmit} noValidate>
           <label htmlFor="email">Email</label>
           <input
@@ -87,6 +101,7 @@ export default function Login() {
             {submitting ? 'Logging in…' : 'Log in'}
           </button>
         </form>
+        )}
 
         <p className="muted auth-switch">
           <Link to="/forgot">Forgot password?</Link>

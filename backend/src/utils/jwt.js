@@ -16,7 +16,9 @@ export function signAccessToken(user) {
       issuer: ISSUER,
     },
   );
-  return { token, jti };
+  const decoded = jwt.decode(token);
+  const expiresAt = decoded?.exp ? new Date(decoded.exp * 1000) : new Date(Date.now() + 60 * 60 * 1000);
+  return { token, jti, expiresAt };
 }
 
 export function verifyAccessToken(token) {

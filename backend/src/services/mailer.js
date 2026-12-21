@@ -62,6 +62,30 @@ export const mailer = {
     }
   },
 
+  async sendSupportAccessEmail({ to, reason, expiresAt }) {
+    const subject = 'MemoSpace support access notice';
+    const text = [
+      'An administrator accessed your notes for support.',
+      `Reason: ${reason}`,
+      `Access expires at: ${new Date(expiresAt).toISOString()}`,
+      '',
+      'If you did not expect this, contact MemoSpace support.',
+    ].join('\n');
+    const smtp = getTransport();
+    if (!smtp) {
+      logger.warn({ event: 'mail.skipped', reason: 'SMTP_URL not configured', to, kind: 'support_access' }, 'support access email not sent: SMTP_URL is not configured');
+      return { delivered: false, reason: 'SMTP_URL is not configured' };
+    }
+    try {
+      await smtp.sendMail({ from: env.mailer.from, to, subject, text });
+      logger.info({ event: 'mail.sent', to, kind: 'support_access' }, 'support access email sent');
+      return { delivered: true };
+    } catch (error) {
+      logger.error({ event: 'mail.failed', to, err: error, kind: 'support_access' }, 'support access email failed');
+      return { delivered: false, reason: 'Mail provider rejected the message' };
+    }
+  },
+
   /**
    * Reminder email. Callers gate this behind EMAIL_NOTIFICATIONS_ENABLED (the
    * verified-sender-domain flag); the job handler records a blocked delivery

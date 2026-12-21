@@ -5,7 +5,9 @@ import { AppError } from '../utils/AppError.js';
 import { toPlainText } from '../utils/plainText.js';
 import { currentWorkspaceId } from '../utils/workspaceContext.js';
 import { aiSuggestionSchema } from '../validators/ai.js';
+import { db } from '../config/db.js';
 import { enqueue, registerHandler } from './jobQueue.js';
+import settingsService from './settingsService.js';
 import llmClient from './llmClient.js';
 
 export const AI_JOB_TYPE = 'ai.tag';
@@ -49,16 +51,20 @@ function parseModelJson(raw) {
  */
 export async function enqueueForNote(noteId, userId) {
   if (!env.ai.enabled) return false;
+  const settings = await settingsService.getSettings();
+  if (settings.ai_global_enabled === false) return false;
 
   const userEnabled = await aiRepository.isAiEnabledForUser(userId);
   if (!userEnabled) return false;
 
   // Per-user daily cap: count jobs already created today, not jobs that
   // succeeded, so a job that keeps failing cannot be retried forever either.
+  const userRow = await db('users').where({ id: userId }).first('ai_daily_limit');
+  const dailyLimit = userRow?.ai_daily_limit ?? settings.default_ai_daily_limit ?? env.ai.dailyLimitPerUser;
   const usedToday = await aiRepository.countJobsTodayForUser(userId, AI_JOB_TYPE);
-  if (usedToday >= env.ai.dailyLimitPerUser) {
+  if (usedToday >= dailyLimit) {
     logger.warn(
-      { event: 'ai.daily_cap_reached', userId, noteId, usedToday, limit: env.ai.dailyLimitPerUser },
+      { event: 'ai.daily_cap_reached', userId, noteId, usedToday, limit: dailyLimit },
       'ai job skipped: daily limit reached',
     );
     return false;
@@ -171,6 +177,7 @@ function shapeNote(note) {
  * the folder is created when needed. The user's title is never modified.
  */
 export async function acceptSuggestions(userId, noteId, { tags, folder } = {}) {
+  await settingsService.assertAiEnabled();
   const note = await loadOwnedNote(noteId, userId);
 
   const suggested = parseTags(note.ai_tags);
@@ -203,6 +210,7 @@ export async function acceptSuggestions(userId, noteId, { tags, folder } = {}) {
  * Drop the suggestions for a note. Applied tags/folder stay untouched.
  */
 export async function dismissSuggestions(userId, noteId) {
+  await settingsService.assertAiEnabled();
   await loadOwnedNote(noteId, userId);
 
   await aiRepository.clearSuggestion(noteId);
@@ -219,6 +227,7 @@ export async function dismissSuggestions(userId, noteId) {
  * this user, so the UI can explain it instead of spinning forever).
  */
 export async function refreshSuggestions(userId, noteId) {
+  await settingsService.assertAiEnabled();
   const note = await loadOwnedNote(noteId, userId);
 
   const queued = await enqueueForNote(noteId, userId);

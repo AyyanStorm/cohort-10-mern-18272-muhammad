@@ -272,3 +272,89 @@ The API key is read from the environment on each call and is never logged.
 - If you inherit a database in this state: dump it first, rename the tables back,
   drop the note table, then rotate credentials and close the port.
 
+
+## Roles, RBAC and the admin area
+
+MemoSpace has four ordered account roles: `user` < `moderator` < `admin` <
+`super_admin`. A guest is not an account: it is an unauthenticated visitor to a
+public share link (`/s/:token`). Authorization is defined in one central map
+(`backend/src/config/permissions.js`) and enforced on the server with
+`requireAuth`, `requireRole(minRole)` and `requirePermission('perm:name')`; every
+`/api/admin/*` route requires an explicit permission and fails closed. The role
+is **never trusted from the JWT claims** — the auth middleware loads role and
+status from the database through a 30-second cache that is invalidated whenever
+a role or status changes, so demotions and suspensions apply on the next request.
+
+Key capabilities:
+
+- **user** — own notes, tags, folders, share links, profile, AI within quota, and
+  own export/import.
+- **moderator** — user capabilities plus the report queue (`reports:read`,
+  `reports:resolve`), revoking any share link, temporary suspensions (max 7
+  days), basic user listings (`id`, `name`, `email`, `status`, `created_at`) and
+  their own audit log entries.
+- **admin** — moderator capabilities plus full user metadata (counts, storage,
+  last login, AI calls — never note content), role changes between `user` and
+  `moderator`, suspensions, unsuspensions, force logout, force password reset,
+  soft delete with a 30-day restore window, quotas, feature flags, stats, job
+  queue management, announcements, the full audit log and break-glass support
+  access requests.
+- **super_admin** — admin capabilities plus managing `admin`/`super_admin` roles,
+  global settings (registration open/closed, AI kill switch, default AI quota,
+  maintenance mode, globally disabling support access) and streaming CSV export
+  of the audit log.
+
+Safeguards enforced in the services, not only in the UI:
+
+- Nobody can change their own role, suspend or delete themselves, or modify an
+  account whose role is equal to or higher than their own.
+- The last remaining `super_admin` cannot be demoted, suspended or deleted.
+- Role changes, user deletion, settings changes and break-glass requests require
+  the acting admin to re-enter their password (bcrypt-verified step-up).
+- Role changes, suspensions, force logout and deletion revoke every active
+  session (tracked by `jti` in `user_sessions` and `revoked_tokens`) and bump
+  `token_version`.
+- `/api/admin/*` has its own stricter per-user rate limit; denied attempts are
+  recorded as `access_denied` audit rows.
+- Every admin/moderator write action inserts an `audit_logs` row in the same
+  database transaction as the change. Audit entries never contain note content,
+  passwords, tokens or provider keys, and there are no endpoints that edit or
+  delete audit rows.
+
+### Creating the first super admin
+
+There is **no public endpoint** that can create or promote a privileged user.
+Set `SUPER_ADMIN_EMAIL` (and optionally `SUPER_ADMIN_NAME`) in `.env`, then run
+the seed script from `backend/`:
+
+```bash
+cd backend
+SUPER_ADMIN_EMAIL=you@example.com npm run seed:super-admin
+```
+
+If `SUPER_ADMIN_PASSWORD` is not set the script prompts for an initial password
+without echoing it; it never logs the password. The script creates the account
+with role `super_admin` if it does not exist, or promotes exactly that existing
+account (matching email, case-insensitive) and activates it. It does not touch
+any other account. See `.env.example` for the variables.
+
+### Rotating admins and super admins
+
+1. Create or promote the replacement. A `super_admin` can change roles from
+   **Admin → Users → user detail → Change role** (with password re-entry) or by
+   running the seed script with the new `SUPER_ADMIN_EMAIL`.
+2. Sign in as the outgoing admin and do not reuse their password anywhere else.
+3. As a remaining `super_admin`, demote the outgoing account (role change revokes
+   all of its sessions immediately) or delete it (soft delete, 30-day purge).
+   Deleting a user requires typing their email and re-entering the admin password.
+4. Confirm the rotation in **Admin → Audit log** (filter `user.role_changed`,
+   `user.deleted`, `user.suspended`); super admins can export CSV.
+5. If a session or password may be compromised, use **Force logout** and
+   **Force password reset** from the user detail page, then check the user's
+   **Settings → Account → Access log** for support-access entries.
+
+Break-glass support access is time-boxed to 30 minutes, requires a reason of at
+least 20 characters plus password re-entry, notifies the target user in-app and
+by email, is read-only (no editing or deleting user notes, no impersonation),
+and can be disabled globally from **Admin → Settings**. The target user sees
+every grant (date, admin role, reason) in their account access log.

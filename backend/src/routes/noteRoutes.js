@@ -2,8 +2,10 @@ import { Router } from 'express';
 
 import attachmentController from '../controllers/attachmentController.js';
 import noteController from '../controllers/noteController.js';
+import moderationController from '../controllers/moderationController.js';
 import tagController from '../controllers/tagController.js';
 import authMiddleware from '../middlewares/auth.js';
+import { requirePermission } from '../middlewares/rbac.js';
 import { writeLimiter } from '../middlewares/rateLimit.js';
 import jsonUpload, { imageUpload, fileUpload } from '../middlewares/upload.js';
 import validate, { validateIdParam } from '../middlewares/validate.js';
@@ -36,6 +38,9 @@ router.post(
   noteController.reorder,
 );
 router.get('/counts', noteController.counts);
+router.post('/:id/share', writeLimiter, validateIdParam, requirePermission('share:own:*'), moderationController.createShare);
+router.get('/:id/shares', validateIdParam, requirePermission('share:own:*'), moderationController.listOwnShares);
+router.delete('/:id/shares/:shareId', writeLimiter, validateIdParam, requirePermission('share:own:*'), moderationController.revokeOwnShare);
 router.get('/:id', validateIdParam, noteController.get);
 router.put('/:id', writeLimiter, validateIdParam, validate(updateNoteSchema), noteController.update);
 router.delete('/:id', writeLimiter, validateIdParam, noteController.remove);
