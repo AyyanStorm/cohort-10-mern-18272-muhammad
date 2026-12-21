@@ -1,5 +1,6 @@
 import aiChatService from '../services/aiChatService.js';
 import aiExtractionService from '../services/aiExtractionService.js';
+import aiPrivacyService from '../services/aiPrivacyService.js';
 import { aiService } from '../services/aiService.js';
 import aiRetrievalService from '../services/aiRetrievalService.js';
 import aiStudyService from '../services/aiStudyService.js';
@@ -139,6 +140,21 @@ export const aiController = {
 
   postChatMessage: asyncHandler(async (req, res) => {
     const data = await aiChatService.postMessage(req.user.id, Number(req.params.id), req.body);
+    res.json({ success: true, data });
+  }),
+
+  audit: asyncHandler(async (req, res) => {
+    const data = await aiPrivacyService.usageReport(req.user.id, req.validatedQuery ?? req.query);
+    res.json({ success: true, data });
+  }),
+
+  privacy: asyncHandler(async (req, res) => {
+    const data = await aiPrivacyService.privacyReport(req.user.id);
+    res.json({ success: true, data });
+  }),
+
+  clearHistory: asyncHandler(async (req, res) => {
+    const data = await aiPrivacyService.clearHistory(req.user.id);
     res.json({ success: true, data });
   }),
 };

@@ -31,6 +31,7 @@ router.delete('/users/:id', requirePermission('users:delete'), idParam(), valida
 router.post('/users/:id/restore', requirePermission('users:delete'), idParam(), adminUserController.restore);
 
 router.get('/stats', requirePermission('stats:read'), adminOpsController.stats);
+router.get('/ai/audit', requirePermission('stats:read'), adminOpsController.aiAudit);
 router.get('/jobs', requirePermission('jobs:read'), validate(jobsQuerySchema, 'query'), adminOpsController.jobs);
 router.post('/jobs/:id/retry', requirePermission('jobs:read'), idParam('job'), adminOpsController.retryJob);
 router.delete('/jobs/:id', requirePermission('jobs:read'), idParam('job'), adminOpsController.discardJob);

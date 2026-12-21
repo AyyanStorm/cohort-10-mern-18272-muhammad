@@ -151,11 +151,11 @@ export function redactPII(value) {
   // "password: ..." pairs are replaced before content can leave the server to
   // a remote provider (local mode never leaves the server at all).
   text = text.replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, '[redacted-email]');
+  text = text.replace(/\b(?:\d[ -]*?){13,19}\b/g, '[redacted-card]');
   text = text.replace(/(?:\+?\d[\d\s().-]{7,}\d)/g, (match) => {
     const digits = match.replace(/\D/g, '');
     return digits.length >= 8 ? '[redacted-number]' : match;
   });
-  text = text.replace(/\b(?:\d[ -]*?){13,19}\b/g, '[redacted-card]');
   text = text.replace(/\b(password|passcode|api[_-]?key|token|secret)\s*[:=]\s*\S+/gi, '$1: [redacted]');
   return text;
 }

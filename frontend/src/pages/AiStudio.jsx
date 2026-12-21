@@ -6,6 +6,7 @@ import { getAiStatus, getAiUsage, rebuildAiIndex } from '../api/ai.js';
 import AiChatStudio from '../components/AiChatStudio.jsx';
 import AiExtractionStudio from '../components/AiExtractionStudio.jsx';
 import AiKnowledgeStudio from '../components/AiKnowledgeStudio.jsx';
+import AiPrivacyStudio from '../components/AiPrivacyStudio.jsx';
 import AiStudyStudio from '../components/AiStudyStudio.jsx';
 import AiWritingStudio from '../components/AiWritingStudio.jsx';
 import Logo from '../components/Logo.jsx';
@@ -20,6 +21,7 @@ const TABS = [
   { id: 'extract', label: 'Extract & meetings' },
   { id: 'study', label: 'Study & plan' },
   { id: 'chat', label: 'Doc chat' },
+  { id: 'privacy', label: 'Privacy & cost' },
 ];
 
 function formatDate(value) {
@@ -224,6 +226,7 @@ export default function AiStudio() {
             {tab === 'extract' && <AiExtractionStudio />}
             {tab === 'study' && <AiStudyStudio />}
             {tab === 'chat' && <AiChatStudio />}
+            {tab === 'privacy' && <AiPrivacyStudio />}
           </>
         )}
       </div>

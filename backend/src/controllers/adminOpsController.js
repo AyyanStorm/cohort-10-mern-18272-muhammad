@@ -1,3 +1,4 @@
+import aiPrivacyService from '../services/aiPrivacyService.js';
 import adminStatsService from '../services/adminStatsService.js';
 import announcementService from '../services/announcementService.js';
 import settingsService from '../services/settingsService.js';
@@ -15,5 +16,6 @@ export const adminOpsController = {
   activeAnnouncements: asyncHandler(async (req, res) => { res.json({ success: true, data: { announcements: await announcementService.active() } }); }),
   getSettings: asyncHandler(async (req, res) => { res.json({ success: true, data: { settings: await settingsService.getSettings() } }); }),
   updateSettings: asyncHandler(async (req, res) => { res.json({ success: true, data: { settings: await settingsService.updateSettings(req.user, req.body, req) } }); }),
+  aiAudit: asyncHandler(async (req, res) => { res.json({ success: true, data: await aiPrivacyService.adminAudit({ days: req.query.days }) }); }),
 };
 export default adminOpsController;
