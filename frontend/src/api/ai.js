@@ -97,3 +97,23 @@ export function prioritizeAiTasks() {
 export function summarizeAiProject(projectId) {
   return apiClient.post(`/ai/projects/${projectId}/summary`, {}).then((response) => response.data.data);
 }
+
+export function listAiConversations() {
+  return apiClient.get('/ai/conversations').then((response) => response.data.data.items ?? []);
+}
+
+export function createAiConversation(payload = {}) {
+  return apiClient.post('/ai/conversations', payload).then((response) => response.data.data);
+}
+
+export function getAiConversation(id) {
+  return apiClient.get(`/ai/conversations/${id}`).then((response) => response.data.data);
+}
+
+export function deleteAiConversation(id) {
+  return apiClient.delete(`/ai/conversations/${id}`);
+}
+
+export function postAiChatMessage(id, content) {
+  return apiClient.post(`/ai/conversations/${id}/messages`, { content }).then((response) => response.data.data);
+}

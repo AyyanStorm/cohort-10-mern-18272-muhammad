@@ -9,6 +9,8 @@ import {
   aiApplyTasksSchema,
   aiAskSchema,
   aiAudioSummarySchema,
+  aiChatMessageSchema,
+  aiConversationCreateSchema,
   aiDuplicatesQuerySchema,
   aiNoteGenerateSchema,
   aiPlanDaySchema,
@@ -46,5 +48,10 @@ router.delete('/study/items/:id', writeLimiter, validateIdParam, aiController.de
 router.post('/plan/day', writeLimiter, validate(aiPlanDaySchema), aiController.dailyPlan);
 router.post('/plan/tasks', writeLimiter, aiController.prioritizeTasks);
 router.post('/projects/:id/summary', writeLimiter, validateIdParam, aiController.projectSummary);
+router.get('/conversations', aiController.listConversations);
+router.post('/conversations', writeLimiter, validate(aiConversationCreateSchema), aiController.createConversation);
+router.get('/conversations/:id', validateIdParam, aiController.getConversation);
+router.delete('/conversations/:id', writeLimiter, validateIdParam, aiController.deleteConversation);
+router.post('/conversations/:id/messages', writeLimiter, validateIdParam, validate(aiChatMessageSchema), aiController.postChatMessage);
 
 export default router;

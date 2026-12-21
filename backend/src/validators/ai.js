@@ -105,3 +105,13 @@ export const aiPlanDaySchema = Joi.object({
   date: Joi.string().pattern(/^\d{4}-\d{2}-\d{2}$/).allow(''),
 });
 
+export const aiConversationCreateSchema = Joi.object({
+  title: Joi.string().trim().max(160).allow(''),
+  noteId: Joi.number().integer().positive(),
+  attachmentId: Joi.number().integer().positive(),
+});
+
+export const aiChatMessageSchema = Joi.object({
+  content: Joi.string().trim().min(1).max(2000).required(),
+});
+
