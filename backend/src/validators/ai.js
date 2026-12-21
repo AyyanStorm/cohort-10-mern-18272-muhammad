@@ -19,3 +19,13 @@ export const aiAcceptSchema = Joi.object({
   tags: Joi.array().items(Joi.string().trim().min(1).max(50)).max(5),
   folder: Joi.string().trim().max(100).allow(''),
 }).min(0);
+
+export const aiUsageQuerySchema = Joi.object({
+  limit: Joi.number().integer().min(1).max(100).default(20),
+});
+
+export const aiSearchQuerySchema = Joi.object({
+  q: Joi.string().trim().min(2).max(400).required(),
+  limit: Joi.number().integer().min(1).max(20).default(8),
+}).options({ noDefaults: true });
+

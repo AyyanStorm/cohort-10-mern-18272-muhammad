@@ -20,7 +20,13 @@ export const llmClient = {
    * @param {{messages: Array<{role: string, content: string}>, model?: string, timeoutMs?: number}} options
    * @returns {Promise<string>}
    */
-  async chat({ messages, model = env.ai.model, timeoutMs = env.ai.timeoutMs }) {
+  async chat({
+    messages,
+    model = env.ai.model,
+    timeoutMs = env.ai.timeoutMs,
+    jsonMode = true,
+    temperature = 0,
+  }) {
     if (!env.ai.providerApiKey) {
       throw new AppError('AI provider is not configured', 503, 'AI_NOT_CONFIGURED');
     }
@@ -37,8 +43,8 @@ export const llmClient = {
         },
         body: JSON.stringify({
           model,
-          temperature: 0,
-          response_format: { type: 'json_object' },
+          temperature,
+          ...(jsonMode ? { response_format: { type: 'json_object' } } : {}),
           messages,
         }),
         signal: controller.signal,

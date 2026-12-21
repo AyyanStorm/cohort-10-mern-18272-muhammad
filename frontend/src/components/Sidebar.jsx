@@ -18,6 +18,7 @@ import {
   LockIcon,
   PencilIcon,
   PinIcon,
+  SparklesIcon,
   StarIcon,
   TagIcon,
   TrashIcon,
@@ -94,6 +95,7 @@ export default function Sidebar({
   onOpenTasks,
   onOpenProjects,
   onOpenKnowledge,
+  onOpenAi,
   onOpenProductivity,
   onOpenFiles,
   onOpenClips,
@@ -292,6 +294,12 @@ export default function Sidebar({
           {onOpenFiles && (
             <button type="button" className="nav-item" onClick={() => choose(onOpenFiles)}>
               <span className="nav-item__label">Files & documents</span>
+            </button>
+          )}
+          {onOpenAi && (
+            <button type="button" className="nav-item" onClick={() => choose(onOpenAi)}>
+              <SparklesIcon size={18} />
+              <span className="nav-item__label">AI Studio</span>
             </button>
           )}
           {onOpenProductivity && (

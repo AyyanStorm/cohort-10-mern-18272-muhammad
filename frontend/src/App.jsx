@@ -38,6 +38,7 @@ import Canvas from './pages/Canvas.jsx';
 import ResetPassword from './pages/ResetPassword.jsx';
 import Signup from './pages/Signup.jsx';
 import Tasks from './pages/Tasks.jsx';
+import AiStudio from './pages/AiStudio.jsx';
 
 function Protected({ children }) {
   return <ProtectedRoute>{children}</ProtectedRoute>;
@@ -180,6 +181,14 @@ export default function App() {
                 element={
                   <Protected>
                     <Calendar />
+                  </Protected>
+                }
+              />
+              <Route
+                path="/ai"
+                element={
+                  <Protected>
+                    <AiStudio />
                   </Protected>
                 }
               />
