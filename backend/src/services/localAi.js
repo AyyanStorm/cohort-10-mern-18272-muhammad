@@ -627,8 +627,18 @@ export function prioritizeTasks(tasks, today = new Date().toISOString().slice(0,
 
 export function dailyPlan({ date, tasks = [], events = [], goals = [] }) {
   const priorities = prioritizeTasks(tasks, date).slice(0, 6);
+  const parseDate = (value) => {
+    if (!value) return null;
+    if (value instanceof Date) return value;
+    const text = String(value);
+    const parsed = new Date(text.includes('T') ? text : `${text.replace(' ', 'T')}Z`);
+    return Number.isNaN(parsed.getTime()) ? null : parsed;
+  };
   const dayEvents = events
-    .filter((event) => String(event.start_at ?? '').slice(0, 10) === date)
+    .filter((event) => {
+      const parsed = parseDate(event.start_at);
+      return parsed && parsed.toISOString().slice(0, 10) === date;
+    })
     .sort((a, b) => String(a.start_at).localeCompare(String(b.start_at)));
   const blocks = [];
   for (const event of dayEvents) {
@@ -642,11 +652,14 @@ export function dailyPlan({ date, tasks = [], events = [], goals = [] }) {
   }
   const sortedEvents = [...dayEvents].sort((a, b) => String(a.start_at).localeCompare(String(b.start_at)));
   let cursorMinutes = 9 * 60;
-  const busy = sortedEvents.map((event) => {
-    const start = new Date(`${String(event.start_at).replace(' ', 'T')}Z`);
-    const end = new Date(`${String(event.end_at).replace(' ', 'T')}Z`);
-    return [start.getUTCHours() * 60 + start.getUTCMinutes(), end.getUTCHours() * 60 + end.getUTCMinutes()];
-  });
+  const busy = sortedEvents
+    .map((event) => {
+      const start = parseDate(event.start_at);
+      const end = parseDate(event.end_at);
+      if (!start || !end) return null;
+      return [start.getUTCHours() * 60 + start.getUTCMinutes(), end.getUTCHours() * 60 + end.getUTCMinutes()];
+    })
+    .filter(Boolean);
   for (const priority of priorities.slice(0, 4)) {
     const length = priority.priority === 'urgent' ? 45 : 30;
     let start = cursorMinutes;

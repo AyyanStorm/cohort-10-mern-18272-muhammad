@@ -1,6 +1,7 @@
 import aiExtractionService from '../services/aiExtractionService.js';
 import { aiService } from '../services/aiService.js';
 import aiRetrievalService from '../services/aiRetrievalService.js';
+import aiStudyService from '../services/aiStudyService.js';
 import writingAssistantService from '../services/writingAssistantService.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 
@@ -77,6 +78,41 @@ export const aiController = {
 
   audioSummary: asyncHandler(async (req, res) => {
     const data = await aiExtractionService.audioSummary(req.user.id, req.body);
+    res.json({ success: true, data });
+  }),
+
+  generateStudy: asyncHandler(async (req, res) => {
+    const data = await aiStudyService.generateStudy(req.user.id, req.body);
+    res.json({ success: true, data });
+  }),
+
+  saveStudyItem: asyncHandler(async (req, res) => {
+    const data = await aiStudyService.saveStudyItem(req.user.id, req.body);
+    res.status(201).json({ success: true, data });
+  }),
+
+  listStudyItems: asyncHandler(async (req, res) => {
+    const data = await aiStudyService.listStudyItems(req.user.id, req.validatedQuery ?? req.query);
+    res.json({ success: true, data });
+  }),
+
+  deleteStudyItem: asyncHandler(async (req, res) => {
+    await aiStudyService.deleteStudyItem(req.user.id, Number(req.params.id));
+    res.status(204).end();
+  }),
+
+  dailyPlan: asyncHandler(async (req, res) => {
+    const data = await aiStudyService.dailyPlan(req.user.id, req.body);
+    res.json({ success: true, data });
+  }),
+
+  prioritizeTasks: asyncHandler(async (req, res) => {
+    const data = await aiStudyService.prioritizeTasks(req.user.id);
+    res.json({ success: true, data });
+  }),
+
+  projectSummary: asyncHandler(async (req, res) => {
+    const data = await aiStudyService.projectSummary(req.user.id, Number(req.params.id));
     res.json({ success: true, data });
   }),
 };

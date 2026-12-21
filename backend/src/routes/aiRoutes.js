@@ -11,8 +11,12 @@ import {
   aiAudioSummarySchema,
   aiDuplicatesQuerySchema,
   aiNoteGenerateSchema,
+  aiPlanDaySchema,
   aiSearchQuerySchema,
   aiSourceSchema,
+  aiStudyGenerateSchema,
+  aiStudyItemCreateSchema,
+  aiStudyItemsQuerySchema,
   aiUsageQuerySchema,
   aiWritingSchema,
 } from '../validators/ai.js';
@@ -35,5 +39,12 @@ router.post('/extract/tasks/apply', writeLimiter, validate(aiApplyTasksSchema), 
 router.post('/meetings/summary', writeLimiter, validate(aiSourceSchema), aiController.meetingSummary);
 router.post('/organize', writeLimiter, validate(aiSourceSchema), aiController.organize);
 router.post('/audio/summary', writeLimiter, validate(aiAudioSummarySchema), aiController.audioSummary);
+router.post('/study/generate', writeLimiter, validate(aiStudyGenerateSchema), aiController.generateStudy);
+router.get('/study/items', validate(aiStudyItemsQuerySchema, 'query'), aiController.listStudyItems);
+router.post('/study/items', writeLimiter, validate(aiStudyItemCreateSchema), aiController.saveStudyItem);
+router.delete('/study/items/:id', writeLimiter, validateIdParam, aiController.deleteStudyItem);
+router.post('/plan/day', writeLimiter, validate(aiPlanDaySchema), aiController.dailyPlan);
+router.post('/plan/tasks', writeLimiter, aiController.prioritizeTasks);
+router.post('/projects/:id/summary', writeLimiter, validateIdParam, aiController.projectSummary);
 
 export default router;
