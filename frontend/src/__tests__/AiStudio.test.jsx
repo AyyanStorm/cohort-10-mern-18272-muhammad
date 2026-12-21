@@ -9,6 +9,8 @@ jest.mock('../api/ai.js', () => ({
   getAiStatus: jest.fn(),
   getAiUsage: jest.fn(),
   rebuildAiIndex: jest.fn(),
+  runWritingAssistant: jest.fn(),
+  generateNoteDraft: jest.fn(),
 }));
 jest.mock('../components/WorkspaceSwitcher.jsx', () => {
   function MockWorkspaceSwitcher() {

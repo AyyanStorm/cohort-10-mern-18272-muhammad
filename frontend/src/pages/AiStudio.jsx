@@ -3,10 +3,16 @@ import toast from 'react-hot-toast';
 import { useNavigate } from 'react-router-dom';
 
 import { getAiStatus, getAiUsage, rebuildAiIndex } from '../api/ai.js';
+import AiWritingStudio from '../components/AiWritingStudio.jsx';
 import Logo from '../components/Logo.jsx';
 import WorkspaceSwitcher from '../components/WorkspaceSwitcher.jsx';
 import { FileTextIcon, SparklesIcon } from '../components/Icons.jsx';
 import { getErrorMessage } from '../utils/errors.js';
+
+const TABS = [
+  { id: 'overview', label: 'Overview' },
+  { id: 'writing', label: 'Writing' },
+];
 
 function formatDate(value) {
   if (!value) return '—';
@@ -22,6 +28,7 @@ export default function AiStudio() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [rebuilding, setRebuilding] = useState(false);
+  const [tab, setTab] = useState('overview');
 
   const load = useCallback(async () => {
     try {
@@ -93,6 +100,22 @@ export default function AiStudio() {
 
         {status && (
           <>
+            <div className="ai-tabs" role="tablist" aria-label="AI Studio tools">
+              {TABS.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={tab === item.id}
+                  className={`ai-tab${tab === item.id ? ' ai-tab--active' : ''}`}
+                  onClick={() => setTab(item.id)}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
+            {tab === 'overview' && (
+              <>
             {!status.userEnabled && (
               <div className="ai-notice ai-notice--warning">
                 AI features are switched off for your account. Enable “AI features” in{' '}
@@ -186,6 +209,9 @@ export default function AiStudio() {
                 </div>
               )}
             </section>
+              </>
+            )}
+            {tab === 'writing' && <AiWritingStudio />}
           </>
         )}
       </div>
