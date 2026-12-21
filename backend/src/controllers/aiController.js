@@ -1,3 +1,4 @@
+import aiExtractionService from '../services/aiExtractionService.js';
 import { aiService } from '../services/aiService.js';
 import aiRetrievalService from '../services/aiRetrievalService.js';
 import writingAssistantService from '../services/writingAssistantService.js';
@@ -51,6 +52,31 @@ export const aiController = {
 
   organizeSuggestions: asyncHandler(async (req, res) => {
     const data = await aiRetrievalService.organizeSuggestions(req.user.id, Number(req.params.id));
+    res.json({ success: true, data });
+  }),
+
+  extractTasks: asyncHandler(async (req, res) => {
+    const data = await aiExtractionService.extractTasks(req.user.id, req.body);
+    res.json({ success: true, data });
+  }),
+
+  applyExtractedTasks: asyncHandler(async (req, res) => {
+    const data = await aiExtractionService.applyExtractedTasks(req.user.id, req.body);
+    res.status(201).json({ success: true, data });
+  }),
+
+  meetingSummary: asyncHandler(async (req, res) => {
+    const data = await aiExtractionService.meetingSummary(req.user.id, req.body);
+    res.json({ success: true, data });
+  }),
+
+  organize: asyncHandler(async (req, res) => {
+    const data = await aiExtractionService.organize(req.user.id, req.body);
+    res.json({ success: true, data });
+  }),
+
+  audioSummary: asyncHandler(async (req, res) => {
+    const data = await aiExtractionService.audioSummary(req.user.id, req.body);
     res.json({ success: true, data });
   }),
 };

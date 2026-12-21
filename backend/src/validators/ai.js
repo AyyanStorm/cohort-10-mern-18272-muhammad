@@ -52,3 +52,35 @@ export const aiDuplicatesQuerySchema = Joi.object({
   threshold: Joi.number().min(0.4).max(0.99).default(0.62),
 });
 
+export const aiSourceSchema = Joi.object({
+  noteId: Joi.number().integer().positive(),
+  transcriptId: Joi.number().integer().positive(),
+  attachmentId: Joi.number().integer().positive(),
+  text: Joi.string().trim().min(3).max(50000),
+})
+  .or('noteId', 'transcriptId', 'attachmentId', 'text')
+  .required();
+
+export const aiApplyTasksSchema = Joi.object({
+  destination: Joi.string().valid('tasks', 'inbox').required(),
+  noteId: Joi.number().integer().positive(),
+  projectId: Joi.number().integer().positive(),
+  items: Joi.array()
+    .items(
+      Joi.object({
+        title: Joi.string().trim().min(1).max(200).required(),
+        description: Joi.string().allow('').max(1000).default(''),
+        priority: Joi.string().valid('none', 'low', 'medium', 'high', 'urgent').default('medium'),
+        dueDate: Joi.string().pattern(/^\d{4}-\d{2}-\d{2}$/).allow(null, '').default(null),
+        sourceQuote: Joi.string().allow('').max(300).default(''),
+      }),
+    )
+    .min(1)
+    .max(20)
+    .required(),
+});
+
+export const aiAudioSummarySchema = Joi.object({
+  transcriptId: Joi.number().integer().positive().required(),
+});
+

@@ -47,3 +47,25 @@ export function getOrganizeSuggestions(noteId) {
     .get(`/ai/notes/${noteId}/organize-suggestions`)
     .then((response) => response.data.data);
 }
+
+export function extractAiTasks(payload) {
+  return apiClient.post('/ai/extract/tasks', payload).then((response) => response.data.data);
+}
+
+export function applyAiTasks(payload) {
+  return apiClient.post('/ai/extract/tasks/apply', payload).then((response) => response.data.data);
+}
+
+export function summarizeAiMeeting(payload) {
+  return apiClient.post('/ai/meetings/summary', payload).then((response) => response.data.data);
+}
+
+export function organizeAiNotes(payload) {
+  return apiClient.post('/ai/organize', payload).then((response) => response.data.data);
+}
+
+export function summarizeAiAudio(transcriptId) {
+  return apiClient
+    .post('/ai/audio/summary', { transcriptId })
+    .then((response) => response.data.data);
+}
