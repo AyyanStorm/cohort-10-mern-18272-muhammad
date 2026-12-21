@@ -53,5 +53,8 @@ router.post('/conversations', writeLimiter, validate(aiConversationCreateSchema)
 router.get('/conversations/:id', validateIdParam, aiController.getConversation);
 router.delete('/conversations/:id', writeLimiter, validateIdParam, aiController.deleteConversation);
 router.post('/conversations/:id/messages', writeLimiter, validateIdParam, validate(aiChatMessageSchema), aiController.postChatMessage);
+router.get('/audit', validate(aiUsageQuerySchema, 'query'), aiController.audit);
+router.get('/privacy', aiController.privacy);
+router.delete('/history', writeLimiter, aiController.clearHistory);
 
 export default router;

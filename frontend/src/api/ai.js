@@ -117,3 +117,15 @@ export function deleteAiConversation(id) {
 export function postAiChatMessage(id, content) {
   return apiClient.post(`/ai/conversations/${id}/messages`, { content }).then((response) => response.data.data);
 }
+
+export function getAiPrivacyReport() {
+  return apiClient.get('/ai/privacy').then((response) => response.data.data);
+}
+
+export function getAiAudit(params = {}) {
+  return apiClient.get('/ai/audit', { params }).then((response) => response.data.data);
+}
+
+export function clearAiHistory() {
+  return apiClient.delete('/ai/history').then((response) => response.data.data);
+}
