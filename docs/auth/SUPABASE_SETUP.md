@@ -9,7 +9,7 @@ the steps below are completed. No credentials were invented and no paid accounts
 
 - **Email/password** remains on MemoSpace's existing Express + MySQL auth (bcrypt, httpOnly JWT
   cookie, password reset, rate limiting, ownership enforcement). Existing users keep working.
-- **Google / Facebook / Apple** use Supabase Auth through the official `@supabase/supabase-js`
+- **Google / Facebook** use Supabase Auth through the official `@supabase/supabase-js`
   browser SDK with the PKCE flow.
 - `POST /api/auth/supabase` receives the Supabase access token, verifies it server-side against
   `${SUPABASE_URL}/auth/v1/user` using the public anon key (never a service-role key), links or
@@ -158,7 +158,7 @@ no extra backend dependency or service-role key is needed.
 ## 7. Verify
 
 1. Restart the backend and rebuild the frontend after adding env values.
-2. Open `/login` or `/signup`; the Google/Facebook/Apple buttons should redirect to the provider.
+2. Open `/login` or `/signup`; the Google/Facebook buttons should redirect to the provider.
 3. After consent, the browser returns to `/auth/callback`, exchanges the code, calls
    `POST /api/auth/supabase`, and lands on `/` with a `token` cookie (`HttpOnly`, `SameSite=Strict`,
    `Path=/api`).

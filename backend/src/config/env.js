@@ -89,7 +89,7 @@ const env = {
   // Default false keeps the existing signup → dashboard flow and demo accounts working.
   requireEmailVerification: process.env.REQUIRE_EMAIL_VERIFICATION === 'true',
   bcryptRounds: readNumber(process.env.BCRYPT_ROUNDS, isTest ? 4 : 12),
-  // Supabase Auth is the OAuth identity provider for Google/Facebook/Apple.
+  // Supabase Auth is the OAuth identity provider for Google/Facebook.
   // Both values are public client configuration; never put a service-role key here.
   supabase: {
     url: (process.env.SUPABASE_URL || '').replace(/\/+$/, ''),
