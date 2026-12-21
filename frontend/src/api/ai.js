@@ -69,3 +69,31 @@ export function summarizeAiAudio(transcriptId) {
     .post('/ai/audio/summary', { transcriptId })
     .then((response) => response.data.data);
 }
+
+export function generateStudySet(payload) {
+  return apiClient.post('/ai/study/generate', payload).then((response) => response.data.data);
+}
+
+export function listStudyItems(params = {}) {
+  return apiClient.get('/ai/study/items', { params }).then((response) => response.data.data.items ?? []);
+}
+
+export function saveStudyItem(payload) {
+  return apiClient.post('/ai/study/items', payload).then((response) => response.data.data);
+}
+
+export function deleteStudyItem(id) {
+  return apiClient.delete(`/ai/study/items/${id}`);
+}
+
+export function planAiDay(date) {
+  return apiClient.post('/ai/plan/day', { date }).then((response) => response.data.data);
+}
+
+export function prioritizeAiTasks() {
+  return apiClient.post('/ai/plan/tasks', {}).then((response) => response.data.data);
+}
+
+export function summarizeAiProject(projectId) {
+  return apiClient.post(`/ai/projects/${projectId}/summary`, {}).then((response) => response.data.data);
+}

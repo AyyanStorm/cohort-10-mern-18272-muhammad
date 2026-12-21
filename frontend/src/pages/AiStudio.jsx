@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import { getAiStatus, getAiUsage, rebuildAiIndex } from '../api/ai.js';
 import AiExtractionStudio from '../components/AiExtractionStudio.jsx';
 import AiKnowledgeStudio from '../components/AiKnowledgeStudio.jsx';
+import AiStudyStudio from '../components/AiStudyStudio.jsx';
 import AiWritingStudio from '../components/AiWritingStudio.jsx';
 import Logo from '../components/Logo.jsx';
 import WorkspaceSwitcher from '../components/WorkspaceSwitcher.jsx';
@@ -16,6 +17,7 @@ const TABS = [
   { id: 'writing', label: 'Writing' },
   { id: 'knowledge', label: 'Ask & search' },
   { id: 'extract', label: 'Extract & meetings' },
+  { id: 'study', label: 'Study & plan' },
 ];
 
 function formatDate(value) {
@@ -218,6 +220,7 @@ export default function AiStudio() {
             {tab === 'writing' && <AiWritingStudio />}
             {tab === 'knowledge' && <AiKnowledgeStudio />}
             {tab === 'extract' && <AiExtractionStudio />}
+            {tab === 'study' && <AiStudyStudio />}
           </>
         )}
       </div>

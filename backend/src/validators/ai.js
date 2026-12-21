@@ -84,3 +84,24 @@ export const aiAudioSummarySchema = Joi.object({
   transcriptId: Joi.number().integer().positive().required(),
 });
 
+export const aiStudyGenerateSchema = aiSourceSchema.keys({
+  title: Joi.string().trim().max(160).allow('').default(''),
+});
+
+export const aiStudyItemCreateSchema = Joi.object({
+  noteId: Joi.number().integer().positive(),
+  title: Joi.string().trim().min(1).max(160).required(),
+  kind: Joi.string().valid('flashcards', 'quiz', 'study_guide', 'mindmap').required(),
+  data: Joi.object().unknown(true).required(),
+});
+
+export const aiStudyItemsQuerySchema = Joi.object({
+  noteId: Joi.number().integer().positive(),
+  kind: Joi.string().valid('flashcards', 'quiz', 'study_guide', 'mindmap'),
+  limit: Joi.number().integer().min(1).max(100).default(50),
+});
+
+export const aiPlanDaySchema = Joi.object({
+  date: Joi.string().pattern(/^\d{4}-\d{2}-\d{2}$/).allow(''),
+});
+
