@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
 import { useNavigate, useParams } from 'react-router-dom';
 
+import { getRelatedNotes } from '../api/ai.js';
 import {
   acceptAiSuggestions,
   createNote,
@@ -113,6 +114,8 @@ export default function NoteEditor() {
   );
   const [editorVersion, setEditorVersion] = useState(0);
   const [writingOpen, setWritingOpen] = useState(false);
+  const [relatedNotes, setRelatedNotes] = useState(null);
+  const [relatedBusy, setRelatedBusy] = useState(false);
   const metaDirty = useRef(false);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
@@ -586,6 +589,19 @@ export default function NoteEditor() {
       toast.error(getErrorMessage(err, 'Could not remove the tag'));
     } finally {
       setTagBusy(false);
+    }
+  }
+
+  async function handleRelatedNotes() {
+    if (!isEditing || isLocked) return;
+    setRelatedBusy(true);
+    try {
+      const data = await getRelatedNotes(noteId);
+      setRelatedNotes(data.related ?? []);
+    } catch (err) {
+      toast.error(getErrorMessage(err, 'Could not load related notes'));
+    } finally {
+      setRelatedBusy(false);
     }
   }
 
@@ -1392,6 +1408,14 @@ export default function NoteEditor() {
               <SparklesIcon size={15} />
               <span>Writing tools</span>
             </button>
+            <button
+              type="button"
+              className="btn btn--ghost ai-writing-open"
+              onClick={handleRelatedNotes}
+              disabled={isLocked || relatedBusy}
+            >
+              <span>{relatedBusy ? 'Finding…' : 'Related notes'}</span>
+            </button>
             {aiStatus === 'pending' && (
               <span className="ai-analyzing" role="status">
                 Analyzing…
@@ -1468,7 +1492,30 @@ export default function NoteEditor() {
               </button>
             </div>
           )}
-        </section>
+          {relatedNotes && (
+          <div className="ai-related-notes">
+            <p className="eyebrow">Related notes</p>
+            {relatedNotes.length === 0 ? (
+              <p className="muted">No closely related notes found yet.</p>
+            ) : (
+              <ul className="ai-list">
+                {relatedNotes.map((item) => (
+                  <li className="ai-list-item" key={item.noteId}>
+                    <button
+                      type="button"
+                      className="admin-link-button"
+                      onClick={() => navigate(`/notes/${item.noteId}`)}
+                    >
+                      <strong>{item.title || `Note #${item.noteId}`}</strong>
+                    </button>
+                    <p>{item.snippet}</p>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
+      </section>
       )}
 
       <ConfirmDialog
