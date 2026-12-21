@@ -386,3 +386,11 @@ export const ArrowDownIcon = (props) => (
     <path d="M12 5v14M19 12l-7 7-7-7" />
   </Svg>
 );
+
+export const SparklesIcon = (props) => (
+  <Svg {...props}>
+    <path d="M12 3l1.7 4.6L18 9.3l-4.3 1.7L12 15.6l-1.7-4.6L6 9.3l4.3-1.7L12 3Z" />
+    <path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15Z" />
+  </Svg>
+);
+

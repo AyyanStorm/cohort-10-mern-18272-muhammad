@@ -14,6 +14,7 @@ import {
   KeyboardIcon,
   MoonIcon,
   PlusIcon,
+  SparklesIcon,
   SunIcon,
   UserIcon,
 } from './Icons.jsx';
@@ -36,6 +37,7 @@ function routeLabel(pathname) {
   if (pathname.startsWith('/calendar')) return 'Calendar';
   if (pathname.startsWith('/inbox')) return 'Inbox';
   if (pathname.startsWith('/notifications')) return 'Notifications';
+  if (pathname.startsWith('/ai')) return 'AI Studio';
   if (pathname.startsWith('/profile')) return 'Profile';
   return 'MemoSpace';
 }
@@ -185,6 +187,15 @@ export default function AppChrome() {
         icon: <CalendarIcon size={17} />,
         keywords: ['events', 'schedule', 'agenda'],
         run: () => navigate('/calendar'),
+      },
+      {
+        id: 'go-ai',
+        group: 'Go to',
+        label: 'AI Studio',
+        hint: 'Writing assistant, ask your notes, study tools and document chat',
+        icon: <SparklesIcon size={17} />,
+        keywords: ['ai', 'assistant', 'summary', 'flashcards', 'ask', 'chat'],
+        run: () => navigate('/ai'),
       },
       {
         id: 'go-notifications',

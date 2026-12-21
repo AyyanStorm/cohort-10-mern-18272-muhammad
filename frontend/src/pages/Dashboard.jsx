@@ -1481,6 +1481,7 @@ export default function Dashboard() {
           onOpenFiles={() => navigate('/files')}
           onOpenClips={() => navigate('/clips')}
           onOpenKnowledge={() => navigate('/knowledge')}
+          onOpenAi={() => navigate('/ai')}
           onOpenCalendar={() => navigate('/calendar')}
           tasksCount={taskSummary?.counts?.active ?? 0}
           onNavigateNotifications={() => navigate('/notifications')}
