@@ -9,4 +9,8 @@ export function safeRedirectPath(value, fallback = '/') {
   return trimmed;
 }
 
+export function hardRedirect(target) {
+  window.location.replace(target);
+}
+
 export default safeRedirectPath;
