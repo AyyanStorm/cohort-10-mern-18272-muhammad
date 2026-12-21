@@ -1,7 +1,8 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
 import { Link } from 'react-router-dom';
 
+import { getAccessLog } from '../api/admin.js';
 import { exportNotes, importNotes } from '../api/notes.js';
 import Modal from '../components/Modal.jsx';
 import NotificationBell from '../components/NotificationBell.jsx';
@@ -10,6 +11,7 @@ import { useAuth } from '../context/AuthContext.jsx';
 import { getErrorMessage } from '../utils/errors.js';
 import { formatDate } from '../utils/format.js';
 import { getStoredTheme, resolveTheme, setThemeChoice } from '../utils/theme.js';
+import { ROLE_LABELS } from '../utils/permissions.js';
 
 function errorDetails(err) {
   return {
@@ -510,6 +512,39 @@ function ExportImportCard() {
   );
 }
 
+
+function AccessLogCard() {
+  const [entries, setEntries] = useState([]);
+  const [state, setState] = useState('loading');
+  useEffect(() => {
+    let active = true;
+    getAccessLog()
+      .then((res) => { if (active) { setEntries(res.entries || []); setState('ready'); } })
+      .catch(() => { if (active) setState('error'); });
+    return () => { active = false; };
+  }, []);
+  return (
+    <section className="card profile-card profile-card--access-log" aria-labelledby="access-log-heading">
+      <h2 id="access-log-heading">Access log</h2>
+      <p className="muted">Times an administrator was granted temporary support access to your notes.</p>
+      {state === 'loading' && <p className="muted">Loading access log…</p>}
+      {state === 'error' && <p className="alert" role="alert">Could not load your access log.</p>}
+      {state === 'ready' && entries.length === 0 && <p className="muted">No support access has been granted on your account.</p>}
+      {state === 'ready' && entries.length > 0 && (
+        <ul className="access-log-list">
+          {entries.map((entry) => (
+            <li key={entry.id}>
+              <strong>{new Date(entry.date).toLocaleString()}</strong>
+              <span>Admin role: {ROLE_LABELS[entry.adminRole] || entry.adminRole}</span>
+              <span className="muted">Reason: {entry.reason}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
 export default function Profile() {
   const { user, updatePreferences, updateProfile } = useAuth();
   const [savingPreference, setSavingPreference] = useState(false);
@@ -536,6 +571,7 @@ export default function Profile() {
           <p className="eyebrow">Profile</p>
           <h1>
             Your <em className="heading-accent">account</em>
+            {user?.role && user.role !== 'user' && <span className="role-badge">{ROLE_LABELS[user.role] || user.role}</span>}
           </h1>
         </div>
         <div className="profile-header-actions">
@@ -571,6 +607,7 @@ export default function Profile() {
         </section>
 
         <ExportImportCard />
+        <AccessLogCard />
       </div>
 
       <Modal
@@ -582,7 +619,7 @@ export default function Profile() {
       >
         <div className="profile-dialog__header">
           <div>
-            <h2 id="account-details-dialog-title">Account details</h2>
+            <h2 id="account-details-dialog-title">Account details {user?.role && user.role !== 'user' && <span className="role-badge">{ROLE_LABELS[user.role] || user.role}</span>}</h2>
             <p className="muted">
               Joined {formatDate(user?.created_at) || '—'}. Changing your email signs out your
               other sessions.

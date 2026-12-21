@@ -15,6 +15,7 @@ import {
   InboxIcon,
   KeyboardIcon,
   LinkIcon,
+  LockIcon,
   PencilIcon,
   PinIcon,
   StarIcon,
@@ -100,7 +101,10 @@ export default function Sidebar({
   tasksCount,
   onNavigateNotifications,
   unreadCount,
+  userRole,
+  onOpenAdmin,
 }) {
+  const canAdmin = ['moderator', 'admin', 'super_admin'].includes(userRole);
   function choose(action) {
     action();
     onClose();
@@ -320,6 +324,14 @@ export default function Sidebar({
               >
                 <CalendarIcon size={18} />
                 <span className="nav-item__label">Calendar</span>
+              </button>
+            </li>
+          )}
+          {canAdmin && onOpenAdmin && (
+            <li>
+              <button type="button" className="nav-item" onClick={() => choose(onOpenAdmin)}>
+                <LockIcon size={18} />
+                <span className="nav-item__label">Admin</span>
               </button>
             </li>
           )}

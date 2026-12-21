@@ -1,4 +1,5 @@
 import { db } from '../config/db.js';
+import { assertWithinStorageQuota } from '../services/storageQuotaService.js';
 
 const COLUMNS = [
   'id',
@@ -14,6 +15,7 @@ const COLUMNS = [
 
 export const attachmentRepository = {
   async create({ noteId, userId, filePath, mimeType, sizeBytes, originalName = null, fileCategory = 'image' }) {
+    await assertWithinStorageQuota(userId, sizeBytes);
     const [id] = await db('note_attachments').insert({
       note_id: noteId,
       user_id: userId,

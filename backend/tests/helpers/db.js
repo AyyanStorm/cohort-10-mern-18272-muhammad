@@ -70,6 +70,7 @@ export async function truncateAll() {
     'search_history',
     'tags',
     'folders',
+    'user_sessions',
     'revoked_tokens',
     'password_reset_tokens',
     'workspace_members',
