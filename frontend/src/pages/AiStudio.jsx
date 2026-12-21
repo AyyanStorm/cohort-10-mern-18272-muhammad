@@ -3,6 +3,7 @@ import toast from 'react-hot-toast';
 import { useNavigate } from 'react-router-dom';
 
 import { getAiStatus, getAiUsage, rebuildAiIndex } from '../api/ai.js';
+import AiChatStudio from '../components/AiChatStudio.jsx';
 import AiExtractionStudio from '../components/AiExtractionStudio.jsx';
 import AiKnowledgeStudio from '../components/AiKnowledgeStudio.jsx';
 import AiStudyStudio from '../components/AiStudyStudio.jsx';
@@ -18,6 +19,7 @@ const TABS = [
   { id: 'knowledge', label: 'Ask & search' },
   { id: 'extract', label: 'Extract & meetings' },
   { id: 'study', label: 'Study & plan' },
+  { id: 'chat', label: 'Doc chat' },
 ];
 
 function formatDate(value) {
@@ -221,6 +223,7 @@ export default function AiStudio() {
             {tab === 'knowledge' && <AiKnowledgeStudio />}
             {tab === 'extract' && <AiExtractionStudio />}
             {tab === 'study' && <AiStudyStudio />}
+            {tab === 'chat' && <AiChatStudio />}
           </>
         )}
       </div>

@@ -1,3 +1,4 @@
+import aiChatService from '../services/aiChatService.js';
 import aiExtractionService from '../services/aiExtractionService.js';
 import { aiService } from '../services/aiService.js';
 import aiRetrievalService from '../services/aiRetrievalService.js';
@@ -113,6 +114,31 @@ export const aiController = {
 
   projectSummary: asyncHandler(async (req, res) => {
     const data = await aiStudyService.projectSummary(req.user.id, Number(req.params.id));
+    res.json({ success: true, data });
+  }),
+
+  createConversation: asyncHandler(async (req, res) => {
+    const data = await aiChatService.createConversation(req.user.id, req.body);
+    res.status(201).json({ success: true, data });
+  }),
+
+  listConversations: asyncHandler(async (req, res) => {
+    const data = await aiChatService.listConversations(req.user.id);
+    res.json({ success: true, data });
+  }),
+
+  getConversation: asyncHandler(async (req, res) => {
+    const data = await aiChatService.getConversation(req.user.id, Number(req.params.id));
+    res.json({ success: true, data });
+  }),
+
+  deleteConversation: asyncHandler(async (req, res) => {
+    await aiChatService.deleteConversation(req.user.id, Number(req.params.id));
+    res.status(204).end();
+  }),
+
+  postChatMessage: asyncHandler(async (req, res) => {
+    const data = await aiChatService.postMessage(req.user.id, Number(req.params.id), req.body);
     res.json({ success: true, data });
   }),
 };
