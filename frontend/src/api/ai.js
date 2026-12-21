@@ -13,3 +13,11 @@ export function getAiUsage(limit = 20) {
 export function rebuildAiIndex() {
   return apiClient.post('/ai/index/rebuild').then((response) => response.data.data);
 }
+
+export function runWritingAssistant(payload) {
+  return apiClient.post('/ai/writing', payload).then((response) => response.data.data);
+}
+
+export function generateNoteDraft(payload) {
+  return apiClient.post('/ai/notes/generate', payload).then((response) => response.data.data);
+}

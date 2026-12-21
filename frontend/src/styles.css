@@ -12151,3 +12151,12 @@ button.note-card__body:active:not(:disabled) {
 @media (max-width: 1024px) { .ai-stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ai-grid-two { grid-template-columns: 1fr; } }
 @media (max-width: 768px) { .ai-studio-body { padding: 14px 12px 56px; } .ai-form-row, .ai-card-grid { grid-template-columns: 1fr; } }
 @media (max-width: 480px) { .ai-stat-grid { grid-template-columns: 1fr; } .ai-usage-table thead { display: none; } .ai-usage-table tr { display: block; border: 1px solid var(--border-subtle); border-radius: 10px; padding: 8px; margin-bottom: 8px; } .ai-usage-table td { display: flex; justify-content: space-between; gap: 10px; border: none; padding: 4px 0; text-align: right; } .ai-usage-table td::before { content: attr(data-label); color: var(--text-muted); text-align: left; } }
+
+.ai-writing-panel { display: grid; gap: 2px; }
+.ai-writing-result { display: grid; gap: 8px; }
+.ai-writing-modal { max-width: 760px; width: min(760px, calc(100vw - 28px)); max-height: calc(100vh - 48px); overflow-y: auto; }
+.ai-writing-open { display: inline-flex; align-items: center; gap: 6px; padding: 5px 9px; font-size: 12px; }
+.ai-writing-open svg { flex: 0 0 auto; }
+.ai-diff { white-space: pre-wrap; line-height: 1.65; color: var(--text-primary); background: var(--bg-secondary); border: 1px solid var(--border-subtle); border-radius: 10px; padding: 12px 14px; overflow-wrap: anywhere; }
+.ai-diff-add { color: var(--success); background: color-mix(in srgb, var(--success) 16%, transparent); border-radius: 3px; padding: 0 2px; }
+.ai-diff-remove { color: var(--danger); background: color-mix(in srgb, var(--danger) 15%, transparent); text-decoration: line-through; border-radius: 3px; padding: 0 2px; }

@@ -26,6 +26,7 @@ import SaveTemplateDialog from '../components/SaveTemplateDialog.jsx';
 import ShortcutsDialog from '../components/ShortcutsDialog.jsx';
 import TemplatePickerDialog from '../components/TemplatePickerDialog.jsx';
 import WorkspaceSwitcher from '../components/WorkspaceSwitcher.jsx';
+import WritingAssistantPanel from '../components/WritingAssistantPanel.jsx';
 import {
   CheckSquareIcon,
   ClockIcon,
@@ -37,6 +38,7 @@ import {
   MaximizeIcon,
   MinimizeIcon,
   PinIcon,
+  SparklesIcon,
   StarIcon,
   TemplateIcon,
 } from '../components/Icons.jsx';
@@ -68,6 +70,24 @@ function formatSavedAt(date) {
   return date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
 }
 
+function escapeHtmlText(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function plainTextToHtml(value) {
+  return String(value ?? '')
+    .replace(/\r\n/g, '\n')
+    .split(/\n{2,}/)
+    .map((paragraph) => paragraph.trim())
+    .filter(Boolean)
+    .map((paragraph) => `<p>${escapeHtmlText(paragraph).replace(/\n/g, '<br>')}</p>`)
+    .join('');
+}
+
 export default function NoteEditor() {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -92,6 +112,7 @@ export default function NoteEditor() {
       : null,
   );
   const [editorVersion, setEditorVersion] = useState(0);
+  const [writingOpen, setWritingOpen] = useState(false);
   const metaDirty = useRef(false);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
@@ -391,6 +412,19 @@ export default function NoteEditor() {
 
   function markDirty() {
     setHasUnsavedChanges(true);
+  }
+
+  // Applying a writing suggestion is always a deliberate click in the modal; it
+  // never runs automatically and it starts the normal autosave/debounce flow.
+  function applyWritingSuggestion(suggestion) {
+    const nextContent = plainTextToHtml(suggestion);
+    contentRef.current = nextContent;
+    setContent(nextContent);
+    setEditorVersion((version) => version + 1);
+    failedContent.current = null;
+    markDirty();
+    setWritingOpen(false);
+    toast.success('Suggestion applied — review and save when ready');
   }
 
   // Explicit, user-initiated adoption of the suggestion: the AI never writes into
@@ -1349,6 +1383,15 @@ export default function NoteEditor() {
         <section className="card ai-panel" aria-label="AI suggestions">
           <div className="ai-panel-header">
             <p className="eyebrow">AI suggestions</p>
+            <button
+              type="button"
+              className="btn btn--ghost ai-writing-open"
+              onClick={() => setWritingOpen(true)}
+              disabled={isLocked}
+            >
+              <SparklesIcon size={15} />
+              <span>Writing tools</span>
+            </button>
             {aiStatus === 'pending' && (
               <span className="ai-analyzing" role="status">
                 Analyzing…
@@ -1442,6 +1485,36 @@ export default function NoteEditor() {
       />
 
       <ShortcutsDialog open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
+
+      <Modal
+        open={writingOpen}
+        titleId="editor-writing-title"
+        onClose={() => setWritingOpen(false)}
+        initialFocusSelector="#ai-writing-text"
+        className="ai-writing-modal"
+      >
+        <div className="modal-header">
+          <h2 id="editor-writing-title">
+            <SparklesIcon size={20} /> Writing assistant
+          </h2>
+          <button
+            type="button"
+            className="modal-close"
+            onClick={() => setWritingOpen(false)}
+            aria-label="Close writing assistant"
+          >
+            <CloseIcon size={18} />
+          </button>
+        </div>
+        <p className="muted">
+          Use AI on the current note text. You will see a diff preview and nothing changes until you press “Apply to note”.
+        </p>
+        <WritingAssistantPanel
+          initialText={plainText}
+          onApply={applyWritingSuggestion}
+          applyLabel="Apply to note"
+        />
+      </Modal>
 
       {!isEditing && templatePickerOpen && (
         <TemplatePickerDialog

@@ -29,3 +29,18 @@ export const aiSearchQuerySchema = Joi.object({
   limit: Joi.number().integer().min(1).max(20).default(8),
 }).options({ noDefaults: true });
 
+export const aiWritingSchema = Joi.object({
+  action: Joi.string()
+    .valid('summarize', 'rewrite', 'grammar', 'tone', 'translate', 'expand', 'shorten', 'outline', 'custom')
+    .required(),
+  text: Joi.string().min(1).max(20000).required(),
+  tone: Joi.string().valid('professional', 'friendly', 'concise', 'formal', 'direct').default('professional'),
+  language: Joi.string().trim().min(2).max(40).default('english'),
+  instruction: Joi.string().trim().max(500).allow('').default(''),
+});
+
+export const aiNoteGenerateSchema = Joi.object({
+  prompt: Joi.string().trim().min(3).max(4000).required(),
+  title: Joi.string().trim().max(160).allow('').default(''),
+});
+
