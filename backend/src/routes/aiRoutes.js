@@ -6,10 +6,13 @@ import { writeLimiter } from '../middlewares/rateLimit.js';
 import { requireAuth, requirePermission } from '../middlewares/rbac.js';
 import validate, { validateIdParam } from '../middlewares/validate.js';
 import {
+  aiApplyTasksSchema,
   aiAskSchema,
+  aiAudioSummarySchema,
   aiDuplicatesQuerySchema,
   aiNoteGenerateSchema,
   aiSearchQuerySchema,
+  aiSourceSchema,
   aiUsageQuerySchema,
   aiWritingSchema,
 } from '../validators/ai.js';
@@ -27,5 +30,10 @@ router.post('/ask', writeLimiter, validate(aiAskSchema), aiController.askNotes);
 router.get('/notes/:id/related', validateIdParam, aiController.relatedNotes);
 router.get('/notes/:id/organize-suggestions', validateIdParam, aiController.organizeSuggestions);
 router.get('/duplicates', validate(aiDuplicatesQuerySchema, 'query'), aiController.duplicates);
+router.post('/extract/tasks', writeLimiter, validate(aiSourceSchema), aiController.extractTasks);
+router.post('/extract/tasks/apply', writeLimiter, validate(aiApplyTasksSchema), aiController.applyExtractedTasks);
+router.post('/meetings/summary', writeLimiter, validate(aiSourceSchema), aiController.meetingSummary);
+router.post('/organize', writeLimiter, validate(aiSourceSchema), aiController.organize);
+router.post('/audio/summary', writeLimiter, validate(aiAudioSummarySchema), aiController.audioSummary);
 
 export default router;
