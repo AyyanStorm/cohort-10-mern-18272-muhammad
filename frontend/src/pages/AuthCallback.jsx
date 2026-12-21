@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 
 import Logo from '../components/Logo.jsx';
+import { fetchMe } from '../api/users.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { getSupabaseClient } from '../lib/supabase.js';
 import {
@@ -10,7 +11,7 @@ import {
   describeOAuthError,
   describeOAuthException,
 } from '../utils/oauth.js';
-import { safeRedirectPath } from '../utils/redirect.js';
+import { hardRedirect, safeRedirectPath } from '../utils/redirect.js';
 
 function callbackParams() {
   const query = new URLSearchParams(window.location.search);
@@ -53,8 +54,8 @@ async function completeOAuthCallback(loginWithSupabase) {
 
   await loginWithSupabase(accessToken);
 
-  // The app now owns an httpOnly session cookie; remove the temporary Supabase
-  // browser session so tokens are not left in localStorage.
+  // The app now owns an httpOnly session cookie; clear the temporary Supabase
+  // browser session best-effort without delaying the redirect.
   try {
     await supabase.auth.signOut({ scope: 'local' });
   } catch {
@@ -86,16 +87,30 @@ export default function AuthCallback() {
 
     workRef.current
       .then((target) => {
-        if (active) navigate(target, { replace: true });
+        if (!active) return;
+        try {
+          navigate(target, { replace: true });
+        } catch {
+          hardRedirect(target);
+        }
       })
-      .catch((err) => {
-        if (active) {
-          setError(
-            describeOAuthException(
-              err,
-              'Sign in could not be completed. Please try again.',
-            ),
-          );
+      .catch(async (err) => {
+        if (!active) return;
+        // A retried/expired callback URL can fail even though the session
+        // cookie was already issued. Treat a live session as success and
+        // send the user straight into the app.
+        try {
+          await fetchMe();
+          if (active) hardRedirect('/');
+        } catch {
+          if (active) {
+            setError(
+              describeOAuthException(
+                err,
+                'Sign in could not be completed. Please try again.',
+              ),
+            );
+          }
         }
       });
 

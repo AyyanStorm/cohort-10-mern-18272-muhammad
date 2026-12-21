@@ -3,12 +3,19 @@ import { StrictMode } from 'react';
 import { render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 
+import { fetchMe } from '../api/users.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { getSupabaseClient } from '../lib/supabase.js';
 import AuthCallback from '../pages/AuthCallback.jsx';
 import { OAUTH_REDIRECT_STORAGE_KEY } from '../utils/oauth.js';
+import { hardRedirect } from '../utils/redirect.js';
 
 jest.mock('../context/AuthContext.jsx', () => ({ useAuth: jest.fn() }));
+jest.mock('../api/users.js', () => ({ fetchMe: jest.fn() }));
+jest.mock('../utils/redirect.js', () => ({
+  ...jest.requireActual('../utils/redirect.js'),
+  hardRedirect: jest.fn(),
+}));
 jest.mock('../lib/supabase.js', () => ({
   getSupabaseClient: jest.fn(),
   isSupabaseConfigured: jest.fn(() => true),
@@ -45,6 +52,7 @@ describe('AuthCallback page', () => {
       error: null,
     });
     signOut = jest.fn().mockResolvedValue({ error: null });
+    fetchMe.mockRejectedValue(new Error('no session'));
     getSupabaseClient.mockReturnValue({
       auth: { exchangeCodeForSession, signOut },
     });
@@ -122,6 +130,18 @@ describe('AuthCallback page', () => {
       'Social sign-in is not configured yet',
     );
     expect(loginWithSupabase).not.toHaveBeenCalled();
+  });
+
+  it('sends an already-authenticated user to the app when the callback URL is reused', async () => {
+    window.history.pushState({}, '', '/auth/callback?code=already-used');
+    exchangeCodeForSession.mockResolvedValue({
+      data: null,
+      error: { message: 'Invalid authorization code' },
+    });
+    fetchMe.mockResolvedValue({ id: 4, email: 'ada@example.com' });
+    renderCallback('/auth/callback?code=already-used');
+
+    await waitFor(() => expect(hardRedirect).toHaveBeenCalledWith('/'));
   });
 
   it('handles the React StrictMode double effect without exchanging twice', async () => {
