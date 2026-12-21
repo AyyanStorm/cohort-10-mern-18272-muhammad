@@ -44,3 +44,11 @@ export const aiNoteGenerateSchema = Joi.object({
   title: Joi.string().trim().max(160).allow('').default(''),
 });
 
+export const aiAskSchema = Joi.object({
+  question: Joi.string().trim().min(2).max(500).required(),
+});
+
+export const aiDuplicatesQuerySchema = Joi.object({
+  threshold: Joi.number().min(0.4).max(0.99).default(0.62),
+});
+
