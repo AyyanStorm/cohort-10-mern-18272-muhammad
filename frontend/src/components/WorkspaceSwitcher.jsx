@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 
 import WorkspaceDialog from './WorkspaceDialog.jsx';
@@ -28,7 +27,6 @@ function WorkspaceTypeIcon({ type, size = 16 }) {
 }
 
 export default function WorkspaceSwitcher({ variant = 'sidebar' }) {
-  const navigate = useNavigate();
   const workspace = useWorkspaceOptional();
   const [open, setOpen] = useState(false);
   const [dialog, setDialog] = useState(null);
@@ -144,7 +142,7 @@ export default function WorkspaceSwitcher({ variant = 'sidebar' }) {
             className="workspace-switcher__action"
             onClick={() => {
               setOpen(false);
-              navigate('/team');
+              window.location.assign('/team');
             }}
           >
             <UserIcon size={15} aria-hidden="true" />
