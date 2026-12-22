@@ -67,7 +67,7 @@ export default function Integrations() {
   }
 
   return (
-    <main className="page" style={{ maxWidth: '1100px', margin: '0 auto', padding: '28px 20px', display: 'flex', flexDirection: 'column', gap: '20px' }}>
+    <main className="page page--wide" style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
       <header>
         <p className="eyebrow">Integrations</p>
         <h1 style={{ margin: '4px 0' }}>Connected apps</h1>

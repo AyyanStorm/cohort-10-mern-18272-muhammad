@@ -206,7 +206,7 @@ export default function Automations() {
   }
 
   return (
-    <main className="page" style={{ maxWidth: '1100px', margin: '0 auto', padding: '28px 20px', display: 'flex', flexDirection: 'column', gap: '24px' }}>
+    <main className="page page--wide automations-page" style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
       <header>
         <p className="eyebrow">Automations</p>
         <h1 style={{ margin: '4px 0' }}>If this, then that</h1>
@@ -215,7 +215,8 @@ export default function Automations() {
 
       {error ? <p className="form-error" role="alert">{error}</p> : null}
 
-      <section style={{ border: '1px solid var(--border-subtle)', borderRadius: '12px', padding: '14px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+      <div className="automations-grid">
+      <section className="automations-builder" style={{ border: '1px solid var(--border-subtle)', borderRadius: '12px', padding: '14px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
         <h2 style={{ margin: 0, fontSize: '17px' }}>New rule</h2>
         <form onSubmit={handleCreate} style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
           <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
@@ -249,6 +250,7 @@ export default function Automations() {
         </form>
       </section>
 
+      <div className="automations-side">
       <section style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
         <h2 style={{ margin: 0, fontSize: '17px' }}>Your rules</h2>
         {rules.length === 0 ? <p className="muted">No automation rules yet.</p> : null}
@@ -302,6 +304,8 @@ export default function Automations() {
           </ul>
         )}
       </section>
+      </div>
+      </div>
     </main>
   );
 }
