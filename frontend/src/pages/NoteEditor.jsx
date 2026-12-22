@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
 import { useNavigate, useParams } from 'react-router-dom';
 
@@ -24,7 +24,10 @@ import NoteAttachments from '../components/NoteAttachments.jsx';
 import NoteHistoryDialog from '../components/NoteHistoryDialog.jsx';
 import RichTextEditor from '../components/RichTextEditor.jsx';
 import SaveTemplateDialog from '../components/SaveTemplateDialog.jsx';
+import CollabDialog from '../components/CollabDialog.jsx';
 import ShareDialog from '../components/ShareDialog.jsx';
+import AuthContext from '../context/AuthContext.jsx';
+import { useSocket } from '../context/SocketContext.jsx';
 import ShortcutsDialog from '../components/ShortcutsDialog.jsx';
 import TemplatePickerDialog from '../components/TemplatePickerDialog.jsx';
 import WorkspaceSwitcher from '../components/WorkspaceSwitcher.jsx';
@@ -93,6 +96,8 @@ function plainTextToHtml(value) {
 export default function NoteEditor() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const { user } = useContext(AuthContext) || {};
+  const { socket } = useSocket();
   const noteId = Number(id);
   const isEditing = Boolean(id);
   const initialNewDraft = useMemo(() => (isEditing ? null : readDraft(null)), [isEditing]);
@@ -116,6 +121,8 @@ export default function NoteEditor() {
   const [editorVersion, setEditorVersion] = useState(0);
   const [writingOpen, setWritingOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
+  const [collabOpen, setCollabOpen] = useState(false);
+  const [liveCollab, setLiveCollab] = useState(false);
   const [relatedNotes, setRelatedNotes] = useState(null);
   const [relatedBusy, setRelatedBusy] = useState(false);
   const metaDirty = useRef(false);
@@ -1318,6 +1325,27 @@ export default function NoteEditor() {
               <span>Share</span>
             </button>
           )}
+          {isEditing && (
+            <>
+              <button
+                type="button"
+                className="state-toggle"
+                onClick={() => setCollabOpen(true)}
+                disabled={isLocked}
+              >
+                <span>Comments</span>
+              </button>
+              <button
+                type="button"
+                className={liveCollab ? 'state-toggle state-toggle--active' : 'state-toggle'}
+                onClick={() => setLiveCollab((value) => !value)}
+                disabled={isLocked || !socket}
+                aria-pressed={liveCollab}
+              >
+                <span>{liveCollab ? 'Live on' : 'Go live'}</span>
+              </button>
+            </>
+          )}
         </div>
 
         <label htmlFor="note-tag-input">Tags</label>
@@ -1388,6 +1416,7 @@ export default function NoteEditor() {
           noteId={isEditing ? noteId : null}
           initialContent={content}
           onCreateTask={isEditing ? handleCreateTaskFromEditor : null}
+          collab={{ enabled: liveCollab && isEditing, noteId, socket, user }}
           onChange={(html) => {
             contentRef.current = html;
             setContent(html);
@@ -1551,6 +1580,21 @@ export default function NoteEditor() {
           onClose={() => setShareOpen(false)}
           resourceType="note"
           resourceId={Number(noteId)}
+        />
+      )}
+      {isEditing && (
+        <CollabDialog
+          open={collabOpen}
+          onClose={() => setCollabOpen(false)}
+          noteId={noteId}
+          onRestored={(restored) => {
+            if (restored) {
+              setTitle(restored.title || '');
+              setContent(restored.content || '');
+              setEditorVersion((version) => version + 1);
+            }
+            setCollabOpen(false);
+          }}
         />
       )}
 

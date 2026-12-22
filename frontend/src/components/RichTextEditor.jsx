@@ -9,11 +9,15 @@ import { EditorContent, useEditor } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import katex from 'katex';
 import { createLowlight, common } from 'lowlight';
-import { useEffect, useRef, useState } from 'react';
+import Collaboration from '@tiptap/extension-collaboration';
+import CollaborationCaret from '@tiptap/extension-collaboration-caret';
+import * as Y from 'yjs';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
 import 'katex/dist/katex.min.css';
 
 import { uploadAttachment } from '../api/notes.js';
+import { createSocketCollabProvider } from '../lib/collabProvider.js';
 import { getErrorMessage } from '../utils/errors.js';
 import { canConvertToMarkdown, htmlToMarkdown, markdownToHtml } from '../utils/markdown.js';
 
@@ -565,6 +569,7 @@ export default function RichTextEditor({
   onChange,
   noteId = null,
   onCreateTask = null,
+  collab = null,
 }) {
   const [uploadingCount, setUploadingCount] = useState(0);
   const [uploadError, setUploadError] = useState('');
@@ -577,6 +582,24 @@ export default function RichTextEditor({
   const noteIdRef = useRef(noteId);
   const canvasRef = useRef(null);
   const dragIndexRef = useRef(null);
+
+  const collabEnabled = Boolean(collab?.enabled && collab?.noteId && collab?.socket);
+  const collabNoteId = collab?.noteId ?? null;
+  const collabSocket = collab?.socket ?? null;
+  const collabUser = collab?.user ?? null;
+  const collabBundle = useMemo(() => {
+    if (!collabEnabled) return null;
+    const doc = new Y.Doc();
+    const provider = createSocketCollabProvider(doc, collabSocket, collabNoteId, collabUser);
+    return { doc, provider };
+  }, [collabEnabled, collabNoteId, collabSocket, collabUser]);
+
+  useEffect(
+    () => () => {
+      collabBundle?.provider?.destroy();
+    },
+    [collabBundle],
+  );
 
   useEffect(() => {
     noteIdRef.current = noteId;
@@ -606,11 +629,13 @@ export default function RichTextEditor({
     }
   }
 
-  const editor = useEditor({
+  const editor = useEditor(
+    {
     extensions: [
       StarterKit.configure({
         link: { openOnClick: false },
         codeBlock: false,
+        undoRedo: !collabBundle,
       }),
       CodeBlockLowlight.configure({ lowlight, defaultLanguage: 'plaintext' }),
       TaskList,
@@ -624,8 +649,14 @@ export default function RichTextEditor({
       Color,
       Highlight.configure({ multicolor: true }),
       TableKit.configure({ table: { resizable: false } }),
+      ...(collabBundle
+        ? [
+            Collaboration.configure({ document: collabBundle.doc, field: 'default' }),
+            CollaborationCaret.configure({ provider: collabBundle.provider }),
+          ]
+        : []),
     ],
-    content: initialContent,
+    content: collabBundle ? undefined : initialContent,
     onUpdate: ({ editor: instance }) => {
       onChange(instance.getHTML());
       setSelectionTick((tick) => tick + 1);
@@ -664,7 +695,23 @@ export default function RichTextEditor({
         return true;
       },
     },
-  });
+    },
+    [collabBundle],
+  );
+
+  useEffect(() => {
+    if (!editor || !collabBundle) return undefined;
+    const { provider, doc } = collabBundle;
+    const seedIfNeeded = () => {
+      if (provider.role !== 'owner') return;
+      const fragment = doc.getXmlFragment('default');
+      if (fragment.length === 0 && initialContent) {
+        editor.commands.setContent(initialContent, { emitUpdate: true });
+      }
+    };
+    const offSynced = provider.on('synced', seedIfNeeded);
+    return offSynced;
+  }, [editor, collabBundle, initialContent]);
 
   if (!editor) {
     return <div className="rich-editor">Loading editor…</div>;

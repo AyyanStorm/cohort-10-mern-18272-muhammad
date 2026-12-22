@@ -42,7 +42,9 @@
     "pino-http": "^11.0.0",
     "pino-pretty": "^13.2.0",
     "sanitize-html": "^2.18.2",
-    "socket.io": "^4.8.4"
+    "socket.io": "^4.8.4",
+    "y-protocols": "^1.0.7",
+    "yjs": "^13.6.33"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",
