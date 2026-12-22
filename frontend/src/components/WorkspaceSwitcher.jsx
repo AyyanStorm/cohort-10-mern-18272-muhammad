@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 
 import WorkspaceDialog from './WorkspaceDialog.jsx';
@@ -13,11 +14,13 @@ import {
 import { useWorkspaceOptional } from '../context/WorkspaceContext.jsx';
 
 function typeLabel(type) {
-  return type === 'professional' ? 'Professional' : 'Personal';
+  if (type === 'professional') return 'Professional';
+  if (type === 'team') return 'Team';
+  return 'Personal';
 }
 
 function WorkspaceTypeIcon({ type, size = 16 }) {
-  return type === 'professional' ? (
+  return type === 'professional' || type === 'team' ? (
     <BriefcaseIcon size={size} aria-hidden="true" />
   ) : (
     <UserIcon size={size} aria-hidden="true" />
@@ -25,6 +28,7 @@ function WorkspaceTypeIcon({ type, size = 16 }) {
 }
 
 export default function WorkspaceSwitcher({ variant = 'sidebar' }) {
+  const navigate = useNavigate();
   const workspace = useWorkspaceOptional();
   const [open, setOpen] = useState(false);
   const [dialog, setDialog] = useState(null);
@@ -133,6 +137,18 @@ export default function WorkspaceSwitcher({ variant = 'sidebar' }) {
           >
             <PencilIcon size={15} aria-hidden="true" />
             <span>Workspace settings</span>
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            className="workspace-switcher__action"
+            onClick={() => {
+              setOpen(false);
+              navigate('/team');
+            }}
+          >
+            <UserIcon size={15} aria-hidden="true" />
+            <span>Team &amp; activity</span>
           </button>
         </div>
       )}

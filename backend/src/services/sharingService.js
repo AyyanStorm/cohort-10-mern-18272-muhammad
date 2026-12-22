@@ -372,6 +372,18 @@ export const sharingService = {
         role: invite.role,
       });
     }
+    if (invite.resource_type === 'workspace') {
+      const existingMember = await db('workspace_members')
+        .where({ workspace_id: invite.resource_id, user_id: userId })
+        .first();
+      if (!existingMember) {
+        await db('workspace_members').insert({
+          workspace_id: invite.resource_id,
+          user_id: userId,
+          role: invite.role,
+        });
+      }
+    }
     await db('share_invites').where({ id: invite.id }).update({ accepted_at: new Date() });
     await auditService.log({
       actorId: userId,
