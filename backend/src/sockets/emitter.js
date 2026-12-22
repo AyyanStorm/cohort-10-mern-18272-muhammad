@@ -1,4 +1,26 @@
 let socketServer = null;
+let webhookServicePromise = null;
+const WEBHOOK_EVENT_MAP = {
+  'note:created': 'note.created',
+  'note:updated': 'note.updated',
+  'note:deleted': 'note.deleted',
+  'task:created': 'task.created',
+  'task:updated': 'task.updated',
+  'task:deleted': 'task.deleted',
+};
+
+function dispatchWebhookEvent(userId, event, payload) {
+  const mapped = WEBHOOK_EVENT_MAP[event];
+  if (!mapped || !userId) return;
+  if (!webhookServicePromise) {
+    webhookServicePromise = import('../services/webhookService.js')
+      .then((module) => module.default)
+      .catch(() => null);
+  }
+  webhookServicePromise
+    .then((service) => service?.dispatch(userId, mapped, payload))
+    .catch(() => null);
+}
 
 export function setSocketServer(io) {
   socketServer = io;
@@ -9,6 +31,7 @@ export function getSocketServer() {
 }
 
 export function emitToUser(userId, event, payload) {
+  dispatchWebhookEvent(userId, event, payload);
   if (!socketServer) return;
   socketServer.to(`user:${userId}`).emit(event, payload);
 }

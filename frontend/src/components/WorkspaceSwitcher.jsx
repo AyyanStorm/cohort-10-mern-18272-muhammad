@@ -148,6 +148,18 @@ export default function WorkspaceSwitcher({ variant = 'sidebar' }) {
             <UserIcon size={15} aria-hidden="true" />
             <span>Team &amp; activity</span>
           </button>
+          <button
+            type="button"
+            role="menuitem"
+            className="workspace-switcher__action"
+            onClick={() => {
+              setOpen(false);
+              window.location.assign('/developer');
+            }}
+          >
+            <BriefcaseIcon size={15} aria-hidden="true" />
+            <span>Developer &amp; API</span>
+          </button>
         </div>
       )}
 
