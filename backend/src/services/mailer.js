@@ -225,6 +225,31 @@ export const mailer = {
     }
   },
 
+  async sendShareInviteEmail({ to, inviterName, resourceLabel, role, inviteUrl }) {
+    const subject = `${inviterName} shared “${resourceLabel}” on MemoSpace`;
+    const text = [
+      `${inviterName} invited you to collaborate on “${resourceLabel}” as ${role}.`,
+      '',
+      'Open this link to accept the invitation (valid for 7 days):',
+      inviteUrl,
+      '',
+      'If you were not expecting this invitation, you can ignore this email.',
+    ].join('\n');
+    const smtp = getTransport();
+    if (!smtp) {
+      logger.warn({ event: 'mail.skipped', reason: 'SMTP_URL not configured', to, kind: 'share_invite' }, 'share invite email not sent');
+      return { delivered: false };
+    }
+    try {
+      await smtp.sendMail({ from: env.mailer.from, to, subject, text });
+      logger.info({ event: 'mail.sent', to, kind: 'share_invite' }, 'share invite email sent');
+      return { delivered: true };
+    } catch (error) {
+      logger.error({ event: 'mail.failed', to, kind: 'share_invite', err: error }, 'share invite email failed');
+      return { delivered: false };
+    }
+  },
+
   /**
    * Reminder email. Callers gate this behind EMAIL_NOTIFICATIONS_ENABLED (the
    * verified-sender-domain flag); the job handler records a blocked delivery

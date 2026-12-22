@@ -587,6 +587,15 @@ export const noteRepository = {
     return hydrate(rows);
   },
 
+  async updateForOwner(id, ownerId, patch) {
+    const affected = await db('notes')
+      .where({ id, user_id: ownerId })
+      .whereNull('deleted_at')
+      .update(patch);
+    if (!affected) return null;
+    return this.findById(id);
+  },
+
   async updateForUser(id, userId, patch) {
     const query = db('notes')
       .where({ id, user_id: userId })

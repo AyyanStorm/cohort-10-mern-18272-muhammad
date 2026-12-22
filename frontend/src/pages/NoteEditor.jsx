@@ -24,6 +24,7 @@ import NoteAttachments from '../components/NoteAttachments.jsx';
 import NoteHistoryDialog from '../components/NoteHistoryDialog.jsx';
 import RichTextEditor from '../components/RichTextEditor.jsx';
 import SaveTemplateDialog from '../components/SaveTemplateDialog.jsx';
+import ShareDialog from '../components/ShareDialog.jsx';
 import ShortcutsDialog from '../components/ShortcutsDialog.jsx';
 import TemplatePickerDialog from '../components/TemplatePickerDialog.jsx';
 import WorkspaceSwitcher from '../components/WorkspaceSwitcher.jsx';
@@ -114,6 +115,7 @@ export default function NoteEditor() {
   );
   const [editorVersion, setEditorVersion] = useState(0);
   const [writingOpen, setWritingOpen] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
   const [relatedNotes, setRelatedNotes] = useState(null);
   const [relatedBusy, setRelatedBusy] = useState(false);
   const metaDirty = useRef(false);
@@ -1306,6 +1308,16 @@ export default function NoteEditor() {
             <StarIcon size={16} filled={favorite} />
             <span>{favorite ? 'Favorited' : 'Favorite'}</span>
           </button>
+          {isEditing && (
+            <button
+              type="button"
+              className="state-toggle"
+              onClick={() => setShareOpen(true)}
+              disabled={isLocked}
+            >
+              <span>Share</span>
+            </button>
+          )}
         </div>
 
         <label htmlFor="note-tag-input">Tags</label>
@@ -1532,6 +1544,15 @@ export default function NoteEditor() {
       />
 
       <ShortcutsDialog open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
+
+      {isEditing && (
+        <ShareDialog
+          open={shareOpen}
+          onClose={() => setShareOpen(false)}
+          resourceType="note"
+          resourceId={Number(noteId)}
+        />
+      )}
 
       <Modal
         open={writingOpen}
