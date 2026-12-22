@@ -9,6 +9,7 @@ import { getErrorMessage } from '../utils/errors.js';
 const TYPES = [
   { id: 'personal', label: 'Personal', hint: 'Notes, ideas and personal tasks' },
   { id: 'professional', label: 'Professional', hint: 'Client or work projects' },
+  { id: 'team', label: 'Team', hint: 'Shared workspace for teammates' },
 ];
 
 export default function WorkspaceDialog({ mode = 'create', workspace = null, onClose }) {
