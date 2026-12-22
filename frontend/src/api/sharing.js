@@ -1,6 +1,6 @@
 import apiClient from './client.js';
 
-const unwrap = (response) => response.data.data;
+const unwrap = (promise) => promise.then((response) => response.data.data);
 
 export const createShareLink = (payload) => unwrap(apiClient.post('/sharing/links', payload));
 export const listShareLinks = (params) => unwrap(apiClient.get('/sharing/links', { params }));

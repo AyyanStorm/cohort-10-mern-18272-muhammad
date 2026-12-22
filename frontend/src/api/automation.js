@@ -1,6 +1,6 @@
 import apiClient from './client.js';
 
-const unwrap = (response) => response.data.data;
+const unwrap = (promise) => promise.then((response) => response.data.data);
 
 export const listRules = () => unwrap(apiClient.get('/automation/rules'));
 export const createRule = (payload) => unwrap(apiClient.post('/automation/rules', payload));
