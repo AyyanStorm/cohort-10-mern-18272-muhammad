@@ -30,9 +30,11 @@
 
   --bg: var(--bg-primary);
   --bg-gradient:
-    radial-gradient(58% 46% at 86% 0%, rgba(225, 106, 58, 0.08) 0%, rgba(225, 106, 58, 0) 64%),
-    radial-gradient(44% 42% at 4% 100%, rgba(225, 106, 58, 0.04) 0%, rgba(225, 106, 58, 0) 68%),
-    linear-gradient(160deg, #F7F5F0 0%, #F5F3EE 55%, #F1EEE7 100%);
+    radial-gradient(58% 46% at 86% 0%, rgba(225, 106, 58, 0.11) 0%, rgba(225, 106, 58, 0) 64%),
+    radial-gradient(44% 42% at 4% 100%, rgba(225, 106, 58, 0.06) 0%, rgba(225, 106, 58, 0) 68%),
+    radial-gradient(38% 34% at 10% 10%, rgba(255, 255, 255, 0.55) 0%, rgba(255, 255, 255, 0) 72%),
+    radial-gradient(50% 44% at 88% 94%, rgba(225, 106, 58, 0.05) 0%, rgba(225, 106, 58, 0) 70%),
+    linear-gradient(160deg, #F8F6F1 0%, #F5F3EE 55%, #EFEAE1 100%);
   --surface-gradient: var(--surface-card);
   --bg-accent: var(--surface-elevated);
   --surface: var(--surface-card);
@@ -136,9 +138,11 @@
   /* Legacy token aliases so every surface follows the palette */
   --bg: var(--bg-primary);
   --bg-gradient:
-    radial-gradient(58% 46% at 86% 0%, rgba(225, 106, 58, 0.10) 0%, rgba(225, 106, 58, 0) 64%),
-    radial-gradient(44% 42% at 4% 100%, rgba(225, 106, 58, 0.05) 0%, rgba(225, 106, 58, 0) 68%),
-    linear-gradient(160deg, #111315 0%, #121518 55%, #111315 100%);
+    radial-gradient(58% 46% at 86% 0%, rgba(225, 106, 58, 0.14) 0%, rgba(225, 106, 58, 0) 64%),
+    radial-gradient(44% 42% at 4% 100%, rgba(225, 106, 58, 0.08) 0%, rgba(225, 106, 58, 0) 68%),
+    radial-gradient(38% 34% at 12% 10%, rgba(184, 177, 168, 0.05) 0%, rgba(184, 177, 168, 0) 72%),
+    radial-gradient(50% 44% at 88% 92%, rgba(56, 35, 27, 0.36) 0%, rgba(56, 35, 27, 0) 70%),
+    linear-gradient(160deg, #111315 0%, #13161A 55%, #111315 100%);
   --surface-gradient: var(--surface-card);
   --bg-accent: var(--surface-elevated);
   --surface: var(--surface-card);
@@ -305,12 +309,13 @@ body {
 }
 
 /* Fixed animated wash: warm orange glow blended into cream (light) or black
-   (dark), drifting gently behind every page. Solid cards/panels sit above it. */
+   (dark), drifting gently behind every page. Solid cards/panels sit above it.
+   This is the fallback layer beneath the optional WebGPU shader backdrop. */
 body::before {
   content: '';
   position: fixed;
   inset: -10%;
-  z-index: -1;
+  z-index: -2;
   pointer-events: none;
   background: var(--bg-gradient);
   transform: translate3d(-2.5%, -1.5%, 0) scale(1.08);
@@ -13283,5 +13288,55 @@ button.note-card__body:active:not(:disabled) {
   .documents-shell,
   .page--wide {
     padding: 36px 32px 72px;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   WebGPU ambient shader backdrop (falls back to the CSS wash above when the
+   browser has no WebGPU adapter, saves data, or prefers reduced motion)
+--------------------------------------------------------------------------- */
+.memo-shader-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0;
+  background: transparent;
+  transition: opacity 900ms ease;
+}
+
+.memo-shader-backdrop--ready {
+  opacity: 0.62;
+}
+
+[data-theme='light'] .memo-shader-backdrop--ready {
+  opacity: 0.58;
+}
+
+.memo-shader-backdrop__canvas {
+  width: 100%;
+  height: 100%;
+}
+
+.memo-shader-backdrop__canvas canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+@media (max-width: 719px) {
+  .memo-shader-backdrop--ready {
+    opacity: 0.5;
+  }
+
+  [data-theme='light'] .memo-shader-backdrop--ready {
+    opacity: 0.46;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .memo-shader-backdrop {
+    display: none;
   }
 }
