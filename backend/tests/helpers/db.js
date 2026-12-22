@@ -22,6 +22,8 @@ export async function migrateLatest() {
 export async function truncateAll() {
   assertTestDatabase();
   const tables = [
+    'integration_oauth_states',
+    'integration_connections',
     'automation_runs',
     'automation_rules',
     'inbound_tokens',
