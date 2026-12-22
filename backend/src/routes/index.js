@@ -33,6 +33,8 @@ import aiRoutes from './aiRoutes.js';
 import sharingRoutes from './sharingRoutes.js';
 import developerRoutes from './developerRoutes.js';
 import v1Routes from './v1Routes.js';
+import automationRoutes from './automationRoutes.js';
+import inboundRoutes from './inboundRoutes.js';
 
 const router = Router();
 
@@ -67,6 +69,8 @@ router.use('/public', publicRoutes);
 router.use('/collab', collabRoutes);
 router.use('/developer', developerRoutes);
 router.use('/v1', v1Routes);
+router.use('/automation', automationRoutes);
+router.use('/inbound', inboundRoutes);
 router.use('/ai', aiRoutes);
 router.use('/sharing', sharingRoutes);
 

@@ -8,6 +8,7 @@ import {
   ChevronDownIcon,
   PencilIcon,
   PlusIcon,
+  SparklesIcon,
   UserIcon,
 } from './Icons.jsx';
 import { useWorkspaceOptional } from '../context/WorkspaceContext.jsx';
@@ -159,6 +160,18 @@ export default function WorkspaceSwitcher({ variant = 'sidebar' }) {
           >
             <BriefcaseIcon size={15} aria-hidden="true" />
             <span>Developer &amp; API</span>
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            className="workspace-switcher__action"
+            onClick={() => {
+              setOpen(false);
+              window.location.assign('/automations');
+            }}
+          >
+            <SparklesIcon size={15} aria-hidden="true" />
+            <span>Automations</span>
           </button>
         </div>
       )}

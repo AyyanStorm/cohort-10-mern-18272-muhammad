@@ -9,6 +9,7 @@ import { registerNotificationHandlers } from './jobs/notificationEmailJob.js';
 import { registerAiHandler } from './services/aiSuggestions.js';
 import { startWorker, stopWorker } from './services/jobQueue.js';
 import { startReminderWorker, stopReminderWorker } from './services/reminderScheduler.js';
+import automationService from './services/automationService.js';
 import { initSockets } from './sockets/index.js';
 
 const server = http.createServer(app);
@@ -47,6 +48,7 @@ async function shutdown(signal, exitCode = 0) {
     logger.error({ err: error }, 'reminder worker stop failed'),
   );
   await stopWorker().catch((error) => logger.error({ err: error }, 'job worker stop failed'));
+  automationService.stopWorker();
 
   io.close();
   server.close(async () => {
@@ -72,6 +74,7 @@ async function start() {
     registerNotificationHandlers();
     startWorker();
     startReminderWorker();
+    automationService.startWorker();
     startTokenPurge();
   });
 }
