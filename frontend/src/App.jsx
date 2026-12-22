@@ -31,6 +31,7 @@ import PublicShare from './pages/PublicShare.jsx';
 import TeamWorkspace from './pages/TeamWorkspace.jsx';
 import Developer from './pages/Developer.jsx';
 import Automations from './pages/Automations.jsx';
+import Integrations from './pages/Integrations.jsx';
 import Knowledge from './pages/Knowledge.jsx';
 import Productivity from './pages/Productivity.jsx';
 import Documents from './pages/Documents.jsx';
@@ -102,6 +103,14 @@ export default function App() {
                 element={
                   <Protected>
                     <NoteEditor />
+                  </Protected>
+                }
+              />
+              <Route
+                path="/integrations"
+                element={
+                  <Protected>
+                    <Integrations />
                   </Protected>
                 }
               />

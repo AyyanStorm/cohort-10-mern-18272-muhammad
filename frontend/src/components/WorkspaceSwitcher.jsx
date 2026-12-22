@@ -173,6 +173,18 @@ export default function WorkspaceSwitcher({ variant = 'sidebar' }) {
             <SparklesIcon size={15} aria-hidden="true" />
             <span>Automations</span>
           </button>
+          <button
+            type="button"
+            role="menuitem"
+            className="workspace-switcher__action"
+            onClick={() => {
+              setOpen(false);
+              window.location.assign('/integrations');
+            }}
+          >
+            <BriefcaseIcon size={15} aria-hidden="true" />
+            <span>Integrations</span>
+          </button>
         </div>
       )}
 

@@ -10,10 +10,8 @@ import { migrateLatest, truncateAll } from '../helpers/db.js';
 async function waitFor(check, timeoutMs = 3000) {
   const started = Date.now();
   while (Date.now() - started < timeoutMs) {
-    // eslint-disable-next-line no-await-in-loop
     const result = await check();
     if (result) return result;
-    // eslint-disable-next-line no-await-in-loop
     await new Promise((resolve) => setTimeout(resolve, 40));
   }
   return null;

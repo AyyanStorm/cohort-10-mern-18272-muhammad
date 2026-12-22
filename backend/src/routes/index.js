@@ -35,6 +35,7 @@ import developerRoutes from './developerRoutes.js';
 import v1Routes from './v1Routes.js';
 import automationRoutes from './automationRoutes.js';
 import inboundRoutes from './inboundRoutes.js';
+import integrationRoutes from './integrationRoutes.js';
 
 const router = Router();
 
@@ -71,6 +72,7 @@ router.use('/developer', developerRoutes);
 router.use('/v1', v1Routes);
 router.use('/automation', automationRoutes);
 router.use('/inbound', inboundRoutes);
+router.use('/integrations', integrationRoutes);
 router.use('/ai', aiRoutes);
 router.use('/sharing', sharingRoutes);
 
