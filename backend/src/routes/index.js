@@ -28,6 +28,7 @@ import workspaceRoutes from './workspaceRoutes.js';
 import adminRoutes from './adminRoutes.js';
 import announcementRoutes from './announcementRoutes.js';
 import publicRoutes from './publicRoutes.js';
+import collabRoutes from './collabRoutes.js';
 import aiRoutes from './aiRoutes.js';
 import sharingRoutes from './sharingRoutes.js';
 
@@ -61,6 +62,7 @@ router.use('/canvases', canvasRoutes);
 router.use('/admin', adminRoutes);
 router.use('/announcements', announcementRoutes);
 router.use('/public', publicRoutes);
+router.use('/collab', collabRoutes);
 router.use('/ai', aiRoutes);
 router.use('/sharing', sharingRoutes);
 

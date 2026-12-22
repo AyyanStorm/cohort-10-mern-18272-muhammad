@@ -23,6 +23,10 @@ export async function truncateAll() {
   assertTestDatabase();
   const tables = [
     'ai_messages',
+      'note_comment_mentions',
+      'note_comments',
+      'collab_snapshots',
+      'collab_documents',
     'ai_conversations',
     'study_items',
     'ai_embeddings',
