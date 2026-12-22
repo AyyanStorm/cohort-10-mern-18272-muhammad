@@ -118,7 +118,7 @@ export default function TeamWorkspace() {
   const canManage = ['owner', 'admin'].includes(data?.role || activeWorkspace.role);
 
   return (
-    <main className="page" style={{ maxWidth: '1100px', margin: '0 auto', padding: '28px 20px', display: 'flex', flexDirection: 'column', gap: '20px' }}>
+    <main className="page page--wide" style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
       <header style={{ display: 'flex', justifyContent: 'space-between', gap: '12px', alignItems: 'flex-start', flexWrap: 'wrap' }}>
         <div>
           <p className="eyebrow">Team workspace</p>

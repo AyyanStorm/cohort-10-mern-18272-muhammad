@@ -153,7 +153,7 @@ export default function Developer() {
   }
 
   return (
-    <main className="page" style={{ maxWidth: '1100px', margin: '0 auto', padding: '28px 20px', display: 'flex', flexDirection: 'column', gap: '24px' }}>
+    <main className="page page--wide" style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
       <header>
         <p className="eyebrow">Developer</p>
         <h1 style={{ margin: '4px 0' }}>API keys &amp; webhooks</h1>
