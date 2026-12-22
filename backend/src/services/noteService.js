@@ -94,6 +94,8 @@ export const noteService = {
       const access = await resolveResourceAccess(userId, 'note', noteId);
       if (!access) ensureOwnership(raw, userId);
       sharedRole = access.role;
+    } else {
+      ensureOwnership(raw, userId);
     }
     const note = raw;
     const aiRow = await aiRepository.findSuggestions(note.id);
