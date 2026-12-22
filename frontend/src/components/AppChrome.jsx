@@ -3,6 +3,7 @@ import toast from 'react-hot-toast';
 import { useLocation, useNavigate } from 'react-router-dom';
 
 import CommandPalette from './CommandPalette.jsx';
+import MobileBottomNav from './MobileBottomNav.jsx';
 import QuickAddDialog from './QuickAddDialog.jsx';
 import ShortcutsDialog from './ShortcutsDialog.jsx';
 import {
@@ -284,6 +285,8 @@ export default function AppChrome() {
       {shortcutsOpen && (
         <ShortcutsDialog open onClose={() => setShortcutsOpen(false)} />
       )}
+
+      <MobileBottomNav />
     </>
   );
 }
