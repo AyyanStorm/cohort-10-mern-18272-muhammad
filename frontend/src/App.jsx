@@ -41,6 +41,7 @@ import Signup from './pages/Signup.jsx';
 import Tasks from './pages/Tasks.jsx';
 import AiStudio from './pages/AiStudio.jsx';
 import VerifyEmail from './pages/VerifyEmail.jsx';
+import InviteAccept from './pages/InviteAccept.jsx';
 
 function Protected({ children }) {
   return <ProtectedRoute>{children}</ProtectedRoute>;
@@ -76,6 +77,7 @@ export default function App() {
               <Route path="/reset" element={<ResetPassword />} />
               <Route path="/verify-email" element={<VerifyEmail />} />
               <Route path="/auth/callback" element={<AuthCallback />} />
+              <Route path="/invite/:token" element={<Protected><InviteAccept /></Protected>} />
               <Route
                 path="/"
                 element={

@@ -29,6 +29,7 @@ import adminRoutes from './adminRoutes.js';
 import announcementRoutes from './announcementRoutes.js';
 import publicRoutes from './publicRoutes.js';
 import aiRoutes from './aiRoutes.js';
+import sharingRoutes from './sharingRoutes.js';
 
 const router = Router();
 
@@ -61,5 +62,6 @@ router.use('/admin', adminRoutes);
 router.use('/announcements', announcementRoutes);
 router.use('/public', publicRoutes);
 router.use('/ai', aiRoutes);
+router.use('/sharing', sharingRoutes);
 
 export default router;

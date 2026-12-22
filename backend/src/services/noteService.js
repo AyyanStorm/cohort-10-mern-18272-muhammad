@@ -6,6 +6,7 @@ import attachmentRepository from '../repositories/attachmentRepository.js';
 import attachmentService from './attachmentService.js';
 import categoryRepository from '../repositories/categoryRepository.js';
 import noteRepository from '../repositories/noteRepository.js';
+import { resolveResourceAccess } from './shareAccessService.js';
 import tagRepository from '../repositories/tagRepository.js';
 import taskRepository from '../repositories/taskRepository.js';
 import versionRepository from '../repositories/versionRepository.js';
@@ -86,7 +87,15 @@ export const noteService = {
   },
 
   async get(userId, noteId) {
-    const note = ensureOwnership(await noteRepository.findById(noteId), userId);
+    const raw = await noteRepository.findById(noteId);
+    let sharedRole = null;
+    if (!raw) ensureOwnership(raw, userId);
+    if (Number(raw.user_id) !== Number(userId)) {
+      const access = await resolveResourceAccess(userId, 'note', noteId);
+      if (!access) ensureOwnership(raw, userId);
+      sharedRole = access.role;
+    }
+    const note = raw;
     const aiRow = await aiRepository.findSuggestions(note.id);
     const tags = note.tags ?? (await tagRepository.tagsForNote(note.id));
     try {
@@ -106,6 +115,7 @@ export const noteService = {
 
     return {
       ...note,
+      ...(sharedRole ? { sharedRole } : {}),
       tags,
       aiSuggestions: aiRow ? toAiSuggestions(aiRow) : { title: '', tags: [], folder: '', status: 'disabled' },
     };
@@ -143,7 +153,37 @@ export const noteService = {
   },
 
   async update(userId, noteId, payload) {
-    const existing = ensureOwnership(await noteRepository.findById(noteId), userId);
+    const raw = await noteRepository.findById(noteId);
+    const exists = Boolean(raw);
+    if (exists && Number(raw.user_id) !== Number(userId)) {
+      const access = await resolveResourceAccess(userId, 'note', noteId);
+      if (!access) ensureOwnership(raw, userId);
+      if (access.role === 'viewer') {
+        throw new AppError('You only have view access to this shared note', 403, 'SHARE_VIEW_ONLY');
+      }
+      if (raw.locked) {
+        throw new AppError('This note is locked. Unlock it before editing.', 423, 'NOTE_LOCKED');
+      }
+      const forbidden = Object.keys(payload).filter((key) => !['title', 'content'].includes(key));
+      if (forbidden.length > 0) {
+        throw new AppError('Shared editors can only change the title and content', 403, 'SHARE_EDIT_FIELDS');
+      }
+      const patch = {};
+      if (payload.title !== undefined) patch.title = sanitizeTitle(payload.title);
+      if (payload.content !== undefined) patch.content = sanitizeNoteContent(payload.content);
+      if (Object.keys(patch).length === 0) throw new AppError('No fields to update', 400, 'NO_FIELDS');
+      const ownerId = raw.user_id;
+      if (payload.title !== undefined || payload.content !== undefined) {
+        const nextTitle = patch.title !== undefined ? patch.title : raw.title;
+        const nextContent = patch.content !== undefined ? patch.content : raw.content;
+        patch.content_hash = contentHash(nextTitle, nextContent);
+      }
+      const updated = await noteRepository.updateForOwner(raw.id, ownerId, patch);
+      emitToUser(ownerId, 'note:updated', { note: updated });
+      logger.info({ event: 'note.shared_updated', userId, ownerId, noteId: updated.id }, 'shared note updated');
+      return { ...updated, sharedRole: access.role };
+    }
+    const existing = ensureOwnership(raw, userId);
     if (existing.locked) {
       throw new AppError('This note is locked. Unlock it before editing.', 423, 'NOTE_LOCKED');
     }
