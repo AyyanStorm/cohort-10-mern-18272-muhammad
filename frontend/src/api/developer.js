@@ -1,6 +1,6 @@
 import apiClient from './client.js';
 
-const unwrap = (response) => response.data.data;
+const unwrap = (promise) => promise.then((response) => response.data.data);
 
 export const listApiKeys = () => unwrap(apiClient.get('/developer/api-keys'));
 export const createApiKey = (payload) => unwrap(apiClient.post('/developer/api-keys', payload));

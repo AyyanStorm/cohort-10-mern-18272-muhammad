@@ -384,7 +384,18 @@ export default function Documents() {
     <main id="main-content" className="shell shell--dashboard documents-shell">
       <header className="app-header">
         <div className="app-header__top">
-          <div className="app-header__brand"><Logo className="app-header__logo" size={32} onClick={() => navigate('/')} /></div>
+          <div className="app-header__brand">
+            <button
+              type="button"
+              className="menu-button"
+              aria-label="Back to notes"
+              title="Back to notes"
+              onClick={() => navigate('/')}
+            >
+              <FileTextIcon size={20} />
+            </button>
+            <Logo className="app-header__logo" size={32} onClick={() => navigate('/')} />
+          </div>
           <div className="header-actions">
             <WorkspaceSwitcher variant="compact" />
             <button type="button" className="ghost calendar-nav-link" onClick={() => navigate('/knowledge')}>Knowledge</button>

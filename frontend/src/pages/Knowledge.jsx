@@ -187,18 +187,28 @@ export default function Knowledge() {
 
   return (
     <main id="main-content" className="shell shell--dashboard knowledge-shell">
-      <header className="app-header projects-header">
-        <button type="button" className="menu-btn" onClick={() => navigate('/')} aria-label="Back to notes">
-          <FileTextIcon size={18} /><span>Notes</span>
-        </button>
-        <div className="brand"><Logo /><span className="brand__name">Knowledge</span></div>
-        <div className="header-actions">
-          <button type="button" className="btn btn--ghost" onClick={() => navigate('/knowledge/graph')}>Note graph</button>
-          <button type="button" className="btn btn--ghost" onClick={() => navigate('/knowledge/canvas')}>Canvas</button>
-          <button type="button" className="btn btn--ghost" onClick={() => navigate('/views')}>Views</button>
-          <button type="button" className="btn btn--ghost" onClick={() => navigate('/files')}>Files</button>
-          <button type="button" className="btn btn--ghost" onClick={() => navigate('/clips')}>Web clips</button>
-          <WorkspaceSwitcher variant="compact" />
+      <header className="app-header projects-header knowledge-header">
+        <div className="app-header__top">
+          <div className="app-header__brand">
+            <button
+              type="button"
+              className="menu-button"
+              onClick={() => navigate('/')}
+              aria-label="Back to notes"
+              title="Back to notes"
+            >
+              <FileTextIcon size={20} />
+            </button>
+            <Logo className="app-header__logo" size={32} onClick={() => navigate('/')} />
+            <WorkspaceSwitcher variant="compact" />
+          </div>
+          <div className="header-actions">
+            <button type="button" className="btn btn--ghost" onClick={() => navigate('/knowledge/graph')}>Note graph</button>
+            <button type="button" className="btn btn--ghost" onClick={() => navigate('/knowledge/canvas')}>Canvas</button>
+            <button type="button" className="btn btn--ghost" onClick={() => navigate('/views')}>Views</button>
+            <button type="button" className="btn btn--ghost" onClick={() => navigate('/files')}>Files</button>
+            <button type="button" className="btn btn--ghost" onClick={() => navigate('/clips')}>Web clips</button>
+          </div>
         </div>
       </header>
 

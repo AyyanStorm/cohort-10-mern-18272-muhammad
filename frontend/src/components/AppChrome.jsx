@@ -240,6 +240,7 @@ export default function AppChrome() {
   );
 
   const isEditor = location.pathname.startsWith('/notes/');
+  const hideFabOnMobile = location.pathname !== '/';
 
   return (
     <>
@@ -252,7 +253,7 @@ export default function AppChrome() {
 
       <button
         type="button"
-        className={`quick-add-fab${isEditor ? ' quick-add-fab--editor' : ''}`}
+        className={`quick-add-fab${isEditor ? ' quick-add-fab--editor' : ''}${hideFabOnMobile ? ' quick-add-fab--mobile-hidden' : ''}`}
         aria-label="Quick add"
         title="Quick add — new note, task or event"
         onClick={() => openQuickAdd('note')}

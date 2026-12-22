@@ -375,21 +375,30 @@ export default function Projects() {
   return (
     <main id="main-content" className="shell shell--dashboard projects-shell">
       <header className="app-header projects-header">
-        <button type="button" className="menu-btn" onClick={() => navigate('/')} aria-label="Back to notes">
-          <FileTextIcon size={18} />
-          <span>Notes</span>
-        </button>
-        <div className="brand">
-          <Logo />
-          <span className="brand__name">Projects</span>
-        </div>
-        <div className="header-actions">
-          <WorkspaceSwitcher variant="compact" />
-          <button type="button" className="btn btn--ghost" onClick={openTemplates}><FolderIcon size={16} /><span>From template</span></button>
-          <button type="button" className="btn btn--primary" onClick={() => setDialog({ project: null })}>
-            <PlusIcon size={16} />
-            <span>New project</span>
-          </button>
+        <div className="app-header__top">
+          <div className="app-header__brand">
+            <button
+              type="button"
+              className="menu-button"
+              onClick={() => navigate('/')}
+              aria-label="Back to notes"
+              title="Back to notes"
+            >
+              <FileTextIcon size={20} />
+            </button>
+            <Logo className="app-header__logo" size={32} onClick={() => navigate('/')} />
+          </div>
+          <div className="header-actions">
+            <WorkspaceSwitcher variant="compact" />
+            <button type="button" className="projects-header__template" onClick={openTemplates}>
+              <FolderIcon size={16} />
+              <span>From template</span>
+            </button>
+            <button type="button" className="new-note-button" onClick={() => setDialog({ project: null })}>
+              <PlusIcon size={18} />
+              <span>New project</span>
+            </button>
+          </div>
         </div>
       </header>
 

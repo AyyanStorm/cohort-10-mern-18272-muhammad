@@ -14,6 +14,7 @@ import WorkspaceSwitcher from '../components/WorkspaceSwitcher.jsx';
 import {
   CalendarIcon,
   ChevronLeftIcon,
+  FileTextIcon,
   ChevronRightIcon,
   PlusIcon,
   UserIcon,
@@ -285,6 +286,15 @@ export default function Calendar() {
       <header className="app-header">
         <div className="app-header__top">
           <div className="app-header__brand">
+            <button
+              type="button"
+              className="menu-button"
+              aria-label="Back to notes"
+              title="Back to notes"
+              onClick={() => navigate('/')}
+            >
+              <FileTextIcon size={20} />
+            </button>
             <Logo className="app-header__logo" size={32} onClick={() => navigate('/')} />
           </div>
           <div className="header-actions">
@@ -449,6 +459,7 @@ export default function Calendar() {
                             type="button"
                             className={`calendar-event calendar-event--${event.color}`}
                             title={`${event.title} · ${formatEventTime(event)}`}
+                            aria-label={`${event.title} · ${formatEventTime(event)}`}
                             onClick={() => openEdit(event)}
                           >
                             <span className="calendar-event__title">{event.title}</span>

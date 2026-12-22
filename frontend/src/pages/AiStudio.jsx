@@ -74,16 +74,22 @@ export default function AiStudio() {
   return (
     <main id="main-content" className="shell shell--dashboard ai-studio-shell">
       <header className="app-header ai-studio-header">
-        <button type="button" className="menu-btn" onClick={() => navigate('/')} aria-label="Back to notes">
-          <FileTextIcon size={18} />
-          <span>Notes</span>
-        </button>
-        <div className="brand">
-          <Logo />
-          <span className="brand__name">AI Studio</span>
-        </div>
-        <div className="header-actions">
-          <WorkspaceSwitcher variant="compact" />
+        <div className="app-header__top">
+          <div className="app-header__brand">
+            <button
+              type="button"
+              className="menu-button"
+              onClick={() => navigate('/')}
+              aria-label="Back to notes"
+              title="Back to notes"
+            >
+              <FileTextIcon size={20} />
+            </button>
+            <Logo className="app-header__logo" size={32} onClick={() => navigate('/')} />
+          </div>
+          <div className="header-actions">
+            <WorkspaceSwitcher variant="compact" />
+          </div>
         </div>
       </header>
 

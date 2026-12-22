@@ -12778,3 +12778,421 @@ button.note-card__body:active:not(:disabled) {
     animation: none;
   }
 }
+
+/* ---------------------------------------------------------------------------
+   Mobile alignment pass for Tasks, Projects, Calendar and More destinations
+--------------------------------------------------------------------------- */
+.projects-header__template {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--border-primary);
+  border-radius: 12px;
+  background: var(--surface-card);
+  color: var(--text-secondary);
+  font-size: 0.82rem;
+  font-weight: 650;
+  white-space: nowrap;
+  box-shadow: none;
+}
+
+.projects-header__template:hover:not(:disabled) {
+  background: var(--surface-elevated);
+  color: var(--text-primary);
+  border-color: var(--border-primary);
+  transform: none;
+  box-shadow: none;
+}
+
+@media (max-width: 719px) {
+  .quick-add-fab--mobile-hidden {
+    display: none;
+  }
+
+  main.page {
+    padding: 24px 18px calc(110px + env(safe-area-inset-bottom)) !important;
+  }
+
+  /* Shared header alignment for Projects / Knowledge / AI Studio / Files / Calendar */
+  .projects-shell,
+  .knowledge-shell,
+  .documents-shell {
+    padding-top: 24px;
+    padding-left: 18px;
+    padding-right: 18px;
+  }
+
+  .projects-header,
+  .knowledge-header,
+  .ai-studio-header {
+    display: block;
+    margin-bottom: 0;
+  }
+
+  .projects-header .app-header__top,
+  .knowledge-header .app-header__top,
+  .ai-studio-header .app-header__top {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 16px;
+  }
+
+  .projects-header .app-header__brand,
+  .knowledge-header .app-header__brand,
+  .ai-studio-header .app-header__brand {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-width: 0;
+  }
+
+  .projects-header .app-header__logo,
+  .knowledge-header .app-header__logo,
+  .ai-studio-header .app-header__logo,
+  .documents-shell .app-header__logo,
+  .calendar-shell .app-header__logo {
+    margin-bottom: 0;
+  }
+
+  /* Tasks */
+  .tasks-shell {
+    gap: 20px;
+  }
+
+  .tasks-header .app-header__top {
+    align-items: stretch;
+  }
+
+  .tasks-heading {
+    margin-top: 0;
+  }
+
+  .tasks-summary {
+    gap: 12px;
+    padding: 14px;
+  }
+
+  .tasks-summary__counts {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px;
+    overflow-x: visible;
+  }
+
+  .tasks-summary__stat:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+
+  .tasks-summary__stat {
+    padding: 9px 11px;
+  }
+
+  .tasks-toolbar-wrap,
+  .tasks-panel {
+    width: 100%;
+    min-width: 0;
+  }
+
+  /* Projects */
+  .projects-header .header-actions {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+  }
+
+  .projects-header .header-actions > .workspace-switcher {
+    flex: 0 0 auto;
+  }
+
+  .projects-header .header-actions .projects-header__template,
+  .projects-header .header-actions .new-note-button {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 44px;
+    padding: 0 10px;
+    gap: 6px;
+    font-size: 0.8rem;
+    white-space: nowrap;
+    border-radius: 12px;
+  }
+
+  .projects-shell .projects-layout {
+    gap: 16px;
+  }
+
+  .projects-shell .projects-sidebar {
+    padding: 12px;
+  }
+
+  .projects-shell .project-overview {
+    padding: 14px;
+    gap: 12px;
+  }
+
+  .projects-shell .project-overview h1 {
+    font-size: 1.32rem;
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+  }
+
+  .projects-shell .project-overview__actions {
+    width: 100%;
+  }
+
+  .projects-shell .project-view-bar {
+    gap: 6px;
+  }
+
+  .projects-shell .project-view-tab {
+    flex: 1 1 auto;
+    justify-content: center;
+    min-height: 38px;
+    font-size: 0.76rem;
+  }
+
+  .projects-shell .project-view-bar__new {
+    margin-left: 0;
+  }
+
+  .projects-shell .project-board {
+    grid-auto-flow: row;
+    grid-template-columns: minmax(0, 1fr);
+    grid-auto-columns: initial;
+    gap: 10px;
+    width: 100%;
+    overflow-x: visible;
+    padding-bottom: 0;
+  }
+
+  .projects-shell .project-column {
+    width: 100%;
+    min-width: 0;
+    min-height: 0;
+  }
+
+  .projects-shell .project-timeline__axis {
+    padding-left: 0;
+  }
+
+  .projects-shell .project-timeline__row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+
+  /* Knowledge hub */
+  .knowledge-header .app-header__brand > .workspace-switcher {
+    margin-left: auto;
+  }
+
+  .knowledge-header .header-actions {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+  }
+
+  .knowledge-header .header-actions .btn {
+    grid-column: span 2;
+    width: 100%;
+    min-width: 0;
+    min-height: 42px;
+    padding: 0 6px;
+    border-radius: 10px;
+    font-size: 0.76rem;
+    white-space: nowrap;
+  }
+
+  .knowledge-header .header-actions .btn:nth-child(n + 4) {
+    grid-column: span 3;
+  }
+
+  .knowledge-shell .knowledge-grid,
+  .knowledge-shell .knowledge-links {
+    grid-template-columns: minmax(0, 1fr);
+    width: 100%;
+    min-width: 0;
+  }
+
+  .knowledge-shell .knowledge-grid > *,
+  .knowledge-shell .knowledge-links > * {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .knowledge-shell .knowledge-card {
+    padding: 14px;
+    overflow: hidden;
+  }
+
+  .knowledge-shell .knowledge-card input,
+  .knowledge-shell .knowledge-card textarea,
+  .knowledge-shell .knowledge-card select {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  .knowledge-shell .knowledge-actions {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .knowledge-shell .knowledge-actions .btn {
+    min-width: 0;
+    padding: 0 6px;
+    border-radius: 10px;
+    font-size: 0.76rem;
+    white-space: nowrap;
+  }
+
+  /* Calendar */
+  .calendar-shell {
+    gap: 20px;
+  }
+
+  .calendar-heading {
+    margin-bottom: 0;
+  }
+
+  .calendar-panel {
+    padding: 12px 12px 14px;
+  }
+
+  .calendar-toolbar {
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  .calendar-toolbar__nav {
+    width: 100%;
+  }
+
+  .calendar-toolbar__label {
+    margin-left: auto;
+    font-size: 0.98rem;
+  }
+
+  .calendar-toolbar__views {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    width: 100%;
+  }
+
+  .calendar-toolbar__views button {
+    min-width: 0;
+    padding: 0 4px;
+    font-size: 0.8rem;
+  }
+
+  .calendar-grid,
+  .calendar-weekdays {
+    gap: 4px;
+  }
+
+  .calendar-weekday {
+    padding: 2px 4px;
+    font-size: 0.62rem;
+    letter-spacing: 0.03em;
+  }
+
+  .calendar-day {
+    min-height: 70px;
+    padding: 4px;
+    gap: 3px;
+  }
+
+  .calendar-day__number {
+    min-width: 24px;
+    height: 24px;
+    padding: 0 4px;
+    font-size: 0.76rem;
+  }
+
+  .calendar-day__events {
+    flex-direction: column;
+    gap: 1px;
+  }
+
+  .calendar-event {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    height: 15px;
+    padding: 0;
+    border: 0 !important;
+    border-radius: 0;
+    background: transparent !important;
+    overflow: visible;
+  }
+
+  .calendar-event::before {
+    content: '';
+    display: block;
+    width: 100%;
+    height: 6px;
+    border-radius: 999px;
+    background: var(--accent-primary);
+  }
+
+  .calendar-event--amber::before { background: #d9a85a; }
+  .calendar-event--green::before { background: #75b798; }
+  .calendar-event--blue::before { background: #7aa7d9; }
+  .calendar-event--purple::before { background: #ab8bdb; }
+  .calendar-event--red::before { background: #e17a78; }
+  .calendar-event--gray::before { background: #91999f; }
+
+  .calendar-event__title {
+    display: none;
+  }
+
+  .calendar-day__more {
+    padding: 0;
+    font-size: 0.62rem;
+  }
+
+  /* Files & documents */
+  .documents-shell {
+    gap: 20px;
+  }
+
+  .documents-shell .app-header__top,
+  .ai-studio-header .app-header__top {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .documents-shell .header-actions,
+  .ai-studio-header .header-actions {
+    width: auto;
+    margin-left: auto;
+    flex: 0 0 auto;
+    justify-content: flex-end;
+  }
+
+  .documents-heading {
+    gap: 4px;
+  }
+
+  /* AI Studio */
+  .ai-studio-shell {
+    gap: 20px;
+  }
+
+  .ai-studio-body {
+    padding: 0 0 calc(110px + env(safe-area-inset-bottom)) !important;
+  }
+
+  .ai-studio-body .ai-hero h1 {
+    font-size: 1.9rem;
+    overflow-wrap: anywhere;
+  }
+}
