@@ -22,6 +22,9 @@ export async function migrateLatest() {
 export async function truncateAll() {
   assertTestDatabase();
   const tables = [
+    'automation_runs',
+    'automation_rules',
+    'inbound_tokens',
     'webhook_deliveries',
     'webhook_subscriptions',
     'api_keys',
