@@ -2,6 +2,7 @@ import { db } from '../../src/config/db.js';
 import env from '../../src/config/env.js';
 import { adminRateLimiter, writeLimiter } from '../../src/middlewares/rateLimit.js';
 import { clearUserAuthCache } from '../../src/middlewares/authCache.js';
+import collabService from '../../src/services/collabService.js';
 
 // Belt and braces: even if a run bypasses .mocharc's setup file, nothing in the
 // test helpers may touch a database that is not clearly a throwaway test schema.
@@ -21,6 +22,8 @@ export async function migrateLatest() {
 
 export async function truncateAll() {
   assertTestDatabase();
+  // Cancel any pending collaboration debounce saves before deleting their rows.
+  collabService.resetRooms();
   const tables = [
     'integration_oauth_states',
     'integration_connections',
@@ -100,17 +103,28 @@ export async function truncateAll() {
     'email_verification_tokens',
     'users',
   ];
+  // DELETE instead of TRUNCATE: TRUNCATE is DDL and makes InnoDB drop and
+  // rebuild each table (including full-text indexes) on disk. Running that for
+  // ~75 tables before every integration test took ~1.5–2 s per test and made
+  // the suite take several minutes. A single information_schema lookup plus
+  // DELETE keeps the same clean-row guarantee for a fraction of the cost.
+  const [rows] = await db.raw(
+    'SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE()',
+  );
+  const existing = new Set(rows.map((row) => row.TABLE_NAME || row.table_name));
   await db.raw('SET FOREIGN_KEY_CHECKS = 0');
-  for (const table of tables) {
-    if (await db.schema.hasTable(table)) {
-      await db.raw('TRUNCATE TABLE ??', [table]);
+  try {
+    for (const table of tables) {
+      if (existing.has(table)) {
+        await db.raw('DELETE FROM ??', [table]);
+      }
     }
+  } finally {
+    await db.raw('SET FOREIGN_KEY_CHECKS = 1');
   }
-  await db.raw('SET FOREIGN_KEY_CHECKS = 1');
 
-  // TRUNCATE resets AUTO_INCREMENT, so every suite starts writing as user 1/2
-  // again. The write limiter is in-process and keyed by user id, so without this
-  // its budget would carry over between suites and eventually return 429.
+  // In-process stores and the auth cache survive a row delete; clear them so
+  // limiter budgets and cached account state never bleed between tests.
   writeLimiter.resetStore?.();
   adminRateLimiter.resetStore?.();
   clearUserAuthCache();

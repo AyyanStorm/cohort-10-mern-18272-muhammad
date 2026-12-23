@@ -261,6 +261,16 @@ export const collabService = {
       await saveRoom(room);
     }
   },
+
+  // Test helper: drop in-memory collaborative docs and cancel debounce saves.
+  // Without this, a save scheduled by one test can fire after the test database
+  // rows were cleared and fail a foreign key (or write to a recycled note id).
+  resetRooms() {
+    for (const room of rooms.values()) {
+      if (room.saveTimer) clearTimeout(room.saveTimer);
+    }
+    rooms.clear();
+  },
 };
 
 export default collabService;
