@@ -206,7 +206,7 @@ export default function Automations() {
   }
 
   return (
-    <main className="page page--wide automations-page" style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+    <main className="page page--wide automations-page" style={{ display: 'flex', flexDirection: 'column' }}>
       <header>
         <p className="eyebrow">Automations</p>
         <h1 style={{ margin: '4px 0' }}>If this, then that</h1>
