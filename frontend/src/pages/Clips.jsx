@@ -64,7 +64,7 @@ export default function Clips() {
       setRawToken(result.rawToken);
       setTokenName('');
       setTokens(await listCaptureTokens());
-      toast.success('Capture token created — copy it now, it will not be shown again');
+      toast.success('Capture token created. Copy it now. It will not be shown again.');
     } catch (err) {
       toast.error(getErrorMessage(err, 'Could not create a token'));
     } finally {

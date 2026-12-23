@@ -402,7 +402,7 @@ export default function Notifications() {
         <div>
           <p className="eyebrow">Notification center</p>
           <h1>
-            Stay <em className="heading-accent">on track</em>
+            Notifications <em className="heading-accent">&amp; reminders</em>
           </h1>
         </div>
         <div className="profile-header-actions">
@@ -785,7 +785,7 @@ export default function Notifications() {
                   <span>
                     <strong>Push notifications</strong>
                     <span className="muted">
-                      Optional and not configured — needs FCM/APNs credentials.
+                      Optional and not configured. Needs FCM/APNs credentials.
                     </span>
                   </span>
                 </label>
@@ -869,7 +869,7 @@ export default function Notifications() {
                   <span>
                     <strong>Due &amp; overdue task alerts</strong>
                     <span className="muted">
-                      Tomorrow, today and overdue notices — at most one per task per day.
+                      Tomorrow, today and overdue notices, at most one per task per day.
                     </span>
                   </span>
                 </label>

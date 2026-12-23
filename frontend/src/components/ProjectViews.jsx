@@ -139,7 +139,7 @@ function TimelineView({ tasks, gantt = false }) {
           <div key={task.id} className="project-timeline__row">
             <div className="project-timeline__label"><strong>{task.title}</strong><small>{formatDate(task.due_date)}</small></div>
             <div className="project-timeline__track">
-              <span className={`project-timeline__bar project-timeline__bar--${task.status}`} style={{ left: `${left}%`, width: `${Math.min(100 - left, width)}%` }} title={`${task.title} — ${formatDate(task.due_date)}`} />
+              <span className={`project-timeline__bar project-timeline__bar--${task.status}`} style={{ left: `${left}%`, width: `${Math.min(100 - left, width)}%` }} title={`${task.title} (${formatDate(task.due_date)})`} />
             </div>
           </div>
         );

@@ -206,7 +206,7 @@ export default function Productivity() {
       </header>
 
       <div className="page-heading productivity-heading">
-        <h1>Your <em className="heading-accent">rhythm</em></h1>
+        <h1>Your <em className="heading-accent">progress</em></h1>
         <p className="muted">Private to {user?.email}</p>
         <label className="productivity-date"><span>Planning day</span><input type="date" value={date} onChange={(event) => setDate(event.target.value || todayKey())} aria-label="Planning day" /></label>
       </div>

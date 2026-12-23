@@ -109,7 +109,7 @@ export const aiPrivacyService = {
       byProvider: byProviderRows.map((row) => ({ provider: row.provider, ...mapAggregateRow(row) })),
       recent: recentRows.map(recentDto),
       retention: {
-        ledger: 'Usage rows contain only feature, provider, model, token counts, cost, latency and timestamps — never note text or prompts.',
+        ledger: 'Usage rows contain only feature, provider, model, token counts, cost, latency and timestamps. They do not store note text or prompts.',
       },
     };
   },

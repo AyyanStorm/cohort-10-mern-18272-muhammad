@@ -43,7 +43,7 @@ export default function TasksOverview({ summary, loading, error, onRetry }) {
         <div>
           <p className="eyebrow">Tasks</p>
           <h2 className="tasks-overview__title">
-            Keep the <em className="heading-accent">momentum</em>
+            Tasks <em className="heading-accent">at a glance</em>
           </h2>
           <p className="tasks-overview__subtitle">
             {counts.overdue > 0
@@ -51,8 +51,8 @@ export default function TasksOverview({ summary, loading, error, onRetry }) {
               : counts.due_today > 0
                 ? `${counts.due_today} due today.`
                 : counts.active === 0
-                  ? 'Nothing on the board yet — add your first task.'
-                  : 'Your board is on track.'}
+                  ? 'Nothing on the board yet. Add your first task.'
+                  : 'No tasks are overdue or due today.'}
           </p>
         </div>
         <div className="tasks-overview__actions">

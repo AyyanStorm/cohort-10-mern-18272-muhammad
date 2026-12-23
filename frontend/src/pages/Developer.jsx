@@ -163,7 +163,7 @@ export default function Developer() {
       {error ? <p className="form-error" role="alert">{error}</p> : null}
       {newKey ? (
         <div style={{ border: '1px solid var(--accent-primary)', borderRadius: '10px', padding: '12px', background: 'var(--accent-subtle)' }}>
-          <strong>Copy your API key now — it will not be shown again:</strong>
+          <strong>Copy your API key now. It will not be shown again.</strong>
           <div style={{ marginTop: '6px', wordBreak: 'break-all', fontFamily: 'monospace' }}>{newKey}</div>
           <button type="button" className="btn btn--ghost" style={{ marginTop: '8px' }} onClick={() => setNewKey(null)}>Dismiss</button>
         </div>

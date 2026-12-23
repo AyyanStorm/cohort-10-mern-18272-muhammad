@@ -43,7 +43,7 @@ export default function UpcomingEvents() {
       {loading && <p className="muted upcoming-events__state">Checking your calendar…</p>}
       {!loading && error && (
         <p className="muted upcoming-events__state" role="status">
-          {error} — open the calendar to try again.
+          {error}. Open the calendar to try again.
         </p>
       )}
       {!loading && !error && events.length === 0 && (

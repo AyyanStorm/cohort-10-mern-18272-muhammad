@@ -156,7 +156,7 @@ export default function QuickAddDialog({
         <div>
           <p className="eyebrow">Quick add</p>
           <h2 id="quick-add-title">Capture something</h2>
-          <p className="muted">Create it now — you can organize it later.</p>
+          <p className="muted">Create it now. You can organize it later.</p>
         </div>
         <button
           type="button"

@@ -379,7 +379,7 @@ describe('NoteEditor', () => {
       });
       expect(updateNote).toHaveBeenCalledTimes(1);
       const status = screen.getByTestId('save-status');
-      expect(status).toHaveTextContent("Couldn't save — retry");
+      expect(status).toHaveTextContent("Couldn't save. Retry");
 
       // The debounce must not retry on its own while the failure is showing.
       await act(async () => {
@@ -435,7 +435,7 @@ describe('NoteEditor', () => {
       });
 
       const status = screen.getByTestId('save-status');
-      expect(status).toHaveTextContent("Couldn't save — retry");
+      expect(status).toHaveTextContent("Couldn't save. Retry");
       // The rate-limit wording stays in the global toast, never in the status line.
       expect(status).not.toHaveTextContent(/Slow down a little/i);
       // The draft itself is still in the editor.

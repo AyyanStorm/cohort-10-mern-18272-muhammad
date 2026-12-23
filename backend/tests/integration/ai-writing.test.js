@@ -105,7 +105,7 @@ describe('AI writing assistant (P4.2)', function () {
     expect(response.body.data.draft.title).to.be.a('string').and.not.equal('');
     expect(response.body.data.draft.content).to.include('<h2>');
     expect(response.body.data.draft.content).to.not.include('<script');
-    expect(response.body.data.notice).to.include('nothing has been saved');
+    expect(response.body.data.notice).to.include('Nothing has been saved');
     const after = await db('notes').where({ user_id: owner.user.id }).count({ total: 'id' });
     expect(Number(after[0].total)).to.equal(Number(before[0].total));
   });

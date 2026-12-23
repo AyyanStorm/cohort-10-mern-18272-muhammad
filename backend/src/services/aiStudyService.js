@@ -143,7 +143,7 @@ export const aiStudyService = {
       ...result,
       source: { type: source.type, id: source.id, title: source.title },
       meta,
-      notice: 'Nothing is saved yet — save this study set to reopen it later.',
+      notice: 'Nothing is saved yet. Save this study set to reopen it later.',
     };
   },
 
@@ -298,7 +298,7 @@ export const aiStudyService = {
       ...result,
       date: day,
       meta,
-      notice: 'This plan is a suggestion only — it does not move calendar events or change tasks.',
+      notice: 'This plan is a suggestion only. It does not move calendar events or change tasks.',
     };
   },
 
@@ -356,7 +356,7 @@ export const aiStudyService = {
     return {
       items: result.items,
       meta,
-      notice: 'Priorities are suggestions only — your task list is unchanged.',
+      notice: 'Priorities are suggestions only. Your task list is unchanged.',
     };
   },
 

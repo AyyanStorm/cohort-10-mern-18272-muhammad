@@ -58,7 +58,7 @@ export default function TeamWorkspace() {
     try {
       const result = await addWorkspaceMember(workspaceId, { email: email.trim(), role });
       if (result.type === 'invite') {
-        toast.success('Invite link ready — share it with your teammate');
+        toast.success('Invite link ready. Share it with your teammate.');
       } else {
         toast.success('Teammate added');
       }
@@ -124,7 +124,7 @@ export default function TeamWorkspace() {
           <p className="eyebrow">Team workspace</p>
           <h1 style={{ margin: '4px 0' }}>{activeWorkspace.name}</h1>
           <p className="muted" style={{ margin: 0 }}>
-            Shared notes, notebooks, boards, members and activity in one place.
+            Shared notes, notebooks, boards, members and activity for this workspace.
           </p>
         </div>
         <Link className="btn btn--ghost" to="/">Back to notes</Link>

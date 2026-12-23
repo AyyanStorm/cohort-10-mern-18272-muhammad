@@ -101,7 +101,7 @@ export default function AiStudyStudio() {
     try {
       const item = await saveStudyItem({
         noteId: sourceType === 'note' && noteId ? Number(noteId) : undefined,
-        title: `${study.title} — ${KIND_LABELS[kind]}`.slice(0, 160),
+        title: `${study.title}: ${KIND_LABELS[kind]}`.slice(0, 160),
         kind,
         data: dataByKind[kind],
       });
@@ -269,7 +269,7 @@ export default function AiStudyStudio() {
                           {String.fromCharCode(65 + optionIndex)}. {option}
                         </span>
                       ))}
-                      {item.explanation && <p className="ai-meta-line">Answer: {item.options[item.answerIndex]} — {item.explanation}</p>}
+                      {item.explanation && <p className="ai-meta-line">Answer: {item.options[item.answerIndex]} ({item.explanation})</p>}
                     </li>
                   ))}
                 </ul>
@@ -367,7 +367,7 @@ export default function AiStudyStudio() {
         <div className="ai-section-head">
           <div>
             <h2>Daily planning &amp; priorities</h2>
-            <p className="muted">Suggestions only — events and tasks are never changed automatically.</p>
+            <p className="muted">Suggestions only. Events and tasks are never changed automatically.</p>
           </div>
         </div>
         <div className="ai-form-row">

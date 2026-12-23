@@ -280,9 +280,9 @@ export default function ReminderDialog({
             ))}
           </div>
           <p className="muted reminder-form__hint">
-            Browser and email delivery also follow your notification preferences. Email stays
-            blocked until the sender domain is verified
-            {emailDeliveryAvailable ? ' — it is active now.' : '.'}
+            {emailDeliveryAvailable
+              ? 'Browser and email delivery also follow your notification preferences. Email delivery is active now.'
+              : 'Browser and email delivery also follow your notification preferences. Email stays blocked until the sender domain is verified.'}
           </p>
           {errors.channels && (
             <p className="field-error" role="alert">

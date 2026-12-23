@@ -255,7 +255,7 @@ export default function AppChrome() {
         type="button"
         className={`quick-add-fab${isEditor ? ' quick-add-fab--editor' : ''}${hideFabOnMobile ? ' quick-add-fab--mobile-hidden' : ''}`}
         aria-label="Quick add"
-        title="Quick add — new note, task or event"
+        title="Quick add: new note, task or event"
         onClick={() => openQuickAdd('note')}
       >
         <PlusIcon size={21} aria-hidden="true" />

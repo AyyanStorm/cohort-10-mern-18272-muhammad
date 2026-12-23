@@ -151,7 +151,7 @@ export default function AiStudio() {
                 <strong>{status.provider === 'local' ? 'Local engine' : status.provider}</strong>
                 <span className="ai-stat__hint">{status.model}</span>
                 <span className="ai-stat__meta">
-                  {status.localFallback ? 'Runs on this server — no external calls' : 'Remote provider configured — PII redacted before sending'}
+                  {status.localFallback ? 'Runs on this server. No external calls.' : 'Remote provider configured. PII is redacted before sending.'}
                 </span>
               </article>
               <article className="ai-card ai-stat">

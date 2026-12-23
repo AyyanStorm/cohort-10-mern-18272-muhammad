@@ -24,7 +24,7 @@ describe('AI writing UI (P4.2)', () => {
       action: 'grammar',
       suggestion: 'The team receives notes.',
       meta: { local: true, cached: false, provider: 'local' },
-      notice: 'This is a suggestion only — your note is changed only when you apply it.',
+      notice: 'This is a suggestion only. Your note changes only when you apply it.',
     });
     const onApply = jest.fn();
     const user = userEvent.setup();
@@ -60,7 +60,7 @@ describe('AI writing UI (P4.2)', () => {
         title: 'Launch checklist',
         content: '<h2>Overview</h2><p>Prepare the launch checklist.</p>',
       },
-      notice: 'Draft preview only — nothing has been saved to your notes yet.',
+      notice: 'Draft preview only. Nothing has been saved to your notes yet.',
     });
     createNote.mockResolvedValue({ id: 42 });
     const user = userEvent.setup();

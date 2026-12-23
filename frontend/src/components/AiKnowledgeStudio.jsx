@@ -173,7 +173,7 @@ export default function AiKnowledgeStudio() {
                   ))}
                 </div>
               ) : (
-                <p className="ai-empty">No citations — the answer is not based on a matching note.</p>
+                <p className="ai-empty">No citations. This answer is not based on a matching note.</p>
               )}
               <p className="ai-meta-line">
                 {answer.meta?.local ? 'Local engine' : answer.meta?.provider}

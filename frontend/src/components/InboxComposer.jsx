@@ -220,7 +220,7 @@ export default function InboxComposer({ autoFocus = false, onCreated }) {
               required
             />
             <p className="muted inbox-composer__hint">
-              PDF, Office, text, audio, video or images — up to 15 MB. Save it as a note later to
+              PDF, Office, text, audio, video or images, up to 15 MB. Save it as a note later to
               attach it permanently.
             </p>
           </div>
