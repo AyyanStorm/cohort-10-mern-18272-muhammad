@@ -13340,3 +13340,36 @@ button.note-card__body:active:not(:disabled) {
     display: none;
   }
 }
+
+
+/* ---------------------------------------------------------------------------
+   Consistent page section rhythm
+   Every top-level page block uses the same vertical gap: 24px on phones,
+   28px from tablet width up. Page-specific margin offsets are neutralised so
+   no section ends up 14px from one neighbour and 48px from the next.
+--------------------------------------------------------------------------- */
+.shell,
+.shell--dashboard,
+.page--wide {
+  gap: 24px;
+}
+
+.page-heading,
+.tasks-heading,
+.daily-dashboard,
+.inbox-composer,
+.calendar-heading,
+.projects-header,
+.notifications-tabs,
+.admin-subnav {
+  margin-top: 0;
+  margin-bottom: 0;
+}
+
+@media (min-width: 720px) {
+  .shell,
+  .shell--dashboard,
+  .page--wide {
+    gap: 28px;
+  }
+}
