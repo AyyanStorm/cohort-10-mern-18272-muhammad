@@ -405,11 +405,26 @@ function ThemeToggle() {
   // The stored choice may be 'system'; resolve it to the theme actually on screen
   // so the switch starts in the right position. Toggling writes an explicit choice.
   const [isDark, setIsDark] = useState(() => resolveTheme(getStoredTheme()) === 'dark');
+  const trackRef = useRef(null);
 
-  function handleToggle() {
+  function replayStretch() {
+    const track = trackRef.current;
+    if (!track) return;
+    track.classList.remove('theme-switch__track--stretch');
+    // Reading offsetWidth forces a reflow so rapid toggles restart the CSS animation.
+    void track.offsetWidth;
+    track.classList.add('theme-switch__track--stretch');
+  }
+
+  function handleToggle(event) {
     const next = isDark ? 'light' : 'dark';
-    setThemeChoice(next);
+    const rect = event.currentTarget.getBoundingClientRect();
+    setThemeChoice(next, {
+      animateDark: true,
+      origin: { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 },
+    });
     setIsDark(next === 'dark');
+    replayStretch();
   }
 
   return (
@@ -422,11 +437,22 @@ function ThemeToggle() {
       className="theme-switch"
       onClick={handleToggle}
     >
-      <span className="theme-switch__track" aria-hidden="true">
+      <span
+        className="theme-switch__track"
+        aria-hidden="true"
+        ref={trackRef}
+        onAnimationEnd={(event) => {
+          if (event.animationName === 'theme-switch-stretch') {
+            event.currentTarget.classList.remove('theme-switch__track--stretch');
+          }
+        }}
+      >
         <span className="theme-switch__icon theme-switch__icon--moon">
           <MoonIcon />
         </span>
-        <span className="theme-switch__knob" />
+        <span className="theme-switch__knob">
+          <span className="theme-switch__knob-core" />
+        </span>
         <span className="theme-switch__icon theme-switch__icon--sun">
           <SunIcon />
         </span>

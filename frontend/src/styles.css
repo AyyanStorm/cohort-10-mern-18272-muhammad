@@ -3333,6 +3333,7 @@ button.note-card__body:active:not(:disabled) {
   background: var(--bg-primary);
   border: 1px solid var(--border-primary);
   box-shadow: none;
+  transform-origin: center;
   transition: border-color 160ms ease-out;
 }
 
@@ -3347,9 +3348,61 @@ button.note-card__body:active:not(:disabled) {
   width: 24px;
   height: 24px;
   border-radius: 50%;
+  transform: translateX(0);
+  transition: transform 280ms cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+
+.theme-switch__knob-core {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
   background: var(--text-primary);
   box-shadow: var(--shadow-xs);
-  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  transform-origin: center;
+}
+
+/* Elastic stretch when the switch is tapped: the pill widens and the knob
+   squashes as it travels, then both settle with a small springy overshoot. */
+.theme-switch__track--stretch {
+  animation: theme-switch-stretch 480ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.theme-switch__track--stretch .theme-switch__knob-core {
+  animation: theme-switch-knob-stretch 480ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes theme-switch-stretch {
+  0% {
+    transform: scale(1, 1);
+  }
+  28% {
+    transform: scaleX(1.22) scaleY(0.84);
+  }
+  58% {
+    transform: scaleX(0.93) scaleY(1.07);
+  }
+  78% {
+    transform: scaleX(1.04) scaleY(0.97);
+  }
+  100% {
+    transform: scale(1, 1);
+  }
+}
+
+@keyframes theme-switch-knob-stretch {
+  0% {
+    transform: scale(1, 1);
+  }
+  32% {
+    transform: scaleX(1.38) scaleY(0.8);
+  }
+  62% {
+    transform: scaleX(0.86) scaleY(1.14);
+  }
+  100% {
+    transform: scale(1, 1);
+  }
 }
 
 .theme-switch__icon {
@@ -13371,5 +13424,127 @@ button.note-card__body:active:not(:disabled) {
   .shell--dashboard,
   .page--wide {
     gap: 28px;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Dark-mode ink splash
+   Turning dark mode on blooms an irregular ink front from the switch, floods
+   the page with the charcoal palette, then fades away over the now-dark UI.
+   The ink edge is a JS-driven clip-path polygon; only small droplets animate
+   independently. Pointer events pass through and reduced-motion visitors skip
+   the overlay entirely.
+--------------------------------------------------------------------------- */
+.theme-ink-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  overflow: hidden;
+  isolation: isolate;
+  pointer-events: none;
+  opacity: 1;
+  transition: opacity 320ms ease-in;
+}
+
+.theme-ink-splash--fading {
+  opacity: 0;
+}
+
+.theme-ink-splash__ink {
+  position: absolute;
+  inset: 0;
+  display: block;
+  background:
+    radial-gradient(58% 46% at 86% 0%, rgba(225, 106, 58, 0.16) 0%, rgba(225, 106, 58, 0) 64%),
+    radial-gradient(44% 42% at 4% 100%, rgba(225, 106, 58, 0.08) 0%, rgba(225, 106, 58, 0) 68%),
+    radial-gradient(circle at var(--ink-x) var(--ink-y), rgba(240, 122, 74, 0.3) 0%, rgba(240, 122, 74, 0) 34%),
+    linear-gradient(160deg, #111315 0%, #13161a 55%, #111315 100%);
+  will-change: clip-path;
+}
+
+.theme-ink-splash__droplet {
+  position: absolute;
+  top: var(--ink-y);
+  left: var(--ink-x);
+  z-index: 2;
+  width: var(--ink-drop-size, 2vmax);
+  height: var(--ink-drop-size, 2vmax);
+  border-radius: 46% 54% 52% 48% / 50% 46% 54% 50%;
+  background: radial-gradient(circle at 35% 30%, #252b30 0%, #101214 72%);
+  opacity: 0;
+  transform: translate(-50%, -50%) translate(0, 0) scale(0.2);
+  will-change: transform, opacity;
+  animation: theme-ink-drop 560ms cubic-bezier(0.2, 0.7, 0.25, 1) var(--ink-drop-delay, 0ms) forwards;
+}
+
+.theme-ink-splash__droplet--1 {
+  --ink-drop-x: -26vmax;
+  --ink-drop-y: -15vmax;
+  --ink-drop-size: 2.4vmax;
+  --ink-drop-delay: 10ms;
+}
+
+.theme-ink-splash__droplet--2 {
+  --ink-drop-x: 22vmax;
+  --ink-drop-y: -20vmax;
+  --ink-drop-size: 1.8vmax;
+  --ink-drop-delay: 50ms;
+}
+
+.theme-ink-splash__droplet--3 {
+  --ink-drop-x: -18vmax;
+  --ink-drop-y: 22vmax;
+  --ink-drop-size: 3vmax;
+  --ink-drop-delay: 75ms;
+}
+
+.theme-ink-splash__droplet--4 {
+  --ink-drop-x: 30vmax;
+  --ink-drop-y: 15vmax;
+  --ink-drop-size: 2vmax;
+  --ink-drop-delay: 40ms;
+}
+
+.theme-ink-splash__droplet--5 {
+  --ink-drop-x: -34vmax;
+  --ink-drop-y: 4vmax;
+  --ink-drop-size: 1.6vmax;
+  --ink-drop-delay: 85ms;
+}
+
+.theme-ink-splash__droplet--6 {
+  --ink-drop-x: 5vmax;
+  --ink-drop-y: -30vmax;
+  --ink-drop-size: 2.2vmax;
+  --ink-drop-delay: 65ms;
+}
+
+@keyframes theme-ink-drop {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) translate(0, 0) scale(0.2);
+  }
+  16% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%)
+      translate(var(--ink-drop-x, 24vmax), var(--ink-drop-y, -14vmax)) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .theme-ink-splash {
+    display: none;
+  }
+
+  .theme-switch__knob {
+    transition: none;
+  }
+
+  .theme-switch__track--stretch,
+  .theme-switch__track--stretch .theme-switch__knob-core {
+    animation: none;
   }
 }

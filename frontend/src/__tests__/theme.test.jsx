@@ -58,4 +58,11 @@ describe('theme utilities', () => {
 
     meta.remove();
   });
+
+  it('applies a dark-mode toggle immediately in environments without the ink overlay', () => {
+    setThemeChoice('light');
+    expect(setThemeChoice('dark', { animateDark: true, origin: { x: 10, y: 10 } })).toBe('dark');
+    expect(document.documentElement).toHaveAttribute('data-theme', 'dark');
+    expect(document.querySelector('.theme-ink-splash')).toBeNull();
+  });
 });

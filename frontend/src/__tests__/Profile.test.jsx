@@ -382,6 +382,7 @@ describe('Profile page', () => {
     expect(document.documentElement).toHaveAttribute('data-theme', 'light');
     expect(window.localStorage.getItem('theme')).toBe('light');
     expect(toggle).toHaveAttribute('aria-checked', 'false');
+    expect(toggle.querySelector('.theme-switch__track')).toHaveClass('theme-switch__track--stretch');
 
     await user.click(toggle);
     expect(document.documentElement).toHaveAttribute('data-theme', 'dark');

@@ -1,3 +1,5 @@
+import { cancelThemeInk, playThemeInkSplash } from './themeInk.js';
+
 export const THEME_STORAGE_KEY = 'theme';
 export const THEME_CHOICES = ['light', 'dark', 'system'];
 export const SYSTEM_THEME_QUERY = '(prefers-color-scheme: dark)';
@@ -38,7 +40,7 @@ export function applyTheme(choice) {
   return resolved;
 }
 
-export function setThemeChoice(choice) {
+export function setThemeChoice(choice, options = {}) {
   const next = THEME_CHOICES.includes(choice) ? choice : DEFAULT_THEME;
   try {
     window.localStorage.setItem(THEME_STORAGE_KEY, next);
@@ -46,7 +48,23 @@ export function setThemeChoice(choice) {
     // Storage can be blocked; the theme still applies for this page view.
   }
   attachSystemWatcher();
-  return applyTheme(next);
+
+  const resolved = resolveTheme(next);
+  const previous = document.documentElement.getAttribute('data-theme');
+  const shouldSplash = options?.animateDark === true && resolved === 'dark' && previous !== 'dark';
+
+  if (!shouldSplash) {
+    cancelThemeInk();
+    return applyTheme(next);
+  }
+
+  // Keep the light UI visible for the first half of the splash so the ink has
+  // something to cover; applyTheme runs under the ink at the reveal point.
+  playThemeInkSplash({
+    origin: options.origin,
+    onReveal: () => applyTheme(next),
+  });
+  return resolved;
 }
 
 /**
