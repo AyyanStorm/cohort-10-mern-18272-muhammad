@@ -50,8 +50,9 @@ export default function LockNoteDialog({ open, noteId, onClose, onLocked }) {
         </button>
       </div>
       <p className="muted">
-        The note body is hidden and editing is blocked until you enter this password. It is a
-        password gate, not end-to-end encryption — choose something you have not used elsewhere.
+        The note body is hidden and editing is blocked until you enter this password. This is a
+        password lock inside MemoSpace, not end-to-end encryption. Choose something you have not
+        used elsewhere.
       </p>
       <form className="dialog-form" onSubmit={handleSubmit} noValidate>
         <label htmlFor="lock-note-password">Note password</label>

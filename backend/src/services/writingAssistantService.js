@@ -59,7 +59,7 @@ export const writingAssistantService = {
       language: input.language,
       suggestion: result,
       meta,
-      notice: 'This is a suggestion only — your note is changed only when you apply it.',
+      notice: 'This is a suggestion only. Your note changes only when you apply it.',
     };
   },
 
@@ -95,7 +95,7 @@ export const writingAssistantService = {
     return {
       draft: { title: result.title, content: result.content },
       meta,
-      notice: 'Draft preview only — nothing has been saved to your notes yet.',
+      notice: 'Draft preview only. Nothing has been saved to your notes yet.',
     };
   },
 };

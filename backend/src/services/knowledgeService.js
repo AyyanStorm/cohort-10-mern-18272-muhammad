@@ -112,7 +112,7 @@ export const knowledgeService = {
     const key = periodStart(period, dateKey(payload.date));
     const existing = await knowledgeRepository.findPeriodicNote(userId, period, key);
     if (existing) return { note: existing, created: false };
-    const title = `${PERIOD_TITLES[period]} — ${key}`;
+    const title = `${PERIOD_TITLES[period]}: ${key}`;
     const content = `<p></p>`;
     const note = await noteRepository.create({
       userId,

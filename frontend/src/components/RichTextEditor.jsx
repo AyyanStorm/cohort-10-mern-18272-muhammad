@@ -1060,7 +1060,7 @@ export default function RichTextEditor({
             value={markdownText}
             onChange={handleMarkdownChange}
             spellCheck="false"
-            placeholder="Write Markdown here — # headings, **bold**, - lists, [links](https://…), ```code```"
+            placeholder="Write Markdown here: # headings, **bold**, - lists, [links](https://…), ```code```"
           />
           <p className="muted rich-editor__markdown-hint">
             Markdown is converted back to rich text as you type. Saved notes stay formatted for the

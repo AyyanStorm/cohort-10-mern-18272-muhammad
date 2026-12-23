@@ -1238,7 +1238,7 @@ export default function Dashboard() {
       <EmptyState
         icon={<FileTextIcon size={26} />}
         title="Your notebook is empty."
-        description="Capture your first thought, plan or reminder — it will show up here."
+        description="Capture your first thought, plan or reminder. It will show up here."
       >
         <button type="button" onClick={() => navigate('/notes/new')}>
           Write a note
@@ -1580,7 +1580,7 @@ export default function Dashboard() {
 
           {!loading && !error && fuzzy && debouncedSearch && (
             <p className="search-fuzzy-note" role="status">
-              No exact matches — showing close matches for{' '}
+              No exact matches. Showing close matches for{' '}
               <strong>{stripSearchOperators(debouncedSearch) || debouncedSearch}</strong>.
             </p>
           )}

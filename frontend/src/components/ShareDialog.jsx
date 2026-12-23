@@ -145,7 +145,7 @@ export default function ShareDialog({ open, onClose, resourceType = 'note', reso
       await copyText(value);
       toast.success('Link copied');
     } catch {
-      toast.error('Copy failed — select and copy the link manually.');
+      toast.error('Copy failed. Select and copy the link manually.');
     }
   }
 

@@ -207,7 +207,7 @@ export default function Inbox() {
             Your <em className="heading-accent">inbox</em>
           </h1>
           <p className="muted inbox-header__subtitle">
-            Capture notes, tasks, links, ideas and files in one place — then organize when ready.
+            Capture notes, tasks, links, ideas and files, then organize them when ready.
           </p>
         </div>
         <div className="profile-header-actions">
@@ -316,7 +316,7 @@ export default function Inbox() {
             }
             description={
               status === 'pending'
-                ? 'Capture a note, task, link, idea or file above — it will wait here until you are ready.'
+                ? 'Capture a note, task, link, idea or file above. It will wait here until you are ready.'
                 : 'When you save a capture as a note or task, its history will appear here.'
             }
           />

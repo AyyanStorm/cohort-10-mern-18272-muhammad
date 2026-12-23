@@ -80,7 +80,7 @@ export default function SearchAssist({
       ) : (
         <div className="search-assist__empty">
           {query.trim()
-            ? 'No suggestions — try an operator below.'
+            ? 'No suggestions. Try an operator below.'
             : 'Search by keyword or use an operator below.'}
         </div>
       )}

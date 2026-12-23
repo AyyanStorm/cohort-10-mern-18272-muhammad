@@ -106,7 +106,7 @@ export default function WritingAssistantPanel({
       await navigator.clipboard.writeText(result.suggestion);
       toast.success('Copied suggestion');
     } catch {
-      toast.error('Could not copy — select the text and copy manually');
+      toast.error('Could not copy. Select the text and copy manually.');
     }
   };
 

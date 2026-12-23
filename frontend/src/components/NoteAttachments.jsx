@@ -254,7 +254,7 @@ export default function NoteAttachments({ noteId }) {
         <div>
           <p className="eyebrow">Attachments</p>
           <p className="muted note-attachments__hint">
-            PDF, Office, text, audio, video or images — up to 15 MB each.
+            PDF, Office, text, audio, video or images, up to 15 MB each.
           </p>
         </div>
         <button

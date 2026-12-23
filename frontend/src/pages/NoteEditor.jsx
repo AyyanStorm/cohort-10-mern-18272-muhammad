@@ -436,7 +436,7 @@ export default function NoteEditor() {
     failedContent.current = null;
     markDirty();
     setWritingOpen(false);
-    toast.success('Suggestion applied — review and save when ready');
+    toast.success('Suggestion applied. Review and save when ready.');
   }
 
   // Explicit, user-initiated adoption of the suggestion: the AI never writes into
@@ -658,7 +658,7 @@ export default function NoteEditor() {
       const { note, queued } = await refreshAiSuggestions(noteId);
       setAiSuggestions(note.aiSuggestions ?? null);
       if (!queued) {
-        toast.error('AI suggestions are turned off — enable them in your profile');
+        toast.error('AI suggestions are turned off. Enable them in your profile.');
       }
     } catch (err) {
       toast.error(getErrorMessage(err, 'Could not request suggestions'));
@@ -1122,7 +1122,7 @@ export default function NoteEditor() {
             type="button"
             className="menu-button"
             aria-label={focusMode ? 'Exit focus mode' : 'Enter focus mode'}
-            title={focusMode ? 'Exit focus mode (Esc)' : 'Focus mode — hide everything but the note'}
+            title={focusMode ? 'Exit focus mode (Esc)' : 'Focus mode (hide everything but the note)'}
             onClick={() => changeFocusMode(!focusMode)}
           >
             {focusMode ? <MinimizeIcon size={19} /> : <MaximizeIcon size={19} />}
@@ -1155,7 +1155,7 @@ export default function NoteEditor() {
             )}
             {saveStatus === 'error' && (
               <>
-                <span>Couldn&apos;t save — retry</span>
+                <span>Couldn&apos;t save. Retry</span>
                 <button type="button" className="ghost save-status__retry" onClick={handleRetrySave}>
                   Retry
                 </button>
@@ -1190,9 +1190,9 @@ export default function NoteEditor() {
             <strong>Unsaved draft recovered</strong>
             <p className="muted">
               {draftInfo.updatedAt
-                ? `Restored from ${new Date(draftInfo.updatedAt).toLocaleString()} — `
+                ? `Restored from ${new Date(draftInfo.updatedAt).toLocaleString()}. `
                 : ''}
-              kept on this device until you save or discard it.
+              Kept on this device until you save or discard it.
             </p>
           </div>
           <div className="draft-banner__actions">
@@ -1477,7 +1477,7 @@ export default function NoteEditor() {
 
           {aiStatus === 'done' && !aiHasSuggestions && (
             <p className="muted">
-              Nothing to suggest yet — notes under 30 characters are skipped.
+              Nothing to suggest yet. Notes under 30 characters are skipped.
             </p>
           )}
 
@@ -1687,15 +1687,15 @@ export default function NoteEditor() {
         <div className="export-options">
           <button type="button" className="export-option" onClick={() => handleExport('md')}>
             <strong>Markdown</strong>
-            <span className="muted">.md — portable plain text with formatting</span>
+            <span className="muted">.md: portable plain text with formatting</span>
           </button>
           <button type="button" className="export-option" onClick={() => handleExport('html')}>
             <strong>Standalone HTML</strong>
-            <span className="muted">.html — opens in any browser</span>
+            <span className="muted">.html: opens in any browser</span>
           </button>
           <button type="button" className="export-option" onClick={() => handleExport('txt')}>
             <strong>Plain text</strong>
-            <span className="muted">.txt — text only, no formatting</span>
+            <span className="muted">.txt: text only, no formatting</span>
           </button>
           {isEditing && (
             <button
@@ -1705,7 +1705,7 @@ export default function NoteEditor() {
               onClick={() => handleExport('docx')}
             >
               <strong>Word document</strong>
-              <span className="muted">.docx — opens in Word or Google Docs</span>
+              <span className="muted">.docx: opens in Word or Google Docs</span>
             </button>
           )}
           <button type="button" className="export-option" onClick={() => handleExport('print')}>

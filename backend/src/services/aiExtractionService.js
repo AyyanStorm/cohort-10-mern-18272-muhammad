@@ -169,7 +169,7 @@ export const aiExtractionService = {
       items: result.items,
       source: publicSource(source),
       meta,
-      notice: 'Review the tasks first — nothing is added to your tasks or inbox until you choose.',
+      notice: 'Review the tasks first. Nothing is added to your tasks or inbox until you choose.',
     };
   },
 
@@ -243,7 +243,7 @@ export const aiExtractionService = {
       content: result.content,
       source: publicSource(source),
       meta,
-      notice: 'Preview only — save it as a new note from the editor or AI Studio when you are happy with it.',
+      notice: 'Preview only. Save it as a new note from the editor or AI Studio when you are happy with it.',
     };
   },
 

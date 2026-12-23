@@ -75,7 +75,7 @@ describe('AI extraction and meetings (P4.4)', function () {
     expect(titles.some((title) => /login bug/i.test(title))).to.equal(true);
     const urgent = response.body.data.items.find((item) => /login bug/i.test(item.title));
     expect(urgent.priority).to.equal('urgent');
-    expect(response.body.data.notice).to.include('nothing is added');
+    expect(response.body.data.notice).to.include('Nothing is added');
     const tasks = await db('tasks').where({ user_id: owner.user.id });
     expect(tasks).to.have.length(0);
   });

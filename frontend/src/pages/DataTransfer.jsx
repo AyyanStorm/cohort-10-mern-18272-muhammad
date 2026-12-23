@@ -101,7 +101,7 @@ export default function DataTransfer() {
         <div className="profile-data-actions">
           <button type="button" className="btn btn--primary" onClick={() => inputRef.current?.click()} disabled={busy}><PlusIcon size={15} /> {busy ? 'Reading file…' : 'Choose file to preview'}</button>
           <input ref={inputRef} type="file" accept={ACCEPT} onChange={handleFileChange} className="visually-hidden" aria-label="Choose file to import" />
-          <span className="muted">OneNote .one/.onepkg is not supported — export it to PDF/DOCX/Markdown first.</span>
+          <span className="muted">OneNote .one/.onepkg is not supported. Export it to PDF, DOCX or Markdown first.</span>
         </div>
         {file && <p className="muted">Selected: <strong>{file.name}</strong> ({Math.round(file.size / 1024)} KB)</p>}
         {preview && (

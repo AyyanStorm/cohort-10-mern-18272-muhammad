@@ -54,7 +54,7 @@ export default function NoteCard({
   onColorChange,
 }) {
   const isLocked = Boolean(note.locked);
-  const preview = isLocked ? 'Locked note — unlock to view the body.' : htmlToText(note.content).slice(0, 140);
+  const preview = isLocked ? 'Locked note. Unlock it to view the body.' : htmlToText(note.content).slice(0, 140);
   const displayTitle = note.title?.trim() || 'Untitled note';
   const category = note.category || note.folder || '';
   const tags = Array.isArray(note.tags) ? note.tags : [];

@@ -298,7 +298,7 @@ export default function Automations() {
             {runs.slice(0, 15).map((run) => (
               <li key={run.id} style={{ fontSize: '13px' }}>
                 Rule #{run.ruleId} · {run.triggerType} · {run.status} · {formatWhen(run.createdAt)}
-                {run.error ? <span className="muted"> — {run.error}</span> : null}
+                {run.error ? <span className="muted">: {run.error}</span> : null}
               </li>
             ))}
           </ul>

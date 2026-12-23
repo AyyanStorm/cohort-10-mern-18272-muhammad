@@ -694,7 +694,7 @@ export function dailyPlan({ date, tasks = [], events = [], goals = [] }) {
   ];
   const summary = priorities.length
     ? `Focus first on “${priorities[0].title}” (${priorities[0].reason}). Today has ${summaryParts.join(', ')}.`
-    : `No active tasks yet — today has ${summaryParts.join(', ')}. Capture or schedule one important outcome.`;
+    : `No active tasks yet. Today has ${summaryParts.join(', ')}. Capture or schedule one important outcome.`;
   return {
     date,
     summary,

@@ -227,7 +227,7 @@ export default function DailyDashboard() {
         <div>
           <p className="eyebrow">Today · {todayLabel}</p>
           <h2 className="daily-dashboard__title">
-            {greetingForNow()}, let&apos;s make <em className="heading-accent">today count</em>
+            {greetingForNow()}
           </h2>
         </div>
         <div className="daily-dashboard__head-actions">
@@ -254,7 +254,7 @@ export default function DailyDashboard() {
           <span className="daily-inbox-bar__title">
             {inboxCount > 0
               ? `${inboxCount} ${inboxCount === 1 ? 'capture is' : 'captures are'} waiting to be organized`
-              : 'Inbox zero — capture anything and sort it later'}
+              : 'Inbox zero. Capture anything and sort it later.'}
           </span>
         </span>
         <span className="daily-inbox-bar__preview" aria-hidden="true">
@@ -339,7 +339,7 @@ export default function DailyDashboard() {
             ) : overdueTasks.length === 0 ? (
               <p className="muted daily-card__state daily-card__state--ok">
                 <CheckCircleIcon size={15} />
-                Nothing overdue — nice work.
+                Nothing overdue. Nice work.
               </p>
             ) : (
               <ul className="daily-task-list">

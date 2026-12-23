@@ -66,7 +66,7 @@ export default function PublicShare() {
     setReportStatus('');
     try {
       await reportPublicShare(token, { reason, details });
-      setReportStatus('Thanks — the report has been submitted for review.');
+      setReportStatus('Thanks. The report has been submitted for review.');
       setDetails('');
     } catch (err) {
       setReportStatus(getErrorMessage(err, 'Could not submit the report.'));

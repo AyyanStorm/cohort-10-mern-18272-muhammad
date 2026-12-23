@@ -34,7 +34,7 @@ describe('AI extraction studio UI (P4.4)', () => {
         { title: 'Fix urgent login bug', priority: 'urgent', dueDate: null, sourceQuote: 'TODO: Fix urgent login bug' },
       ],
       source: { type: 'note', id: 7, title: 'Weekly sync' },
-      notice: 'Review the tasks first — nothing is added to your tasks or inbox until you choose.',
+      notice: 'Review the tasks first. Nothing is added to your tasks or inbox until you choose.',
     });
     applyAiTasks.mockResolvedValue({ destination: 'tasks', count: 2, created: [] });
     summarizeAiMeeting.mockResolvedValue({
@@ -51,7 +51,7 @@ describe('AI extraction studio UI (P4.4)', () => {
       content: '<h2>Summary</h2><p>Organised text</p>',
       source: { type: 'note', id: 7, title: 'Weekly sync' },
       meta: { local: true, provider: 'local' },
-      notice: 'Preview only — save it as a new note from the editor or AI Studio when you are happy with it.',
+      notice: 'Preview only. Save it as a new note from the editor or AI Studio when you are happy with it.',
     });
     createNote.mockResolvedValue({ id: 99 });
   });
