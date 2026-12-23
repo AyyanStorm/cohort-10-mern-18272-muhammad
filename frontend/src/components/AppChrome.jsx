@@ -93,7 +93,7 @@ export default function AppChrome() {
 
   const handleToggleTheme = useCallback(() => {
     const next = themeName === 'dark' ? 'light' : 'dark';
-    setThemeChoice(next);
+    setThemeChoice(next, { animateDark: true });
     setThemeName(next);
     toast.success(`Switched to ${next} theme`);
   }, [themeName]);
