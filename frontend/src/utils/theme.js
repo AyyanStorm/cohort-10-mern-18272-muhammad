@@ -37,6 +37,10 @@ export function applyTheme(choice) {
   if (themeColorMeta) {
     themeColorMeta.setAttribute('content', THEME_COLORS[resolved] || THEME_COLORS.light);
   }
+  if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
+    // Appearance presets carry light/dark token variants, so let them reapply.
+    window.dispatchEvent(new CustomEvent('memospace:theme-changed', { detail: { resolved } }));
+  }
   return resolved;
 }
 
