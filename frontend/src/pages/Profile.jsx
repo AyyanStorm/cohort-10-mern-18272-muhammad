@@ -6,6 +6,7 @@ import { getAccessLog } from '../api/admin.js';
 import { exportNotes, importNotes } from '../api/notes.js';
 import { resendVerificationRequest } from '../api/auth.js';
 import Modal from '../components/Modal.jsx';
+import AppearanceCard from '../components/AppearanceCard.jsx';
 import TwoFactorCard from '../components/TwoFactorCard.jsx';
 import NotificationBell from '../components/NotificationBell.jsx';
 import WorkspaceSwitcher from '../components/WorkspaceSwitcher.jsx';
@@ -677,6 +678,7 @@ export default function Profile() {
         <AccountOption onOpen={() => setAccountOpen(true)} />
         <PasswordOption onOpen={() => setPasswordOpen(true)} />
         <TwoFactorCard />
+        <AppearanceCard key={user?.id ?? 'guest'} userId={user?.id ?? null} />
 
         <section className="card profile-card profile-card--preferences">
           <div className="preference">
