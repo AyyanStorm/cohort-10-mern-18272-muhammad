@@ -117,6 +117,7 @@ const SECONDARY_PREFIXES = [
   '/profile',
   '/clips',
   '/views',
+  '/databases',
   '/productivity',
   '/data',
   '/notifications',
