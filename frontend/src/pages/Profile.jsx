@@ -405,6 +405,7 @@ function ThemeToggle() {
   // The stored choice may be 'system'; resolve it to the theme actually on screen
   // so the switch starts in the right position. Toggling writes an explicit choice.
   const [isDark, setIsDark] = useState(() => resolveTheme(getStoredTheme()) === 'dark');
+  const [isInking, setIsInking] = useState(false);
   const trackRef = useRef(null);
 
   function replayStretch() {
@@ -417,12 +418,21 @@ function ThemeToggle() {
   }
 
   function handleToggle(event) {
+    // While the ink is still emitting the switch stays visible but inert.
+    if (isInking) return;
     const next = isDark ? 'light' : 'dark';
     const rect = event.currentTarget.getBoundingClientRect();
-    setThemeChoice(next, {
-      animateDark: true,
-      origin: { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 },
-    });
+    if (next === 'dark') {
+      setIsInking(true);
+      setThemeChoice(next, {
+        animateDark: true,
+        keepOriginClear: true,
+        origin: { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 },
+        onComplete: () => setIsInking(false),
+      });
+    } else {
+      setThemeChoice(next);
+    }
     setIsDark(next === 'dark');
     replayStretch();
   }
@@ -433,6 +443,7 @@ function ThemeToggle() {
       role="switch"
       aria-checked={isDark}
       aria-label="Dark mode"
+      aria-disabled={isInking || undefined}
       title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
       className="theme-switch"
       onClick={handleToggle}

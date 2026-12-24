@@ -45,10 +45,13 @@ describe('theme ink splash', () => {
     expect(overlay).toHaveAttribute('aria-hidden', 'true');
     expect(overlay.style.getPropertyValue('--ink-x')).toBe('120px');
     expect(overlay.style.getPropertyValue('--ink-y')).toBe('80px');
-    const ink = overlay.querySelector('.theme-ink-splash__ink');
-    expect(ink).not.toBeNull();
-    expect(ink.style.clipPath).toMatch(/^(path|polygon)\(/);
+    const backdrop = overlay.querySelector('.theme-ink-splash__backdrop');
+    expect(backdrop).not.toBeNull();
+    expect(backdrop.style.clipPath).toMatch(/^(path|polygon)\(/);
     expect(overlay.querySelectorAll('.theme-ink-splash__droplet')).toHaveLength(6);
+    expect(overlay.querySelectorAll('.theme-ink-splash__ripple')).toHaveLength(3);
+    expect(overlay.querySelector('.theme-ink-splash__wash')).not.toBeNull();
+    expect(overlay).not.toHaveClass('theme-ink-splash--origin-clear');
     expect(onReveal).not.toHaveBeenCalled();
 
     act(() => {
@@ -62,6 +65,12 @@ describe('theme ink splash', () => {
     });
     expect(onComplete).toHaveBeenCalledTimes(1);
     expect(document.querySelector('.theme-ink-splash')).toBeNull();
+  });
+
+  it('keeps a clear window around the switch when requested', () => {
+    playThemeInkSplash({ origin: { x: 100, y: 60 }, keepOriginClear: true });
+    const overlay = document.querySelector('.theme-ink-splash');
+    expect(overlay).toHaveClass('theme-ink-splash--origin-clear');
   });
 
   it('never mounts the overlay when the visitor prefers reduced motion', () => {
