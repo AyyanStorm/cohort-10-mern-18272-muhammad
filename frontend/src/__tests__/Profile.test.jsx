@@ -369,12 +369,12 @@ describe('Profile page', () => {
     expect(trigger).toHaveFocus();
   });
 
-  it('switches theme with the profile pill toggle and removes the Appearance card', async () => {
+  it('switches theme with the profile pill toggle while keeping appearance controls', async () => {
     const user = userEvent.setup();
     auth();
     renderProfile();
 
-    expect(screen.queryByRole('heading', { name: 'Appearance' })).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Appearance' })).toBeInTheDocument();
     const toggle = screen.getByRole('switch', { name: 'Dark mode' });
     expect(toggle).toHaveAttribute('aria-checked', 'true');
 

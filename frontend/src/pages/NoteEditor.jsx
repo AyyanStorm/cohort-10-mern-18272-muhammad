@@ -985,7 +985,7 @@ export default function NoteEditor() {
   }
 
   return (
-    <main id="main-content" className={`shell${focusMode ? ' note-editor--focus' : ''}`}>
+    <main id="main-content" className={`shell note-editor-shell${focusMode ? ' note-editor--focus' : ''}`}>
       {focusMode && (
         <div className="focus-toolbar" role="toolbar" aria-label="Focus mode controls">
           <div className="focus-toolbar__identity">

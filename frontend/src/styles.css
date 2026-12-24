@@ -14550,3 +14550,142 @@ button.note-card__body:active:not(:disabled) {
   flex-direction: column;
   align-items: stretch;
 }
+
+/* Phase 6.4 — appearance customization */
+.profile-card--appearance {
+  grid-column: 1 / -1;
+  padding: 20px 22px;
+}
+
+.appearance-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.appearance-head h2 {
+  font-size: 1.05rem;
+  margin: 0 0 4px;
+}
+
+.appearance-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 14px 18px;
+}
+
+.appearance-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.85rem;
+}
+
+.appearance-label {
+  color: var(--text-secondary);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.appearance-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.appearance-swatch {
+  width: 30px;
+  height: 30px;
+  min-height: 0;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  background: var(--swatch-color);
+  box-shadow: inset 0 0 0 2px var(--surface-card);
+  cursor: pointer;
+}
+
+.appearance-swatch--active {
+  border-color: var(--text-primary);
+}
+
+.appearance-segmented {
+  display: flex;
+  gap: 6px;
+}
+
+.appearance-segmented button {
+  flex: 1;
+  min-height: 36px;
+  padding: 6px 10px;
+  border: 1px solid var(--border-primary);
+  background: var(--surface-elevated);
+  color: var(--text-secondary);
+  font-size: 0.82rem;
+}
+
+.appearance-segmented button.active {
+  border-color: var(--accent-primary);
+  background: var(--accent-subtle);
+  color: var(--text-primary);
+}
+
+html[data-editor-width='focused'] .note-editor-shell {
+  max-width: 960px;
+}
+
+html[data-editor-width='wide'] .note-editor-shell {
+  max-width: 1400px;
+}
+
+html[data-editor-width='full'] .note-editor-shell {
+  max-width: none;
+}
+
+html[data-density='compact'] .shell {
+  padding-top: 16px;
+  padding-bottom: 40px;
+  gap: 16px;
+}
+
+html[data-density='compact'] .profile-card,
+html[data-density='compact'] .profile-option {
+  padding: 14px 16px;
+}
+
+html[data-density='compact'] .sidebar-nav .nav-item,
+html[data-density='compact'] .sidebar-nav__list .nav-item {
+  min-height: 32px;
+  padding-top: 4px;
+  padding-bottom: 4px;
+}
+
+html[data-density='compact'] .card {
+  border-radius: 12px;
+}
+
+@media (min-width: 720px) {
+  html[data-density='compact'] .shell {
+    padding-top: 20px;
+    padding-bottom: 48px;
+    gap: 18px;
+  }
+}
+
+html[data-font-size='small'] .rich-editor__canvas,
+html[data-font-size='small'] .rich-editor__markdown textarea {
+  font-size: 14px;
+}
+
+html[data-font-size='medium'] .rich-editor__canvas,
+html[data-font-size='medium'] .rich-editor__markdown textarea {
+  font-size: 16px;
+}
+
+html[data-font-size='large'] .rich-editor__canvas,
+html[data-font-size='large'] .rich-editor__markdown textarea {
+  font-size: 18px;
+}
