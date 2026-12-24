@@ -8,6 +8,7 @@ import {
   verifyTwoFactorLoginRequest,
 } from '../api/auth.js';
 import { fetchMe, updateMe } from '../api/users.js';
+import { applyAppearanceForUser, resetAppearance } from '../utils/appearance.js';
 import { isNetworkError } from '../utils/offlineSync.js';
 import { cacheUser, clearOfflineData, getCachedUser } from '../utils/offlineStore.js';
 
@@ -35,6 +36,7 @@ export function AuthProvider({ children }) {
         // Another tab logged out: forget the user here so protected screens
         // redirect to /login instead of showing a dead session.
         clearOfflineData();
+        resetAppearance();
         setUser(null);
       }
     };
@@ -54,6 +56,7 @@ export function AuthProvider({ children }) {
         const me = await fetchMe();
         if (active) {
           cacheUser(me);
+          applyAppearanceForUser(me.id);
           setUser(me);
         }
       } catch (err) {
@@ -62,9 +65,11 @@ export function AuthProvider({ children }) {
         // any other server rejection still signs out and clears cached data.
         const cached = getCachedUser();
         if (active && isNetworkError(err) && cached) {
+          applyAppearanceForUser(cached.id);
           setUser(cached);
         } else {
           clearOfflineData();
+          resetAppearance();
         }
       } finally {
         if (active) setLoading(false);
@@ -82,6 +87,7 @@ export function AuthProvider({ children }) {
       clearOfflineData();
     }
     cacheUser(nextUser);
+    applyAppearanceForUser(nextUser.id);
     setUser(nextUser);
   }, []);
 
@@ -126,6 +132,7 @@ export function AuthProvider({ children }) {
     }
     setUser(null);
     clearOfflineData();
+    resetAppearance();
     try {
       channelRef.current?.postMessage(LOGOUT_MESSAGE);
     } catch {
