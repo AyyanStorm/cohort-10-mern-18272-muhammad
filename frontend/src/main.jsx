@@ -10,6 +10,18 @@ import './styles.css';
 // this re-applies the stored choice and starts watching the OS preference.
 initTheme();
 
+// Register the app-shell service worker in production builds. It only caches
+// static same-origin assets; note data stays in the user-scoped offline store.
+// Plain-HTTP origins (other than localhost) are not secure contexts, so
+// registration is skipped there without surfacing an error.
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(() => {
+      // Offline app shell unavailable in this browser/origin.
+    });
+  });
+}
+
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <ShaderBackdrop />
