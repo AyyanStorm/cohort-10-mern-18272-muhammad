@@ -14480,3 +14480,73 @@ button.note-card__body:active:not(:disabled) {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Two-factor authentication */
+.auth-two-factor {
+  margin-top: 14px;
+}
+
+.auth-two-factor h2 {
+  font-size: 1.05rem;
+  margin: 0 0 8px;
+}
+
+.profile-card--two-factor {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px 22px;
+}
+
+.profile-card--two-factor h2 {
+  font-size: 1.05rem;
+  margin: 0 0 4px;
+}
+
+.two-factor-form,
+.two-factor-codes {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.two-factor-secret {
+  padding: 12px 14px;
+  border: 1px solid var(--border-primary);
+  border-radius: var(--radius-md, 10px);
+  background: var(--surface-elevated);
+  letter-spacing: 0.08em;
+  overflow-wrap: anywhere;
+}
+
+.two-factor-codes__list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+.two-factor-codes__list li {
+  padding: 8px 10px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm, 8px);
+  background: var(--surface-elevated);
+  text-align: center;
+}
+
+.two-factor-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.two-factor-actions--stack {
+  flex-direction: column;
+  align-items: stretch;
+}
