@@ -4,6 +4,7 @@ import emailVerificationTokenRepository from '../repositories/emailVerificationT
 import passwordResetTokenRepository from '../repositories/passwordResetTokenRepository.js';
 import sessionRepository from '../repositories/sessionRepository.js';
 import tokenRepository from '../repositories/tokenRepository.js';
+import twoFactorRepository from '../repositories/twoFactorRepository.js';
 import { invalidateUserAuthCache } from '../middlewares/authCache.js';
 import { isSuspensionActive } from './accessControl.js';
 import userRepository from '../repositories/userRepository.js';
@@ -11,6 +12,18 @@ import { AppError } from '../utils/AppError.js';
 import { signAccessToken } from '../utils/jwt.js';
 import { hashPassword, verifyPassword } from '../utils/password.js';
 import { createResetToken, hashResetToken } from '../utils/resetToken.js';
+import {
+  buildOtpAuthUri,
+  decryptSecret,
+  encryptSecret,
+  generateBackupCodes,
+  generateSecret,
+  hashBackupCode,
+  normalizeBackupCode,
+  signTwoFactorChallenge,
+  verifyTotp,
+  verifyTwoFactorChallenge,
+} from '../utils/twoFactor.js';
 import mailer from './mailer.js';
 import settingsService from './settingsService.js';
 import supabaseAuthService from './supabaseAuthService.js';
@@ -32,6 +45,27 @@ function toPublicUser(user) {
 
 function isDuplicateEntry(error) {
   return error?.code === 'ER_DUP_ENTRY' || error?.errno === 1062;
+}
+
+function assertCanSignIn(user) {
+  if (user.status === 'deleted' || user.deleted_at) {
+    throw new AppError('This account has been deleted.', 403, 'ACCOUNT_DELETED');
+  }
+  if (isSuspensionActive(user)) {
+    const until = user.suspended_until ? new Date(user.suspended_until).toISOString() : null;
+    const reason = user.suspended_reason || 'No reason provided';
+    const message = until
+      ? `Your account is suspended until ${until.slice(0, 10)}. Reason: ${reason}. Contact support.`
+      : `Your account is suspended. Reason: ${reason}. Contact support.`;
+    throw new AppError(message, 403, 'ACCOUNT_SUSPENDED', true, { until, reason });
+  }
+  if (env.requireEmailVerification && !user.email_verified_at) {
+    throw new AppError(
+      'Verify your email address before logging in. Check your inbox for the verification link.',
+      403,
+      'EMAIL_NOT_VERIFIED',
+    );
+  }
 }
 
 export const authService = {
@@ -65,23 +99,12 @@ export const authService = {
       throw new AppError('Invalid email or password', 401, 'INVALID_CREDENTIALS');
     }
 
-    if (user.status === 'deleted' || user.deleted_at) {
-      throw new AppError('This account has been deleted.', 403, 'ACCOUNT_DELETED');
-    }
-    if (isSuspensionActive(user)) {
-      const until = user.suspended_until ? new Date(user.suspended_until).toISOString() : null;
-      const reason = user.suspended_reason || 'No reason provided';
-      const message = until
-        ? `Your account is suspended until ${until.slice(0, 10)}. Reason: ${reason}. Contact support.`
-        : `Your account is suspended. Reason: ${reason}. Contact support.`;
-      throw new AppError(message, 403, 'ACCOUNT_SUSPENDED', true, { until, reason });
-    }
-    if (env.requireEmailVerification && !user.email_verified_at) {
-      throw new AppError(
-        'Verify your email address before logging in. Check your inbox for the verification link.',
-        403,
-        'EMAIL_NOT_VERIFIED',
-      );
+    assertCanSignIn(user);
+
+    if (user.two_factor_enabled_at && user.two_factor_secret) {
+      const challenge = signTwoFactorChallenge(user);
+      logger.info({ event: 'auth.two_factor_challenge', userId: user.id }, 'two-factor challenge issued');
+      return { requiresTwoFactor: true, challengeToken: challenge.token };
     }
 
     await userRepository.touchLastLogin(user.id);
@@ -223,6 +246,186 @@ export const authService = {
     await sessionRepository.revokeByJti(jti);
 
     logger.info({ event: 'auth.logout', userId, jti }, 'user logged out');
+  },
+
+  async verifyTwoFactorLogin({ challengeToken, code }) {
+    let payload;
+    try {
+      payload = verifyTwoFactorChallenge(challengeToken);
+    } catch {
+      throw new AppError('Your verification session expired. Log in again.', 401, 'INVALID_TWO_FACTOR_CHALLENGE');
+    }
+    if (await tokenRepository.isRevoked(payload.jti)) {
+      throw new AppError('This verification request was already used. Log in again.', 401, 'INVALID_TWO_FACTOR_CHALLENGE');
+    }
+
+    const user = await twoFactorRepository.findSecurityById(Number(payload.sub));
+    if (
+      !user ||
+      !user.two_factor_enabled_at ||
+      !user.two_factor_secret ||
+      Number(user.token_version ?? 0) !== Number(payload.ver ?? 0)
+    ) {
+      throw new AppError('Your verification session is no longer valid. Log in again.', 401, 'INVALID_TWO_FACTOR_CHALLENGE');
+    }
+    assertCanSignIn(user);
+
+    const secret = decryptSecret(user.two_factor_secret);
+    if (!secret) {
+      throw new AppError('Two-factor authentication needs to be set up again.', 400, 'TWO_FACTOR_NOT_SETUP');
+    }
+
+    const step = verifyTotp(secret, code);
+    let method = 'totp';
+    if (step !== null) {
+      const advanced = await twoFactorRepository.advanceLastStep(user.id, step);
+      if (!advanced) {
+        throw new AppError('That code was already used. Wait for the next code.', 401, 'TWO_FACTOR_CODE_USED');
+      }
+    } else if (normalizeBackupCode(code).length === 8) {
+      const consumed = await twoFactorRepository.consumeBackupCode(user.id, hashBackupCode(code));
+      if (!consumed) {
+        throw new AppError('That backup code has already been used or is not valid.', 401, 'INVALID_TWO_FACTOR_CODE');
+      }
+      method = 'backup_code';
+    } else {
+      throw new AppError('That code is not valid. Check your authenticator app and try again.', 401, 'INVALID_TWO_FACTOR_CODE');
+    }
+
+    await tokenRepository.revoke({
+      jti: payload.jti,
+      userId: user.id,
+      expiresAt: new Date((payload.exp || Math.floor(Date.now() / 1000) + 300) * 1000),
+    });
+    await userRepository.touchLastLogin(user.id);
+    const { token, jti, expiresAt } = signAccessToken({
+      id: user.id,
+      email: user.email,
+      token_version: user.token_version,
+    });
+    await sessionRepository.create({ userId: user.id, jti, expiresAt });
+    logger.info(
+      { event: 'auth.two_factor_login', userId: user.id, method, jti },
+      'user completed two-factor login',
+    );
+    return { token, user: toPublicUser(user) };
+  },
+
+  async getTwoFactorStatus(userId) {
+    const user = await twoFactorRepository.findSecurityById(userId);
+    if (!user) {
+      throw new AppError('User not found', 404, 'USER_NOT_FOUND');
+    }
+    const enabled = Boolean(user.two_factor_enabled_at && user.two_factor_secret);
+    return {
+      enabled,
+      backupCodesRemaining: enabled ? await twoFactorRepository.countRemainingBackupCodes(userId) : 0,
+    };
+  },
+
+  async setupTwoFactor(userId, { password }) {
+    const user = await twoFactorRepository.findSecurityById(userId);
+    if (!user) {
+      throw new AppError('User not found', 404, 'USER_NOT_FOUND');
+    }
+    if (user.two_factor_enabled_at && user.two_factor_secret) {
+      throw new AppError('Two-factor authentication is already turned on.', 409, 'TWO_FACTOR_ALREADY_ENABLED');
+    }
+    if (!user.password_hash) {
+      throw new AppError('Add a password to your account before turning on two-factor authentication.', 400, 'PASSWORD_NOT_SET');
+    }
+    const matches = await verifyPassword(password, user.password_hash);
+    if (!matches) {
+      throw new AppError('Current password is incorrect', 400, 'INVALID_CURRENT_PASSWORD');
+    }
+
+    const secret = generateSecret();
+    await twoFactorRepository.setPendingSecret(userId, encryptSecret(secret));
+    logger.info({ event: 'auth.two_factor_setup', userId }, 'two-factor setup started');
+    return {
+      secret,
+      otpauthUri: buildOtpAuthUri({ secret, email: user.email }),
+    };
+  },
+
+  async enableTwoFactor(userId, { code }) {
+    const user = await twoFactorRepository.findSecurityById(userId);
+    if (!user) {
+      throw new AppError('User not found', 404, 'USER_NOT_FOUND');
+    }
+    if (user.two_factor_enabled_at && user.two_factor_secret) {
+      throw new AppError('Two-factor authentication is already turned on.', 409, 'TWO_FACTOR_ALREADY_ENABLED');
+    }
+    if (!user.two_factor_secret) {
+      throw new AppError('Start two-factor setup before entering a code.', 400, 'TWO_FACTOR_NOT_SETUP');
+    }
+    const secret = decryptSecret(user.two_factor_secret);
+    if (!secret) {
+      throw new AppError('Start two-factor setup again.', 400, 'TWO_FACTOR_NOT_SETUP');
+    }
+    const step = verifyTotp(secret, code);
+    if (step === null) {
+      throw new AppError('That code is not valid. Check your authenticator app and try again.', 400, 'INVALID_TWO_FACTOR_CODE');
+    }
+
+    await twoFactorRepository.enable(userId, step);
+    const backupCodes = generateBackupCodes();
+    await twoFactorRepository.replaceBackupCodes(userId, backupCodes.map(hashBackupCode));
+    logger.info({ event: 'auth.two_factor_enabled', userId }, 'two-factor authentication enabled');
+    return { backupCodes };
+  },
+
+  async verifySecondFactorForSensitiveAction(user, code) {
+    if (!user.two_factor_enabled_at || !user.two_factor_secret) {
+      throw new AppError('Two-factor authentication is not turned on.', 400, 'TWO_FACTOR_NOT_ENABLED');
+    }
+    const secret = decryptSecret(user.two_factor_secret);
+    if (!secret) {
+      throw new AppError('Two-factor authentication needs to be set up again.', 400, 'TWO_FACTOR_NOT_SETUP');
+    }
+    if (verifyTotp(secret, code) !== null) return;
+    if (normalizeBackupCode(code).length === 8) {
+      const consumed = await twoFactorRepository.consumeBackupCode(user.id, hashBackupCode(code));
+      if (consumed) return;
+    }
+    throw new AppError('That code is not valid. Try the current code from your authenticator app.', 400, 'INVALID_TWO_FACTOR_CODE');
+  },
+
+  async disableTwoFactor(userId, { password, code }) {
+    const user = await twoFactorRepository.findSecurityById(userId);
+    if (!user) {
+      throw new AppError('User not found', 404, 'USER_NOT_FOUND');
+    }
+    if (!user.password_hash) {
+      throw new AppError('Current password is incorrect', 400, 'INVALID_CURRENT_PASSWORD');
+    }
+    const matches = await verifyPassword(password, user.password_hash);
+    if (!matches) {
+      throw new AppError('Current password is incorrect', 400, 'INVALID_CURRENT_PASSWORD');
+    }
+    await this.verifySecondFactorForSensitiveAction(user, code);
+    await twoFactorRepository.disable(userId);
+    logger.info({ event: 'auth.two_factor_disabled', userId }, 'two-factor authentication disabled');
+    return { message: 'Two-factor authentication turned off' };
+  },
+
+  async regenerateBackupCodes(userId, { password, code }) {
+    const user = await twoFactorRepository.findSecurityById(userId);
+    if (!user) {
+      throw new AppError('User not found', 404, 'USER_NOT_FOUND');
+    }
+    if (!user.password_hash) {
+      throw new AppError('Current password is incorrect', 400, 'INVALID_CURRENT_PASSWORD');
+    }
+    const matches = await verifyPassword(password, user.password_hash);
+    if (!matches) {
+      throw new AppError('Current password is incorrect', 400, 'INVALID_CURRENT_PASSWORD');
+    }
+    await this.verifySecondFactorForSensitiveAction(user, code);
+    const backupCodes = generateBackupCodes();
+    await twoFactorRepository.replaceBackupCodes(userId, backupCodes.map(hashBackupCode));
+    logger.info({ event: 'auth.two_factor_codes_regenerated', userId }, 'two-factor backup codes regenerated');
+    return { backupCodes };
   },
 
   async sendVerificationEmail(user) {

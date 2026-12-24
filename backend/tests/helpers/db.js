@@ -97,6 +97,7 @@ export async function truncateAll() {
     'tags',
     'folders',
     'user_sessions',
+    'user_backup_codes',
     'revoked_tokens',
     'password_reset_tokens',
     'share_invites',

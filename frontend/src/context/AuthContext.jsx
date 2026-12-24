@@ -1,6 +1,12 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 
-import { loginRequest, logoutRequest, signupRequest, supabaseLoginRequest } from '../api/auth.js';
+import {
+  loginRequest,
+  logoutRequest,
+  signupRequest,
+  supabaseLoginRequest,
+  verifyTwoFactorLoginRequest,
+} from '../api/auth.js';
 import { fetchMe, updateMe } from '../api/users.js';
 import { isNetworkError } from '../utils/offlineSync.js';
 import { cacheUser, clearOfflineData, getCachedUser } from '../utils/offlineStore.js';
@@ -81,6 +87,17 @@ export function AuthProvider({ children }) {
 
   const login = useCallback(async (credentials) => {
     const data = await loginRequest(credentials);
+    if (data?.requiresTwoFactor) {
+      // No session exists yet; the login screen hands the challenge token back
+      // to /auth/login/2fa with a TOTP or backup code.
+      return { requiresTwoFactor: true, challengeToken: data.challengeToken };
+    }
+    rememberSignedInUser(data.user);
+    return data.user;
+  }, [rememberSignedInUser]);
+
+  const completeTwoFactorLogin = useCallback(async ({ challengeToken, code }) => {
+    const data = await verifyTwoFactorLoginRequest({ challengeToken, code });
     rememberSignedInUser(data.user);
     return data.user;
   }, [rememberSignedInUser]);
@@ -132,6 +149,7 @@ export function AuthProvider({ children }) {
       loading,
       isAuthenticated: Boolean(user),
       login,
+      completeTwoFactorLogin,
       signup,
       loginWithSupabase,
       logout,
@@ -142,6 +160,7 @@ export function AuthProvider({ children }) {
       user,
       loading,
       login,
+      completeTwoFactorLogin,
       signup,
       loginWithSupabase,
       logout,

@@ -8,7 +8,7 @@ import Logo from '../components/Logo.jsx';
 import SocialAuthButtons from '../components/SocialAuthButtons.jsx';
 
 export default function Login() {
-  const { login } = useAuth();
+  const { login, completeTwoFactorLogin } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [form, setForm] = useState({ email: '', password: '' });
@@ -16,6 +16,8 @@ export default function Login() {
   const [submitting, setSubmitting] = useState(false);
   const [blocked, setBlocked] = useState(null);
   const [socialBusy, setSocialBusy] = useState(false);
+  const [challengeToken, setChallengeToken] = useState('');
+  const [code, setCode] = useState('');
 
   const redirectTo = location.state?.from || '/';
   const notice = location.state?.notice || '';
@@ -31,7 +33,12 @@ export default function Login() {
     setError('');
 
     try {
-      await login({ email: form.email.trim(), password: form.password });
+      const result = await login({ email: form.email.trim(), password: form.password });
+      if (result?.requiresTwoFactor) {
+        setChallengeToken(result.challengeToken);
+        setCode('');
+        return;
+      }
       toast.success('Welcome back');
       navigate(redirectTo, { replace: true });
     } catch (err) {
@@ -44,6 +51,23 @@ export default function Login() {
         setError(message);
         toast.error(message);
       }
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  async function handleTwoFactorSubmit(event) {
+    event.preventDefault();
+    setSubmitting(true);
+    setError('');
+    try {
+      await completeTwoFactorLogin({ challengeToken, code: code.trim() });
+      toast.success('Welcome back');
+      navigate(redirectTo, { replace: true });
+    } catch (err) {
+      const message = getErrorMessage(err, 'Could not verify that code');
+      setError(message);
+      toast.error(message);
     } finally {
       setSubmitting(false);
     }
@@ -68,6 +92,48 @@ export default function Login() {
             <h2>{blocked.code === 'ACCOUNT_SUSPENDED' ? 'Account suspended' : 'Account unavailable'}</h2>
             <p>{blocked.message}</p>
             <button type="button" className="ghost" onClick={() => setBlocked(null)}>Use another account</button>
+          </div>
+        ) : challengeToken ? (
+          <div className="auth-two-factor">
+            <h2>Two-factor verification</h2>
+            <p className="muted">
+              Enter the 6-digit code from your authenticator app, or use one of your backup codes.
+            </p>
+            <form onSubmit={handleTwoFactorSubmit} noValidate>
+              <label htmlFor="two-factor-code">Authentication code</label>
+              <input
+                id="two-factor-code"
+                name="code"
+                type="text"
+                inputMode="text"
+                autoComplete="one-time-code"
+                autoFocus
+                placeholder="123456 or backup code"
+                value={code}
+                onChange={(event) => setCode(event.target.value)}
+                required
+              />
+              {error && (
+                <p className="alert" role="alert">
+                  {error}
+                </p>
+              )}
+              <button type="submit" disabled={submitting || !code.trim()}>
+                {submitting ? 'Verifying…' : 'Verify and log in'}
+              </button>
+              <button
+                type="button"
+                className="ghost"
+                onClick={() => {
+                  setChallengeToken('');
+                  setCode('');
+                  setError('');
+                }}
+                disabled={submitting}
+              >
+                Back to login
+              </button>
+            </form>
           </div>
         ) : (
           <>
@@ -116,13 +182,17 @@ export default function Login() {
           </>
         )}
 
-        <p className="muted auth-switch">
-          <Link to="/forgot">Forgot password?</Link>
-        </p>
+        {!challengeToken && (
+          <>
+            <p className="muted auth-switch">
+              <Link to="/forgot">Forgot password?</Link>
+            </p>
 
-        <p className="muted auth-switch">
-          New here? <Link to="/signup">Create an account</Link>
-        </p>
+            <p className="muted auth-switch">
+              New here? <Link to="/signup">Create an account</Link>
+            </p>
+          </>
+        )}
       </section>
     </main>
   );
