@@ -22,7 +22,13 @@ export function signAccessToken(user) {
 }
 
 export function verifyAccessToken(token) {
-  return jwt.verify(token, env.jwt.secret, { issuer: ISSUER });
+  const payload = jwt.verify(token, env.jwt.secret, { issuer: ISSUER });
+  // Password-login challenges are signed with the same key but are only valid
+  // at the 2FA verification endpoint, never as a session credential.
+  if (payload?.purpose) {
+    throw new Error('Invalid token type');
+  }
+  return payload;
 }
 
 export default { signAccessToken, verifyAccessToken };

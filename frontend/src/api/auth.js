@@ -10,6 +10,36 @@ export async function loginRequest(payload) {
   return response.data.data;
 }
 
+export async function verifyTwoFactorLoginRequest(payload) {
+  const response = await apiClient.post('/auth/login/2fa', payload);
+  return response.data.data;
+}
+
+export async function getTwoFactorStatusRequest() {
+  const response = await apiClient.get('/auth/2fa/status');
+  return response.data.data;
+}
+
+export async function setupTwoFactorRequest(payload) {
+  const response = await apiClient.post('/auth/2fa/setup', payload);
+  return response.data.data;
+}
+
+export async function enableTwoFactorRequest(payload) {
+  const response = await apiClient.post('/auth/2fa/enable', payload);
+  return response.data.data;
+}
+
+export async function disableTwoFactorRequest(payload) {
+  const response = await apiClient.post('/auth/2fa/disable', payload);
+  return response.data.data;
+}
+
+export async function regenerateBackupCodesRequest(payload) {
+  const response = await apiClient.post('/auth/2fa/backup-codes', payload);
+  return response.data.data;
+}
+
 export async function logoutRequest() {
   // withCredentials makes sure the httpOnly session cookie is sent so the
   // server can revoke this session's token (and clear the cookie).
