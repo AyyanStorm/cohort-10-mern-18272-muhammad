@@ -157,6 +157,26 @@ export const noteService = {
   async update(userId, noteId, payload) {
     const raw = await noteRepository.findById(noteId);
     const exists = Boolean(raw);
+    if (exists && payload.expectedUpdatedAt) {
+      const expected = new Date(payload.expectedUpdatedAt).getTime();
+      const current = new Date(raw.updated_at).getTime();
+      if (Number.isFinite(expected) && expected !== current) {
+        throw new AppError(
+          'This note changed on another device',
+          409,
+          'NOTE_CONFLICT',
+          true,
+          {
+            current: {
+              id: raw.id,
+              title: raw.title,
+              content: raw.content,
+              updated_at: raw.updated_at,
+            },
+          },
+        );
+      }
+    }
     if (exists && Number(raw.user_id) !== Number(userId)) {
       const access = await resolveResourceAccess(userId, 'note', noteId);
       if (!access) ensureOwnership(raw, userId);
