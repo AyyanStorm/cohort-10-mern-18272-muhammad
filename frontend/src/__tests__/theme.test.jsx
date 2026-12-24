@@ -61,8 +61,10 @@ describe('theme utilities', () => {
 
   it('applies a dark-mode toggle immediately in environments without the ink overlay', () => {
     setThemeChoice('light');
-    expect(setThemeChoice('dark', { animateDark: true, origin: { x: 10, y: 10 } })).toBe('dark');
+    const onComplete = jest.fn();
+    expect(setThemeChoice('dark', { animateDark: true, origin: { x: 10, y: 10 }, onComplete })).toBe('dark');
     expect(document.documentElement).toHaveAttribute('data-theme', 'dark');
     expect(document.querySelector('.theme-ink-splash')).toBeNull();
+    expect(onComplete).toHaveBeenCalledTimes(1);
   });
 });

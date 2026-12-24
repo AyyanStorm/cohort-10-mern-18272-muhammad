@@ -62,7 +62,9 @@ export function setThemeChoice(choice, options = {}) {
   // something to cover; applyTheme runs under the ink at the reveal point.
   playThemeInkSplash({
     origin: options.origin,
+    keepOriginClear: options.keepOriginClear === true,
     onReveal: () => applyTheme(next),
+    onComplete: options.onComplete,
   });
   return resolved;
 }

@@ -2,18 +2,26 @@
  * Dark-mode ink splash.
  *
  * When the theme flips from light to dark, an irregular ink front blooms from
- * the switch that was tapped, floods the viewport, and lets the dark theme
- * settle underneath before fading away. The ink edge is a smooth closed curve
- * whose radius grows from the tap point and wobbles as it spreads, so it reads
- * as a liquid splash instead of a plain circular wipe. The overlay is visual
- * only: pointer-events: none, aria-hidden, removed afterwards, and skipped
- * entirely when the visitor prefers reduced motion (the theme still changes
- * at once).
+ * the switch that was tapped and floods the page background behind the UI.
+ * The content stays readable on top (with a faint ink wash), the theme flips
+ * once the background is fully inked, then the splash fades away.
+ *
+ * Layers:
+ * - backdrop (z-index 0): the ink splat, behind the page shell so content and
+ *   the switch remain visible
+ * - droplets (z-index 0): ink specks thrown outward from the switch
+ * - wash (z-index 60): a faint ink tint over the cards, with a transparent
+ *   window kept around the switch so it stays crisp
+ * - ripples (z-index 61): ink rings pulsing out from the switch
+ *
+ * Everything is pointer-events: none, aria-hidden, removed afterwards, and
+ * skipped entirely when the visitor prefers reduced motion (the theme still
+ * changes at once).
  */
 
-export const INK_REVEAL_MS = 520;
-export const INK_FADE_START_MS = 720;
-export const INK_TOTAL_MS = 1040;
+export const INK_REVEAL_MS = 620;
+export const INK_FADE_START_MS = 830;
+export const INK_TOTAL_MS = 1190;
 
 const INK_POINTS = 40;
 
@@ -119,11 +127,11 @@ function inkClipPath(x, y, width, height, progress) {
 }
 
 /**
- * Play the light-to-dark reveal. `onReveal` runs once the ink fully hides the
- * page so the theme can switch underneath it; reduced-motion environments
- * call it synchronously and never mount the overlay.
+ * Play the light-to-dark reveal. `onReveal` runs once the ink has filled the
+ * background so the theme can switch underneath it; reduced-motion
+ * environments call it synchronously and never mount the overlay.
  */
-export function playThemeInkSplash({ origin, onReveal, onComplete } = {}) {
+export function playThemeInkSplash({ origin, keepOriginClear = false, onReveal, onComplete } = {}) {
   if (!canPlayThemeInk()) {
     onReveal?.();
     onComplete?.();
@@ -139,14 +147,19 @@ export function playThemeInkSplash({ origin, onReveal, onComplete } = {}) {
 
   const overlay = document.createElement('div');
   overlay.className = 'theme-ink-splash';
+  if (keepOriginClear) overlay.classList.add('theme-ink-splash--origin-clear');
   overlay.setAttribute('aria-hidden', 'true');
   overlay.style.setProperty('--ink-x', `${x}px`);
   overlay.style.setProperty('--ink-y', `${y}px`);
 
-  const ink = addInkElement(overlay, 'theme-ink-splash__ink');
-  ink.style.clipPath = inkClipPath(x, y, width, height, 0);
+  const backdrop = addInkElement(overlay, 'theme-ink-splash__backdrop');
+  backdrop.style.clipPath = inkClipPath(x, y, width, height, 0);
   [1, 2, 3, 4, 5, 6].forEach((drop) => {
     addInkElement(overlay, `theme-ink-splash__droplet theme-ink-splash__droplet--${drop}`);
+  });
+  addInkElement(overlay, 'theme-ink-splash__wash');
+  [1, 2, 3].forEach((ripple) => {
+    addInkElement(overlay, `theme-ink-splash__ripple theme-ink-splash__ripple--${ripple}`);
   });
 
   document.body.appendChild(overlay);
@@ -154,11 +167,15 @@ export function playThemeInkSplash({ origin, onReveal, onComplete } = {}) {
   const state = {
     cancelled: false,
     frame: 0,
+    showFrame: 0,
     timers: [],
     cancel() {
       this.cancelled = true;
       if (this.frame && typeof window.cancelAnimationFrame === 'function') {
         window.cancelAnimationFrame(this.frame);
+      }
+      if (this.showFrame && typeof window.cancelAnimationFrame === 'function') {
+        window.cancelAnimationFrame(this.showFrame);
       }
       this.timers.forEach((timer) => window.clearTimeout(timer));
       this.timers = [];
@@ -167,30 +184,40 @@ export function playThemeInkSplash({ origin, onReveal, onComplete } = {}) {
   };
   activeInk = state;
 
+  // Fade the faint wash in after the layer has painted once.
+  if (typeof window.requestAnimationFrame === 'function') {
+    state.showFrame = window.requestAnimationFrame(() => {
+      state.showFrame = 0;
+      if (!state.cancelled) overlay.classList.add('theme-ink-splash--visible');
+    });
+  } else {
+    overlay.classList.add('theme-ink-splash--visible');
+  }
+
   // Grow the splat edge on each frame; the reveal timer below flips the theme
-  // once the splat has swallowed the viewport.
+  // once the backdrop is fully covered.
   const animateEdge = (now) => {
     if (state.cancelled) return;
     if (!state.startedAt) state.startedAt = now;
     const progress = Math.min(1, (now - state.startedAt) / INK_REVEAL_MS);
     if (progress >= 1) {
-      ink.style.clipPath = 'none';
+      backdrop.style.clipPath = 'none';
       state.frame = 0;
       return;
     }
-    ink.style.clipPath = inkClipPath(x, y, width, height, progress);
+    backdrop.style.clipPath = inkClipPath(x, y, width, height, progress);
     state.frame = window.requestAnimationFrame(animateEdge);
   };
   if (typeof window.requestAnimationFrame === 'function') {
     state.frame = window.requestAnimationFrame(animateEdge);
   } else {
-    ink.style.clipPath = 'none';
+    backdrop.style.clipPath = 'none';
   }
 
   state.timers.push(
     window.setTimeout(() => {
       if (state.cancelled) return;
-      ink.style.clipPath = 'none';
+      backdrop.style.clipPath = 'none';
       onReveal?.();
     }, INK_REVEAL_MS),
   );
