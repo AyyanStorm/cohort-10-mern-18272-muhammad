@@ -14277,3 +14277,206 @@ button.note-card__body:active:not(:disabled) {
   font-size: 0.95rem;
   font-weight: 500;
 }
+
+/* ---------------------------------------------------------------------------
+   Phase 6.2 — Offline / PWA status and conflict resolution
+--------------------------------------------------------------------------- */
+.offline-status {
+  position: fixed;
+  left: 18px;
+  bottom: 18px;
+  z-index: 132;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  max-width: min(520px, calc(100vw - 36px));
+  pointer-events: none;
+}
+
+.offline-status > * {
+  pointer-events: auto;
+}
+
+.offline-pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 34px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-elevated);
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+  font-weight: 500;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.28);
+}
+
+.offline-pill--offline {
+  border-color: rgba(221, 174, 97, 0.5);
+  color: var(--warning);
+}
+
+.offline-pill--syncing {
+  border-color: rgba(225, 106, 58, 0.45);
+  color: var(--accent-hover);
+}
+
+.offline-pill--conflict {
+  border-color: rgba(225, 122, 120, 0.55);
+  color: var(--danger);
+}
+
+.offline-status__action {
+  min-height: 34px;
+  padding: 6px 11px;
+  font-size: 0.8rem;
+}
+
+.offline-status .btn--primary.offline-status__action {
+  background: var(--accent-primary);
+  color: #1d120c;
+}
+
+.offline-install {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 4px 2px 2px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 999px;
+  background: var(--surface-elevated);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.28);
+}
+
+.offline-install__dismiss {
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  font-size: 1rem;
+  line-height: 1;
+  padding: 0 5px;
+}
+
+.offline-install__dismiss:hover {
+  color: var(--text-primary);
+}
+
+.offline-conflicts {
+  width: min(760px, 94vw);
+  max-height: min(86vh, 820px);
+  overflow-y: auto;
+  padding: 22px;
+}
+
+.offline-conflicts .modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.offline-conflicts .modal-header h2 {
+  margin: 0 0 4px;
+}
+
+.offline-conflicts .modal-header p {
+  margin: 0;
+}
+
+.offline-conflicts__list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.offline-conflicts__item {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  background: var(--surface-elevated);
+}
+
+.offline-conflicts__item header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.offline-badge {
+  display: inline-flex;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--accent-subtle);
+  color: var(--accent-hover);
+  font-size: 0.74rem;
+  font-weight: 600;
+}
+
+.offline-badge--error {
+  background: rgba(225, 122, 120, 0.12);
+  color: var(--danger);
+}
+
+.offline-conflicts__message {
+  margin: 0;
+  color: var(--danger);
+  font-size: 0.88rem;
+}
+
+.offline-conflicts__compare {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.offline-conflicts__compare section {
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  background: var(--surface-card);
+}
+
+.offline-conflicts__compare h3 {
+  margin: 0 0 6px;
+  font-size: 0.76rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.offline-conflicts__compare p {
+  margin: 0 0 4px;
+  font-size: 0.86rem;
+  overflow-wrap: anywhere;
+}
+
+.offline-conflicts__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.save-status[data-state='queued'] {
+  color: var(--warning);
+}
+
+@media (max-width: 720px) {
+  .offline-status {
+    left: 12px;
+    bottom: calc(92px + env(safe-area-inset-bottom, 0px));
+    max-width: calc(100vw - 24px);
+  }
+
+  .offline-conflicts__compare {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

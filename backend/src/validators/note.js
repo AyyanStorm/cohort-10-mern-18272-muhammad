@@ -37,6 +37,7 @@ export const updateNoteSchema = Joi.object({
   pinned: Joi.boolean(),
   favorite: Joi.boolean(),
   archived: Joi.boolean(),
+  expectedUpdatedAt: Joi.date().iso(),
 }).min(1);
 
 export const listNotesQuerySchema = Joi.object({

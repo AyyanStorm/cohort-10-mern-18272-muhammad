@@ -321,7 +321,7 @@ export default function NoteEditor() {
         failedContent.current = null;
         setSavedAt(new Date());
         if (saved?.updated_at) setUpdatedAt(saved.updated_at);
-        setSaveStatus('saved');
+        setSaveStatus(saved?._offline ? 'queued' : 'saved');
         // Only clean if nothing newer arrived while the request was in flight and
         // no title/folder edit is still waiting for the Save button.
         if (contentRef.current === pending && !metaDirty.current) {
@@ -461,13 +461,16 @@ export default function NoteEditor() {
     setError('');
     try {
       const payload = { title: title.trim(), content, folder: folder.trim() };
+      let offlineSaved = false;
       if (isEditing) {
         const saved = await updateNote(noteId, payload);
         if (saved?.updated_at) setUpdatedAt(saved.updated_at);
+        offlineSaved = Boolean(saved?._offline);
       } else {
         if (pinned) payload.pinned = true;
         if (favorite) payload.favorite = true;
-        await createNote(payload);
+        const saved = await createNote(payload);
+        offlineSaved = Boolean(saved?._offline);
       }
       savedContent.current = content;
       failedContent.current = null;
@@ -476,8 +479,8 @@ export default function NoteEditor() {
       setDraftInfo(null);
       setHasUnsavedChanges(false);
       setSavedAt(new Date());
-      setSaveStatus('saved');
-      toast.success(isEditing ? 'Note updated' : 'Note created');
+      setSaveStatus(offlineSaved ? 'queued' : 'saved');
+      toast.success(offlineSaved ? 'Saved on this device — will sync when online' : isEditing ? 'Note updated' : 'Note created');
       navigate('/', { replace: true });
     } catch (err) {
       failedContent.current = contentRef.current;
@@ -1000,6 +1003,11 @@ export default function NoteEditor() {
                 Saved at {formatSavedAt(savedAt)}
               </span>
             )}
+            {saveStatus === 'queued' && (
+              <span className="save-status" data-state="queued" role="status">
+                Saved on this device — will sync
+              </span>
+            )}
             {saveStatus === 'error' && (
               <span className="save-status" data-state="error" role="status">
                 Couldn&apos;t save
@@ -1152,6 +1160,9 @@ export default function NoteEditor() {
               <span>
                 Saved at <time dateTime={savedAt.toISOString()}>{formatSavedAt(savedAt)}</time>
               </span>
+            )}
+            {saveStatus === 'queued' && (
+              <span>Saved on this device — will sync when online</span>
             )}
             {saveStatus === 'error' && (
               <>
