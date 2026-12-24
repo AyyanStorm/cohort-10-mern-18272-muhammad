@@ -206,6 +206,7 @@ export default function Knowledge() {
             <button type="button" className="btn btn--ghost" onClick={() => navigate('/knowledge/graph')}>Note graph</button>
             <button type="button" className="btn btn--ghost" onClick={() => navigate('/knowledge/canvas')}>Canvas</button>
             <button type="button" className="btn btn--ghost" onClick={() => navigate('/views')}>Views</button>
+            <button type="button" className="btn btn--ghost" onClick={() => navigate('/databases')}>Databases</button>
             <button type="button" className="btn btn--ghost" onClick={() => navigate('/files')}>Files</button>
             <button type="button" className="btn btn--ghost" onClick={() => navigate('/clips')}>Web clips</button>
           </div>

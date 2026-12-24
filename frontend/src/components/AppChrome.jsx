@@ -27,6 +27,7 @@ function routeLabel(pathname) {
   if (pathname.startsWith('/notes/')) return 'Edit note';
   if (pathname.startsWith('/tasks')) return 'Tasks';
   if (pathname.startsWith('/projects')) return 'Projects';
+  if (pathname.startsWith('/databases')) return 'Databases';
   if (pathname.startsWith('/data')) return 'Import & export';
   if (pathname.startsWith('/clips')) return 'Web clips';
   if (pathname.startsWith('/files')) return 'Files';
@@ -188,6 +189,15 @@ export default function AppChrome() {
         icon: <CalendarIcon size={17} />,
         keywords: ['events', 'schedule', 'agenda'],
         run: () => navigate('/calendar'),
+      },
+      {
+        id: 'go-databases',
+        group: 'Go to',
+        label: 'Databases',
+        hint: 'Custom databases with typed columns and table, board, calendar or gallery views',
+        icon: <FileTextIcon size={17} />,
+        keywords: ['database', 'table', 'board', 'crm', 'tracker', 'rows'],
+        run: () => navigate('/databases'),
       },
       {
         id: 'go-ai',

@@ -38,6 +38,7 @@ import Documents from './pages/Documents.jsx';
 import Clips from './pages/Clips.jsx';
 import DataTransfer from './pages/DataTransfer.jsx';
 import DatabaseViews from './pages/DatabaseViews.jsx';
+import Databases from './pages/Databases.jsx';
 import KnowledgeGraph from './pages/KnowledgeGraph.jsx';
 import Canvas from './pages/Canvas.jsx';
 import ResetPassword from './pages/ResetPassword.jsx';
@@ -191,6 +192,14 @@ export default function App() {
                 element={
                   <Protected>
                     <DatabaseViews />
+                  </Protected>
+                }
+              />
+              <Route
+                path="/databases"
+                element={
+                  <Protected>
+                    <Databases />
                   </Protected>
                 }
               />
