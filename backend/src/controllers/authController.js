@@ -11,7 +11,38 @@ export const authController = {
 
   login: asyncHandler(async (req, res) => {
     const data = await authService.login(req.body);
+    if (data.token) setAuthCookie(res, data.token);
+    res.json({ success: true, data });
+  }),
+
+  verifyTwoFactorLogin: asyncHandler(async (req, res) => {
+    const data = await authService.verifyTwoFactorLogin(req.body);
     setAuthCookie(res, data.token);
+    res.json({ success: true, data });
+  }),
+
+  twoFactorStatus: asyncHandler(async (req, res) => {
+    const data = await authService.getTwoFactorStatus(req.user.id);
+    res.json({ success: true, data });
+  }),
+
+  setupTwoFactor: asyncHandler(async (req, res) => {
+    const data = await authService.setupTwoFactor(req.user.id, req.body);
+    res.json({ success: true, data });
+  }),
+
+  enableTwoFactor: asyncHandler(async (req, res) => {
+    const data = await authService.enableTwoFactor(req.user.id, req.body);
+    res.json({ success: true, data });
+  }),
+
+  disableTwoFactor: asyncHandler(async (req, res) => {
+    const data = await authService.disableTwoFactor(req.user.id, req.body);
+    res.json({ success: true, data });
+  }),
+
+  regenerateBackupCodes: asyncHandler(async (req, res) => {
+    const data = await authService.regenerateBackupCodes(req.user.id, req.body);
     res.json({ success: true, data });
   }),
 
