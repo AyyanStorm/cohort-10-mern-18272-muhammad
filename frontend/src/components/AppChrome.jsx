@@ -4,6 +4,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 
 import CommandPalette from './CommandPalette.jsx';
 import MobileBottomNav from './MobileBottomNav.jsx';
+import OfflineStatus from './OfflineStatus.jsx';
 import QuickAddDialog from './QuickAddDialog.jsx';
 import ShortcutsDialog from './ShortcutsDialog.jsx';
 import {
@@ -254,6 +255,7 @@ export default function AppChrome() {
 
   return (
     <>
+      <OfflineStatus />
       <a className="skip-link" href="#main-content">
         Skip to main content
       </a>

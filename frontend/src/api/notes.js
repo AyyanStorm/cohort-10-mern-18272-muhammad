@@ -1,27 +1,194 @@
 import apiClient from './client.js';
+import { isNetworkError } from '../utils/offlineSync.js';
+import {
+  activeUserId,
+  cacheLocalNote,
+  cacheNoteFromServer,
+  cacheNotesFromServer,
+  dropPendingForNote,
+  getCachedNote,
+  getCachedNotes,
+  getPending,
+  localNoteId,
+  notifyOfflineChange,
+  queueCreate,
+  queueDelete,
+  queueUpdate,
+  removeCachedNote,
+} from '../utils/offlineStore.js';
+
+function cacheIfPossible(note) {
+  const uid = activeUserId();
+  if (uid) cacheNoteFromServer(uid, note);
+  return note;
+}
+
+function offlineListNotes(uid, params = {}) {
+  const search = String(params.search || '').trim().toLowerCase();
+  const view = params.view || 'all';
+  const sort = params.sort || 'newest';
+  const page = Number(params.page) > 0 ? Number(params.page) : 1;
+  const limit = Number(params.limit) > 0 ? Number(params.limit) : 20;
+  let notes = getCachedNotes(uid).filter((note) => {
+    if (view === 'trash') return Boolean(note.deleted_at);
+    if (note.deleted_at) return false;
+    if (view === 'archive') return Boolean(note.archived_at);
+    if (note.archived_at) return false;
+    if (view === 'pinned') return Boolean(note.pinned);
+    if (view === 'favorites') return Boolean(note.favorite);
+    return true;
+  });
+  if (search) {
+    notes = notes.filter((note) =>
+      `${note.title || ''} ${String(note.content || '').replace(/<[^>]*>/g, ' ')}`
+        .toLowerCase()
+        .includes(search),
+    );
+  }
+  notes = [...notes].sort((a, b) => {
+    if (sort === 'title' || sort === 'title_desc') {
+      const cmp = String(a.title || '').localeCompare(String(b.title || ''));
+      return sort === 'title_desc' ? -cmp : cmp;
+    }
+    if (sort === 'oldest') return new Date(a.updated_at || 0) - new Date(b.updated_at || 0);
+    if (sort === 'newest') return new Date(b.created_at || 0) - new Date(a.created_at || 0);
+    return new Date(b.updated_at || 0) - new Date(a.updated_at || 0);
+  });
+  const total = notes.length;
+  const start = (page - 1) * limit;
+  const sliced = notes.slice(start, start + limit);
+  const hasMore = start + limit < total;
+  return {
+    notes: sliced,
+    total,
+    hasMore,
+    fuzzy: false,
+    pagination: {
+      page,
+      limit,
+      total,
+      totalPages: Math.max(1, Math.ceil(total / limit)),
+      hasMore,
+    },
+  };
+}
 
 export async function listNotes(params = {}) {
-  const response = await apiClient.get('/notes', { params });
-  return response.data.data;
+  const uid = activeUserId();
+  try {
+    const response = await apiClient.get('/notes', { params });
+    const data = response.data.data;
+    if (uid) {
+      cacheNotesFromServer(uid, data.notes ?? []);
+      const pending = getPending(uid);
+      const localCreates = pending
+        .filter((op) => op.type === 'create')
+        .map((op) => getCachedNote(uid, op.localId))
+        .filter(Boolean);
+      if (localCreates.length && !params.page) {
+        const seen = new Set((data.notes ?? []).map((note) => String(note.id)));
+        const extra = localCreates.filter((note) => !seen.has(String(note.id)));
+        if (extra.length) return { ...data, notes: [...extra, ...(data.notes ?? [])], total: (data.total ?? 0) + extra.length };
+      }
+    }
+    return data;
+  } catch (error) {
+    if (!isNetworkError(error) || !uid) throw error;
+    return offlineListNotes(uid, params);
+  }
 }
 
 export async function getNote(id) {
-  const response = await apiClient.get(`/notes/${id}`);
-  return response.data.data.note;
+  const uid = activeUserId();
+  try {
+    const response = await apiClient.get(`/notes/${id}`);
+    const note = response.data.data.note;
+    cacheIfPossible(note);
+    return note;
+  } catch (error) {
+    if (!isNetworkError(error) || !uid) throw error;
+    const cached = getCachedNote(uid, id);
+    if (cached) return cached;
+    throw error;
+  }
 }
 
 export async function createNote(payload) {
-  const response = await apiClient.post('/notes', payload);
-  return response.data.data.note;
+  const uid = activeUserId();
+  try {
+    const response = await apiClient.post('/notes', payload);
+    const note = response.data.data.note;
+    cacheIfPossible(note);
+    return note;
+  } catch (error) {
+    if (!isNetworkError(error) || !uid) throw error;
+    const now = new Date().toISOString();
+    const localNote = {
+      id: localNoteId(),
+      title: payload.title || '',
+      content: payload.content || '',
+      folder: payload.folder || payload.category || '',
+      category: payload.category || payload.folder || '',
+      pinned: Boolean(payload.pinned),
+      favorite: Boolean(payload.favorite),
+      created_at: now,
+      updated_at: now,
+      _offline: true,
+      _serverUpdatedAt: null,
+    };
+    cacheLocalNote(uid, localNote, { keepServerBase: false });
+    queueCreate(uid, localNote, payload);
+    return localNote;
+  }
 }
 
 export async function updateNote(id, payload) {
-  const response = await apiClient.put(`/notes/${id}`, payload);
-  return response.data.data.note;
+  const uid = activeUserId();
+  try {
+    const response = await apiClient.put(`/notes/${id}`, payload);
+    const note = response.data.data.note;
+    if (uid) {
+      dropPendingForNote(uid, id);
+      cacheNoteFromServer(uid, note);
+    }
+    return note;
+  } catch (error) {
+    if (!isNetworkError(error) || !uid) throw error;
+    const cached = getCachedNote(uid, id);
+    if (!cached) throw error;
+    const now = new Date().toISOString();
+    const baseUpdatedAt = cached._serverUpdatedAt || cached.updated_at || null;
+    const queuedPayload = { ...payload };
+    delete queuedPayload.expectedUpdatedAt;
+    const merged = {
+      ...cached,
+      ...queuedPayload,
+      folder: payload.folder ?? payload.category ?? cached.folder ?? cached.category ?? '',
+      updated_at: now,
+      _offline: true,
+    };
+    cacheLocalNote(uid, merged);
+    queueUpdate(uid, id, queuedPayload, baseUpdatedAt);
+    return merged;
+  }
 }
 
 export async function deleteNote(id) {
-  await apiClient.delete(`/notes/${id}`);
+  const uid = activeUserId();
+  try {
+    await apiClient.delete(`/notes/${id}`);
+    if (uid) {
+      dropPendingForNote(uid, id);
+      removeCachedNote(uid, id);
+    }
+  } catch (error) {
+    if (!isNetworkError(error) || !uid) throw error;
+    const cached = getCachedNote(uid, id);
+    const baseUpdatedAt = cached?._serverUpdatedAt || cached?.updated_at || null;
+    removeCachedNote(uid, id);
+    queueDelete(uid, id, baseUpdatedAt);
+    notifyOfflineChange({ type: 'queued' });
+  }
 }
 
 export async function bulkNotes({ ids, action, folderId }) {
@@ -148,7 +315,7 @@ export async function deleteNoteAttachment(noteId, attachmentId) {
 }
 
 export async function getRecentNotes(limit = 4) {
-  const response = await apiClient.get('/notes', { params: { sort: 'updated', limit } });
-  const payload = response.data?.data ?? response.data ?? {};
-  return payload.notes ?? [];
+  const data = await listNotes({ sort: 'updated', limit });
+  const payload = data?.notes ?? data ?? [];
+  return Array.isArray(payload) ? payload : [];
 }

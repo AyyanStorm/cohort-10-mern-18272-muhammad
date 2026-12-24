@@ -2,6 +2,8 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 
 import { loginRequest, logoutRequest, signupRequest, supabaseLoginRequest } from '../api/auth.js';
 import { fetchMe, updateMe } from '../api/users.js';
+import { isNetworkError } from '../utils/offlineSync.js';
+import { cacheUser, clearOfflineData, getCachedUser } from '../utils/offlineStore.js';
 
 const AuthContext = createContext(null);
 
@@ -26,6 +28,7 @@ export function AuthProvider({ children }) {
       if (event?.data?.type === 'logout') {
         // Another tab logged out: forget the user here so protected screens
         // redirect to /login instead of showing a dead session.
+        clearOfflineData();
         setUser(null);
       }
     };
@@ -43,9 +46,20 @@ export function AuthProvider({ children }) {
     (async () => {
       try {
         const me = await fetchMe();
-        if (active) setUser(me);
-      } catch {
-        // No valid session: stay logged out.
+        if (active) {
+          cacheUser(me);
+          setUser(me);
+        }
+      } catch (err) {
+        // With no network but a previously signed-in user snapshot, keep the
+        // user signed in offline against the local note cache. A real 401 or
+        // any other server rejection still signs out and clears cached data.
+        const cached = getCachedUser();
+        if (active && isNetworkError(err) && cached) {
+          setUser(cached);
+        } else {
+          clearOfflineData();
+        }
       } finally {
         if (active) setLoading(false);
       }
@@ -56,27 +70,36 @@ export function AuthProvider({ children }) {
     };
   }, []);
 
+  const rememberSignedInUser = useCallback((nextUser) => {
+    const previous = getCachedUser();
+    if (previous && nextUser && String(previous.id) !== String(nextUser.id)) {
+      clearOfflineData();
+    }
+    cacheUser(nextUser);
+    setUser(nextUser);
+  }, []);
+
   const login = useCallback(async (credentials) => {
     const data = await loginRequest(credentials);
-    setUser(data.user);
+    rememberSignedInUser(data.user);
     return data.user;
-  }, []);
+  }, [rememberSignedInUser]);
 
   const signup = useCallback(async (payload) => {
     // Signup returns the user and sets the cookie, so there is no second login
     // round-trip with the password the user just typed.
     const data = await signupRequest(payload);
-    setUser(data.user);
+    rememberSignedInUser(data.user);
     return data.user;
-  }, []);
+  }, [rememberSignedInUser]);
 
   const loginWithSupabase = useCallback(async (accessToken) => {
     // The OAuth callback verifies the Supabase token server-side and receives
     // the same httpOnly session cookie as password login.
     const data = await supabaseLoginRequest(accessToken);
-    setUser(data.user);
+    rememberSignedInUser(data.user);
     return data.user;
-  }, []);
+  }, [rememberSignedInUser]);
 
   const logout = useCallback(async () => {
     try {
@@ -85,6 +108,7 @@ export function AuthProvider({ children }) {
       // The session may already be gone; local logout still applies.
     }
     setUser(null);
+    clearOfflineData();
     try {
       channelRef.current?.postMessage(LOGOUT_MESSAGE);
     } catch {
@@ -94,6 +118,7 @@ export function AuthProvider({ children }) {
 
   const updateProfile = useCallback(async (payload) => {
     const updated = await updateMe(payload);
+    cacheUser(updated);
     setUser(updated);
     return updated;
   }, []);
@@ -134,6 +159,12 @@ export function useAuth() {
     throw new Error('useAuth must be used within an AuthProvider');
   }
   return context;
+}
+
+// Same context, without throwing when a component is rendered in isolation
+// (for example chrome overlays in unit tests that do not mount AuthProvider).
+export function useOptionalAuth() {
+  return useContext(AuthContext);
 }
 
 export default AuthContext;
