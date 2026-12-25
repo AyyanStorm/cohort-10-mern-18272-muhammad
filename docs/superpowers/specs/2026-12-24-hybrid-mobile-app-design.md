@@ -17,7 +17,7 @@ MemoSpace already has a responsive React 19 web app with PWA/offline support, no
 3. Deployed live shell: the WebView loads the hosted MemoSpace origin (`CAPACITOR_APP_URL`, required, no hardcoded default), so every deployed web change reflects in the app. A `/version.txt` check on app resume/foreground reloads the WebView once when the deployed build changes.
 4. When the hosted origin is unreachable, show a bundled `offline.html` through Capacitor `server.errorPath` instead of a blank WebView.
 5. Native UX: Android back button closes open dialogs/overlays first, then navigates back, then exits; status bar icon style follows the light/dark theme (with the page painting behind it on Android 15+ edge-to-edge); splash screen uses the MemoSpace dark identity; safe-area padding for notches/gesture bars; keyboard resizes the WebView.
-6. Existing authentication works natively: email/password, TOTP 2FA and Google OAuth. OAuth opens in the system browser (Chrome Custom Tabs via `@capacitor/browser`) and returns through a custom-scheme deep link into the existing `/auth/callback` route.
+6. Existing authentication works natively: email/password, TOTP 2FA and Google OAuth. OAuth opens in the system browser (Chrome Custom Tabs via `@capacitor/browser`) and returns through the existing web callback relay into a custom-scheme deep link into the existing `/auth/callback` route.
 7. No backend schema or API changes; same-origin API and httpOnly cookie behaviour stays intact because the WebView loads the hosted origin.
 
 ## Non-goals
@@ -95,10 +95,10 @@ Would duplicate the whole feature set (notes, editor, databases, tasks, realtime
 
 ### OAuth on native
 
-- `frontend/src/utils/nativeOAuth.js` exports `NATIVE_OAUTH_REDIRECT = 'memospace://auth/callback'`, `oauthRedirectTo({ isNative, origin })`, and `buildInAppCallbackPath(callbackUrl)` (single param; caller applies `window.location.origin`).
+- `frontend/src/utils/nativeOAuth.js` exports `NATIVE_OAUTH_REDIRECT = 'memospace://auth/callback'`, `oauthRedirectTo({ isNative, origin })` (native returns `<origin>/auth/callback?native=1`, web returns `<origin>/auth/callback`), `buildNativeRelayUrl(search)` (strips the marker and builds the custom-scheme deep link) and `buildInAppCallbackPath(callbackUrl)` (single param; caller applies `window.location.origin`).
 - `SocialAuthButtons.jsx` uses `oauthRedirectTo` for Supabase `redirectTo`; `redirectBrowser(url, { native })` opens `Browser.open({ url })` on native and keeps `window.location.assign(url)` on web.
 - Android manifest adds an intent-filter for scheme `memospace`, host `auth`, pathPrefix `/callback`; `App` plugin forwards URL to `appUrlOpen`; native shell calls `Browser.close()` best-effort in try/catch before navigating.
-- Supabase project redirect allowlist must include `memospace://auth/callback` (manual dashboard/config step; no credentials in repo). Email + TOTP auth needs no native changes.
+- Supabase only needs the existing web redirect allowlist entry (`<origin>/auth/callback`): the system-browser callback renders `AuthCallback`, detects `?native=1` outside the native shell, and relays the code/error to `memospace://auth/callback?...` (showing a manual “Open MemoSpace” link as fallback). No custom-scheme allowlist entry is required. Email + TOTP auth needs no native changes.
 - Security note: custom schemes can be claimed by other apps; acceptable here because the PKCE verifier never leaves the WebView, so an intercepted `code` is useless alone. Store release should move to verified Android App Links over HTTPS.
 
 ### Mobile layout, safe areas and status bar

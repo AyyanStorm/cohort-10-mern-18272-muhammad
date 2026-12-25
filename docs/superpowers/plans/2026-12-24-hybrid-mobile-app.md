@@ -220,7 +220,8 @@ test('rejects non-http(s) URLs so bad env cannot silently produce a broken shell
 
 **Interfaces:**
 - `NATIVE_OAUTH_REDIRECT = 'memospace://auth/callback'`
-- `oauthRedirectTo({ isNative, origin }) -> string` (`isNative ? NATIVE_OAUTH_REDIRECT : `${origin}/auth/callback``)
+- `oauthRedirectTo({ isNative, origin }) -> string` (`isNative ? `${origin}/auth/callback?native=1` : `${origin}/auth/callback``)
+- `buildNativeRelayUrl(search) -> string` (browser callback relays code/error to `memospace://auth/callback?...`, stripping the `native` marker)
 - `buildInAppCallbackPath(callbackUrl) -> string | null` (**single parameter; the origin is applied by the caller**):
   - only accepts `memospace://auth/callback...` (protocol `memospace:`, host `auth`, pathname `/callback`); returns `/auth/callback${search}` preserving `?code=...` or `?error=...&error_code=...`;
   - returns `null` for other schemes/hosts/malformed URLs; no token/credential logging.
@@ -241,7 +242,7 @@ test('rejects non-http(s) URLs so bad env cannot silently produce a broken shell
 ```
 - [ ] Security note to record in `docs/MOBILE.md`: a custom scheme can be claimed by other apps. This is acceptable here because the PKCE verifier never leaves the WebView, so an intercepted `code` is useless alone; for a store release, move to verified Android App Links over HTTPS.
 - [ ] Run targeted new + existing frontend tests, lint, build; commit `Task 6: support native OAuth browser flow and deep-link callback`.
-- [ ] External manual config note (document, do not commit credentials): add `memospace://auth/callback` to Supabase Auth redirect allowlist; if Google cannot be live-verified in this environment because of provider/credential restrictions, state that clearly in the report.
+- [ ] External manual config note (document, do not commit credentials): reuse the existing web `<origin>/auth/callback` Supabase allowlist entry; the callback page relays `?native=1` to `memospace://auth/callback` (no custom-scheme allowlist entry required). If Google cannot be live-verified in this environment because of provider/credential restrictions, state that clearly in the report.
 
 ### Task 7: Documentation, env example and web regression verification
 
@@ -265,7 +266,7 @@ test('rejects non-http(s) URLs so bad env cannot silently produce a broken shell
 - [ ] **Deployed reflection check:** run `CAPACITOR_APP_URL=<deployed origin> npm --prefix frontend run mobile:android`; confirm login page loads from the hosted origin with email/password login working (this verifies that httpOnly cookies are accepted over the chosen transport). Rebuild/redeploy only the web frontend after changing a visible label; verify `/version.txt` changed; background and resume the app and confirm the WebView reloads once and shows the new label (and does not reload again on further resumes). Verify backend API calls and httpOnly cookie login still work.
 - [ ] **Offline check:** enable airplane mode, force-stop and relaunch the app; confirm `offline.html` shows (no blank WebView). Disable airplane mode, relaunch, confirm normal load.
 - [ ] **Native UX checks:** status bar icon style follows dark/light theme and the page paints correctly behind it (also on Android 15+); open a modal/bottom-nav sheet and press Android back closes it first, then history back, then exits from root; keyboard focuses editor and resizes without clipping; safe areas on notch/gesture emulator; splash/icon show MemoSpace branding.
-- [ ] **OAuth check:** tap Continue with Google; confirm system browser opens Google (not embedded WebView), returning via `memospace://auth/callback` lands on `/auth/callback` and signs in; also test cancelling in the browser and confirm the existing AuthCallback error message appears; if Supabase allowlist/provider blocks it, record the exact error and leave as an external config blocker, never fabricate success.
+- [ ] **OAuth check:** tap Continue with Google; confirm system browser opens Google (not embedded WebView), the browser callback shows "Returning to MemoSpace" and returns via `memospace://auth/callback` into `/auth/callback` and signs in; also test cancelling in the browser and confirm the existing AuthCallback error message appears; if Supabase allowlist/provider blocks it, record the exact error and leave as an external config blocker, never fabricate success.
 - [ ] Build debug APK with `cd frontend/android && ./gradlew assembleDebug` (or `npm --prefix frontend run mobile:sync` then `./gradlew`); confirm `frontend/android/app/build/outputs/apk/debug/app-debug.apk` exists; install with `adb install -r` and launch once.
 - [ ] Record verified commands/output in the PR/report; if blocked, state the missing prerequisite and leave Task 8 unchecked. Do not merge; report PR link and evidence.
 
