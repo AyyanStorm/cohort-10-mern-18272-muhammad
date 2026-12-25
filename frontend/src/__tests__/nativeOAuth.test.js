@@ -1,13 +1,14 @@
 import {
   buildInAppCallbackPath,
+  buildNativeRelayUrl,
   NATIVE_OAUTH_REDIRECT,
   oauthRedirectTo,
 } from '../utils/nativeOAuth.js';
 
 describe('nativeOAuth helpers', () => {
-  test('uses the custom scheme only on native and the current origin on web', () => {
+  test('uses the web callback relay on native and the current origin on web', () => {
     expect(oauthRedirectTo({ isNative: true, origin: 'https://notes.example.com' })).toBe(
-      NATIVE_OAUTH_REDIRECT,
+      'https://notes.example.com/auth/callback?native=1',
     );
     expect(oauthRedirectTo({ isNative: false, origin: 'https://notes.example.com' })).toBe(
       'https://notes.example.com/auth/callback',
@@ -15,6 +16,16 @@ describe('nativeOAuth helpers', () => {
     expect(oauthRedirectTo({ isNative: false, origin: 'https://notes.example.com/' })).toBe(
       'https://notes.example.com/auth/callback',
     );
+  });
+
+  test('builds the custom-scheme deep link from the browser relay callback', () => {
+    expect(buildNativeRelayUrl('?native=1&code=pkce-code-123&state=abc')).toBe(
+      `${NATIVE_OAUTH_REDIRECT}?code=pkce-code-123&state=abc`,
+    );
+    expect(buildNativeRelayUrl('?native=1&error=access_denied&error_code=otp_expired')).toBe(
+      `${NATIVE_OAUTH_REDIRECT}?error=access_denied&error_code=otp_expired`,
+    );
+    expect(buildNativeRelayUrl('')).toBe(NATIVE_OAUTH_REDIRECT);
   });
 
   test('preserves authorization codes and error params from the native callback', () => {
