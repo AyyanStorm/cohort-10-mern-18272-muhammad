@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">MemoSpace</string>
+    <string name="title_activity_main">MemoSpace</string>
+    <string name="package_name">com.memospace.app</string>
+    <string name="custom_url_scheme">com.memospace.app</string>
+</resources>
