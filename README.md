@@ -49,6 +49,14 @@ docker compose --profile app up -d --build
 # API      → http://localhost:8100
 ```
 
+### Hybrid mobile app (Android)
+
+MemoSpace can run as a Capacitor live shell that reflects web changes while
+developing (Vite hot reload) and after deploying (version-check auto-reload).
+See [docs/MOBILE.md](docs/MOBILE.md) for prerequisites, `.env` keys
+(`CAPACITOR_APP_URL`, `CAPACITOR_SERVER_URL`, `VITE_API_PROXY_TARGET`), live
+reload, OAuth deep-link setup and the Android build checklist.
+
 ## Scripts
 
 Backend: `npm run dev`, `npm start`, `npm run lint`, `npm run migrate`,

@@ -10,7 +10,7 @@
 
 **Important dependency:** the APK only displays what the hosted origin serves. The hosted web build must contain the native-shell code (Tasks 2, 3, 6) **before** the APK can behave natively. Deploy the branch build to the target origin before Task 8.
 
-**Tech Stack:** React 19 + Vite 8 (existing `frontend/`), Capacitor 9.2.1 (`core`, `cli`, `android`), Capacitor plugins 9.0.3 (`app`, `status-bar`, `splash-screen`, `browser`), `@capacitor/assets` 4.0.0, Jest 30 + React Testing Library, Playwright (available globally), Android Gradle project. (Versions confirmed on the npm registry as of 2026-12-26.)
+**Tech Stack:** React 19 + Vite 8 (existing `frontend/`), Capacitor 8.7.2 (`core`, `cli`, `android`), Capacitor plugins (`app` 8.1.3, `status-bar` 8.0.5, `splash-screen` 8.0.3, `browser` 8.0.6), `@capacitor/assets` 4.0.0, Jest 30 + React Testing Library, Playwright (available globally), Android Gradle project. (Capacitor 9.x requires Node >=24; 8.7.2 is pinned for the repo's Node 22 toolchain/CI.)
 
 **Spec:** `docs/superpowers/specs/2026-12-24-hybrid-mobile-app-design.md`
 

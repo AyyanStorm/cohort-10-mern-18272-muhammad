@@ -30,7 +30,7 @@ MemoSpace already has a responsive React 19 web app with PWA/offline support, no
 
 ## Constraints and environment facts
 
-- Host: Linux, Node `v22.23.2`, npm `10.9.8`; Capacitor packages currently `9.2.1` (core/cli/android), plugins `9.0.3` (app/status-bar/splash-screen/browser), `@capacitor/assets` `4.0.0`. Pin exact versions (`--save-exact`).
+- Host: Linux, Node `v22.23.2`, npm `10.9.8`; Capacitor packages pinned to `8.7.2` (`core`/`cli`/`android`) and plugins `app` 8.1.3, `status-bar` 8.0.5, `splash-screen` 8.0.3, `browser` 8.0.6; `@capacitor/assets` `4.0.0`. Capacitor 9.x requires Node >=24, so 8.7.2 is pinned to keep the repo's Node 22 toolchain/CI working; install with `--save-exact`.
 - **Host currently has no `java`, `adb` or `gradle`.** Android build/emulator verification requires JDK + Android SDK command-line tools; derive the exact JDK/platform/build-tools requirements from `npx cap doctor` and the generated `frontend/android/variables.gradle` rather than assuming version numbers. Web-side tasks and unit tests can be verified here in the meantime.
 - **Transport security:** login credentials and cookies must not travel over plain HTTP to a public address. HTTP is allowed only for emulator/LAN dev URLs (and a temporary HTTP demo); the deployed origin used by a real device should be HTTPS with TLS. Cookie `Secure` flags must match the transport (`Secure` cookies are not stored over `http://`). If the demo origin is HTTP, state this in the PR.
 - The web app is served behind nginx with `/api/` and `/api/socket.io/` proxied to the backend on the same origin. `frontend/Dockerfile` already writes `/version.txt` (`BUILD_REF timestamp`) and nginx serves it with `Cache-Control: no-store`; `index.html` is no-store and hashed assets are immutable.
