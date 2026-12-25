@@ -8,6 +8,8 @@ import {
   SOCIAL_AUTH_NOT_CONFIGURED_MESSAGE,
   describeOAuthException,
 } from '../utils/oauth.js';
+import { oauthRedirectTo } from '../utils/nativeOAuth.js';
+import { isNativeShell } from '../utils/nativePlatform.js';
 import { safeRedirectPath } from '../utils/redirect.js';
 
 function GoogleIcon() {
@@ -76,10 +78,11 @@ export default function SocialAuthButtons({ disabled = false, onPendingChange, r
         }
       }
 
+      const native = isNativeShell();
       const { data, error: oauthError } = await supabase.auth.signInWithOAuth({
         provider,
         options: {
-          redirectTo: `${window.location.origin}/auth/callback`,
+          redirectTo: oauthRedirectTo({ isNative: native, origin: window.location.origin }),
           skipBrowserRedirect: true,
         },
       });
@@ -87,7 +90,7 @@ export default function SocialAuthButtons({ disabled = false, onPendingChange, r
       if (oauthError) throw oauthError;
       if (!data?.url) throw new Error('The sign-in provider did not return a redirect URL.');
 
-      redirectBrowser(data.url);
+      redirectBrowser(data.url, { native });
     } catch (err) {
       lockRef.current = false;
       setBusy(null);
