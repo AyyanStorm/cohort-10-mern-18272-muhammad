@@ -32,6 +32,7 @@ import {
 } from '../utils/customization.js';
 import FolderGlyph from './FolderGlyph.jsx';
 import WorkspaceSwitcher from './WorkspaceSwitcher.jsx';
+import { useEscapeClose } from '../utils/useEscapeClose.js';
 
 function Count({ value }) {
   return <span className="nav-item__count">{value ?? 0}</span>;
@@ -107,6 +108,7 @@ export default function Sidebar({
   onOpenAdmin,
 }) {
   const canAdmin = ['moderator', 'admin', 'super_admin'].includes(userRole);
+  useEscapeClose(Boolean(open), onClose);
   function choose(action) {
     action();
     onClose();

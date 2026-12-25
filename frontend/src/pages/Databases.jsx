@@ -26,6 +26,7 @@ import {
   TrashIcon,
 } from '../components/Icons.jsx';
 import { getErrorMessage } from '../utils/errors.js';
+import { useEscapeClose } from '../utils/useEscapeClose.js';
 
 const PROPERTY_TYPES = [
   ['text', 'Text'],
@@ -99,6 +100,7 @@ function defaultGroupProperty(properties) {
 }
 
 function RowModal({ dbId, properties, row, rows, prefill, onSave, onClose }) {
+  useEscapeClose(true, onClose);
   const editable = properties.filter((property) => !['formula', 'rollup'].includes(property.type));
   const [values, setValues] = useState(() => {
     const initial = {};

@@ -8,6 +8,7 @@ import {
   subscribeOfflineChange,
 } from '../utils/offlineStore.js';
 import { resolveConflict, syncPending } from '../utils/offlineSync.js';
+import { useEscapeClose } from '../utils/useEscapeClose.js';
 
 function plainText(html) {
   return String(html || '')
@@ -23,6 +24,7 @@ function preview(text, length = 180) {
 }
 
 function ConflictDialog({ conflicts, onResolve, onClose, busyId }) {
+  useEscapeClose(true, onClose);
   return (
     <div
       className="modal-backdrop modal-backdrop--blur"
