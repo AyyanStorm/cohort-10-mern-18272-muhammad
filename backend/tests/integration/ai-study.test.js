@@ -123,9 +123,12 @@ describe('AI study and planning (P4.5)', function () {
   });
 
   it('builds a daily plan and task priorities from owned data without changing records', async function () {
-    const day = '2026-12-22';
+    const today = new Date();
+    const isoDay = (offsetDays = 0) =>
+      new Date(today.getTime() + offsetDays * 86400000).toISOString().slice(0, 10);
+    const day = isoDay();
     await db('tasks').insert([
-      { user_id: owner.user.id, title: 'Overdue high report', status: 'pending', priority: 'high', due_date: '2026-12-20' },
+      { user_id: owner.user.id, title: 'Overdue high report', status: 'pending', priority: 'high', due_date: isoDay(-2) },
       { user_id: owner.user.id, title: 'Urgent launch task', status: 'pending', priority: 'urgent', due_date: day },
       { user_id: owner.user.id, title: 'Low someday idea', status: 'pending', priority: 'low', due_date: null },
       { user_id: owner.user.id, title: 'Completed task', status: 'completed', priority: 'urgent', due_date: day },
