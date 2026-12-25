@@ -18,6 +18,12 @@
     "test:coverage": "jest --coverage"
   },
   "dependencies": {
+    "@capacitor/android": "9.2.1",
+    "@capacitor/app": "9.0.3",
+    "@capacitor/browser": "9.0.3",
+    "@capacitor/core": "9.2.1",
+    "@capacitor/splash-screen": "9.0.3",
+    "@capacitor/status-bar": "9.0.3",
     "@supabase/supabase-js": "^2.120.1",
     "@tiptap/extension-code-block-lowlight": "3.35.2",
     "@tiptap/extension-collaboration": "^3.35.2",
@@ -44,6 +50,8 @@
     "@babel/core": "^7.29.17",
     "@babel/preset-env": "^7.29.17",
     "@babel/preset-react": "^7.29.17",
+    "@capacitor/assets": "4.0.0",
+    "@capacitor/cli": "9.2.1",
     "@eslint/js": "^9.39.5",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
