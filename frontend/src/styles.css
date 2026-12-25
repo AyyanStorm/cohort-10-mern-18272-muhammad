@@ -14689,3 +14689,26 @@ html[data-font-size='large'] .rich-editor__canvas,
 html[data-font-size='large'] .rich-editor__markdown textarea {
   font-size: 18px;
 }
+
+/* ---------------------------------------------------------------------------
+   Hybrid mobile shell
+   The page background already paints behind the WebView; these rules add the
+   notch/status-bar inset on phones without changing desktop spacing.
+--------------------------------------------------------------------------- */
+html,
+body {
+  overscroll-behavior-y: none;
+}
+
+@media (max-width: 720px) {
+  @supports (padding: env(safe-area-inset-top)) {
+    .shell,
+    .shell--dashboard {
+      padding-top: calc(24px + env(safe-area-inset-top, 0px));
+    }
+
+    html[data-density='compact'] .shell {
+      padding-top: calc(16px + env(safe-area-inset-top, 0px));
+    }
+  }
+}
