@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 
 import App from './App.jsx';
 import ShaderBackdrop from './components/ShaderBackdrop.jsx';
+import { isNativeShell } from './utils/nativePlatform.js';
 import { initTheme } from './utils/theme.js';
 import './styles.css';
 
@@ -28,3 +29,11 @@ createRoot(document.getElementById('root')).render(
     <App />
   </StrictMode>,
 );
+
+// Native shell behaviour (back button, status bar, splash, live version) is
+// loaded lazily so the web bundle stays free of native plugins.
+if (isNativeShell()) {
+  import('./utils/nativeShell.js')
+    .then(({ initNativeShell }) => initNativeShell())
+    .catch(() => {});
+}

@@ -15,6 +15,7 @@ import {
   TrashIcon,
 } from './Icons.jsx';
 import WorkspaceSwitcher from './WorkspaceSwitcher.jsx';
+import { useEscapeClose } from '../utils/useEscapeClose.js';
 
 function Count({ value }) {
   return <span className="nav-item__count">{value ?? 0}</span>;
@@ -36,6 +37,7 @@ export default function TaskSidebar({
   unreadCount,
   onOpenShortcuts,
 }) {
+  useEscapeClose(Boolean(open), onClose);
   function choose(action) {
     action();
     onClose();
