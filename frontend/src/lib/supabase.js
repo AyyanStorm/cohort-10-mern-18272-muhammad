@@ -32,7 +32,13 @@ export function resetSupabaseClientForTests() {
   supabaseClient = null;
 }
 
-export function redirectBrowser(url) {
+export function redirectBrowser(url, { native = false } = {}) {
+  if (native) {
+    import('@capacitor/browser')
+      .then(({ Browser }) => Browser.open({ url }))
+      .catch(() => window.location.assign(url));
+    return;
+  }
   window.location.assign(url);
 }
 

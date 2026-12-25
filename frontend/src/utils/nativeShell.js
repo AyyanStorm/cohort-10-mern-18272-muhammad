@@ -1,5 +1,6 @@
 import { createVersionWatcher } from './liveVersion.js';
 import { decideAndroidBack, OVERLAY_SELECTOR } from './nativeBack.js';
+import { buildInAppCallbackPath } from './nativeOAuth.js';
 import { isNativeShell } from './nativePlatform.js';
 import { statusBarForTheme } from './statusBar.js';
 
@@ -63,6 +64,19 @@ export async function initNativeShell() {
   handles.push(
     await App.addListener('appStateChange', ({ isActive }) => {
       if (isActive) watcher.check();
+    }),
+  );
+
+  handles.push(
+    await App.addListener('appUrlOpen', ({ url }) => {
+      const target = buildInAppCallbackPath(url);
+      if (!target) return;
+      import('@capacitor/browser')
+        .then(({ Browser }) => Browser.close())
+        .catch(() => {})
+        .finally(() => {
+          window.location.replace(`${window.location.origin}${target}`);
+        });
     }),
   );
 

@@ -85,8 +85,36 @@ describe('SocialAuthButtons', () => {
     await waitFor(() =>
       expect(redirectBrowser).toHaveBeenCalledWith(
         'https://test-project.supabase.co/auth/v1/authorize?provider=google',
+        { native: false },
       ),
     );
+  });
+
+  it('uses the system browser and custom-scheme return on native', async () => {
+    window.Capacitor = { isNativePlatform: () => true };
+    signInWithOAuth.mockResolvedValue({
+      data: { url: 'https://test-project.supabase.co/auth/v1/authorize?provider=google' },
+      error: null,
+    });
+    const user = userEvent.setup();
+    renderButtons();
+
+    await user.click(screen.getByRole('button', { name: 'Continue with Google' }));
+
+    expect(signInWithOAuth).toHaveBeenCalledWith({
+      provider: 'google',
+      options: {
+        redirectTo: 'memospace://auth/callback',
+        skipBrowserRedirect: true,
+      },
+    });
+    await waitFor(() =>
+      expect(redirectBrowser).toHaveBeenCalledWith(
+        'https://test-project.supabase.co/auth/v1/authorize?provider=google',
+        { native: true },
+      ),
+    );
+    delete window.Capacitor;
   });
 
   it('starts Google OAuth and remembers the return path', async () => {
