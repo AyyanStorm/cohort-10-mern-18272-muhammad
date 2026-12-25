@@ -90,7 +90,7 @@ describe('SocialAuthButtons', () => {
     );
   });
 
-  it('uses the system browser and custom-scheme return on native', async () => {
+  it('uses the system browser and web relay return on native', async () => {
     window.Capacitor = { isNativePlatform: () => true };
     signInWithOAuth.mockResolvedValue({
       data: { url: 'https://test-project.supabase.co/auth/v1/authorize?provider=google' },
@@ -104,7 +104,7 @@ describe('SocialAuthButtons', () => {
     expect(signInWithOAuth).toHaveBeenCalledWith({
       provider: 'google',
       options: {
-        redirectTo: 'memospace://auth/callback',
+        redirectTo: `${window.location.origin}/auth/callback?native=1`,
         skipBrowserRedirect: true,
       },
     });

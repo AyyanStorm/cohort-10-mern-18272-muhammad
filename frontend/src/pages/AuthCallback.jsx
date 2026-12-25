@@ -11,6 +11,8 @@ import {
   describeOAuthError,
   describeOAuthException,
 } from '../utils/oauth.js';
+import { buildNativeRelayUrl } from '../utils/nativeOAuth.js';
+import { isNativeShell } from '../utils/nativePlatform.js';
 import { hardRedirect, safeRedirectPath } from '../utils/redirect.js';
 
 function callbackParams() {
@@ -77,9 +79,18 @@ export default function AuthCallback() {
   const navigate = useNavigate();
   const [error, setError] = useState('');
   const workRef = useRef(null);
+  const relayUrl =
+    callbackParams().get('native') === '1' && !isNativeShell()
+      ? buildNativeRelayUrl(window.location.search)
+      : '';
 
   useEffect(() => {
     let active = true;
+
+    if (relayUrl) {
+      hardRedirect(relayUrl);
+      return undefined;
+    }
 
     if (!workRef.current) {
       workRef.current = completeOAuthCallback(loginWithSupabase);
@@ -117,13 +128,23 @@ export default function AuthCallback() {
     return () => {
       active = false;
     };
-  }, [loginWithSupabase, navigate]);
+  }, [loginWithSupabase, navigate, relayUrl]);
 
   return (
     <main className="auth-shell">
       <section className="card auth-card auth-callback-card">
         <Logo className="brand" />
-        {error ? (
+        {relayUrl ? (
+          <>
+            <h1>
+              Returning to <em className="heading-accent">MemoSpace</em>
+            </h1>
+            <p className="muted">Finish signing in inside the MemoSpace app.</p>
+            <a className="btn btn--primary" href={relayUrl}>
+              Open MemoSpace
+            </a>
+          </>
+        ) : error ? (
           <>
             <h1>
               Sign in <em className="heading-accent">failed</em>

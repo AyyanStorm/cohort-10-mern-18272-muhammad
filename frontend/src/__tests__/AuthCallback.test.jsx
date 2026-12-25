@@ -58,6 +58,36 @@ describe('AuthCallback page', () => {
     });
   });
 
+  afterEach(() => {
+    delete window.Capacitor;
+  });
+
+  it('relays a native sign-in from the browser callback without exchanging the code', async () => {
+    const entry = '/auth/callback?native=1&code=pkce-code-123&state=abc';
+    window.history.pushState({}, '', entry);
+    renderCallback(entry);
+
+    expect(hardRedirect).toHaveBeenCalledWith(
+      'memospace://auth/callback?code=pkce-code-123&state=abc',
+    );
+    expect(exchangeCodeForSession).not.toHaveBeenCalled();
+    expect(loginWithSupabase).not.toHaveBeenCalled();
+    expect(screen.getByRole('link', { name: 'Open MemoSpace' })).toHaveAttribute(
+      'href',
+      'memospace://auth/callback?code=pkce-code-123&state=abc',
+    );
+  });
+
+  it('exchanges the code inside the native WebView even when the native marker is present', async () => {
+    window.Capacitor = { isNativePlatform: () => true };
+    const entry = '/auth/callback?native=1&code=pkce-code-123';
+    window.history.pushState({}, '', entry);
+    renderCallback(entry);
+
+    expect(await screen.findByText('Dashboard page')).toBeInTheDocument();
+    expect(exchangeCodeForSession).toHaveBeenCalledWith('pkce-code-123');
+  });
+
   it('exchanges the PKCE code, bridges the session and lands on the dashboard', async () => {
     window.history.pushState({}, '', '/auth/callback?code=pkce-code-123');
     renderCallback('/auth/callback?code=pkce-code-123');

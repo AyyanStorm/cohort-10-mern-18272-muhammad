@@ -49,7 +49,9 @@ Open **Authentication → URL Configuration**:
 The app calls `signInWithOAuth({ options: { redirectTo: '<origin>/auth/callback' } })`. If a URL
 is not on this allow-list Supabase falls back to the Site URL and sign-in will land on the wrong
 page. Use HTTPS callback URLs in production; if Supabase refuses a plain-HTTP public callback for
-the demo IP, test through an HTTPS tunnel or the production domain instead.
+the demo IP, test through an HTTPS tunnel or the production domain instead. The Android app uses
+the same `<origin>/auth/callback?native=1` URL and relays the result to `memospace://auth/callback`,
+so no extra custom-scheme entry is required in the Supabase allowlist.
 
 Provider callback URL used in Google/Meta/Apple dashboards is always:
 
