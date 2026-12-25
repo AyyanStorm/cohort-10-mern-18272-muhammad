@@ -38,6 +38,9 @@ function isCacheableRequest(request, url) {
   if (url.pathname.startsWith('/api/')) return false;
   if (url.pathname.startsWith('/socket.io/')) return false;
   if (url.pathname.startsWith('/uploads/')) return false;
+  // The shell version marker and index.html are network-only so a deploy is
+  // always visible to the live version watcher and never served stale.
+  if (url.pathname === '/version.txt' || url.pathname === '/index.html') return false;
   return true;
 }
 
