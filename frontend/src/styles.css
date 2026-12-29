@@ -1334,6 +1334,19 @@ input[type='radio'] {
 .logo__mark {
   display: block;
   flex: none;
+  object-fit: contain;
+}
+
+.logo__mark--light {
+  display: none;
+}
+
+[data-theme='light'] .logo__mark--dark {
+  display: none;
+}
+
+[data-theme='light'] .logo__mark--light {
+  display: block;
 }
 
 .logo__wordmark {

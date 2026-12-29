@@ -3,20 +3,24 @@ import { render, screen } from '@testing-library/react';
 import Logo from '../components/Logo.jsx';
 
 describe('Logo', () => {
-  it('renders the MemoSpace wordmark and a theme-token-driven mark', () => {
+  it('renders the MemoSpace wordmark and theme-aware logo marks', () => {
     const { container } = render(<Logo />);
 
     expect(screen.getByText('MemoSpace')).toBeInTheDocument();
-    const paths = container.querySelectorAll('svg path');
-    expect(paths.length).toBeGreaterThan(0);
-    expect(paths[0]).toHaveAttribute('fill', 'var(--logo-face)');
-    expect(paths[1]).toHaveAttribute('fill', 'var(--logo-fold)');
+    const mark = container.querySelector('.logo__mark--dark');
+    expect(mark).toHaveAttribute('src', '/logo-mark-dark.png');
+    expect(mark).toHaveAttribute('alt', '');
+    const lightMark = container.querySelector('.logo__mark--light');
+    expect(lightMark).toHaveAttribute('src', '/logo-mark-light.png');
+    expect(lightMark).toHaveAttribute('alt', '');
+    expect(container.querySelector('svg')).not.toBeInTheDocument();
   });
 
   it('can render the mark without the wordmark', () => {
     const { container } = render(<Logo showWordmark={false} />);
 
-    expect(container.querySelector('svg')).toBeInTheDocument();
+    expect(container.querySelector('.logo__mark--dark')).toBeInTheDocument();
+    expect(container.querySelector('.logo__mark--light')).toBeInTheDocument();
     expect(screen.queryByText('MemoSpace')).not.toBeInTheDocument();
   });
 });

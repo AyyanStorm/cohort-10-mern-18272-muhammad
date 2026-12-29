@@ -3,7 +3,7 @@
 // are never stored in the Cache API; private note data lives in the user-scoped
 // local offline store and is removed on logout.
 
-const CACHE_NAME = 'memospace-shell-v1';
+const CACHE_NAME = 'memospace-shell-v2';
 const CORE_ASSETS = [
   '/',
   '/manifest.webmanifest',
