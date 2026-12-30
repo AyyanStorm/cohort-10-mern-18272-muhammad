@@ -1,16 +1,20 @@
 import { getAuthAccount } from './authCache.js';
+import sessionRepository from '../repositories/sessionRepository.js';
 import tokenRepository from '../repositories/tokenRepository.js';
 import workspaceService from '../services/workspaceService.js';
 import { isSuspensionActive } from '../services/accessControl.js';
 import { AppError } from '../utils/AppError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
-import { verifyAccessToken } from '../utils/jwt.js';
+import { setAuthCookie } from '../utils/authCookie.js';
+import { signAccessToken, verifyAccessToken } from '../utils/jwt.js';
+import { shouldRenewSession } from '../utils/sessionPolicy.js';
 import { runWithWorkspace } from '../utils/workspaceContext.js';
 
 export const authMiddleware = asyncHandler(async (req, res, next) => {
   const header = req.headers.authorization || '';
   const [scheme, headerToken] = header.split(' ');
-  const token = req.cookies?.token || (scheme === 'Bearer' ? headerToken : null);
+  const cookieToken = req.cookies?.token || null;
+  const token = cookieToken || (scheme === 'Bearer' ? headerToken : null);
 
   if (!token) {
     throw new AppError('Authentication required', 401, 'UNAUTHENTICATED');
@@ -56,6 +60,30 @@ export const authMiddleware = asyncHandler(async (req, res, next) => {
     exp: payload.exp,
   };
   req.token = token;
+
+  // Slide a long-lived cookie session forward once half its lifetime has
+  // passed. Only rotate cookies: bearer clients have no cookie jar to receive
+  // the replacement and would be left holding a revoked token.
+  if (cookieToken && payload.jti && shouldRenewSession(payload)) {
+    try {
+      const signed = signAccessToken(account);
+      const rotated = await sessionRepository.rotate({
+        userId,
+        oldJti: payload.jti,
+        oldExpiresAt: new Date(payload.exp * 1000),
+        newJti: signed.jti,
+        newExpiresAt: signed.expiresAt,
+      });
+      if (rotated) {
+        setAuthCookie(res, signed.token);
+        req.token = signed.token;
+        req.user.jti = signed.jti;
+        req.user.exp = Math.floor(signed.expiresAt.getTime() / 1000);
+      }
+    } catch {
+      // Opportunistic renewal must never fail the current valid request.
+    }
+  }
 
   const workspace = await workspaceService.resolveActiveWorkspace(
     userId,

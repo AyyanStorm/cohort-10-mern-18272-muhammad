@@ -9,6 +9,22 @@ export const sessionRepository = {
       .ignore();
   },
 
+  async rotate({ userId, oldJti, oldExpiresAt, newJti, newExpiresAt }) {
+    return db.transaction(async (trx) => {
+      const updated = await trx('user_sessions')
+        .where({ jti: oldJti, user_id: userId })
+        .whereNull('revoked_at')
+        .update({ revoked_at: trx.fn.now() });
+      if (!updated) return false;
+      await trx('revoked_tokens')
+        .insert({ jti: oldJti, user_id: userId, expires_at: oldExpiresAt })
+        .onConflict('jti')
+        .ignore();
+      await trx('user_sessions').insert({ user_id: userId, jti: newJti, expires_at: newExpiresAt });
+      return true;
+    });
+  },
+
   async revokeByJti(jti) {
     await db('user_sessions').where({ jti }).whereNull('revoked_at').update({ revoked_at: db.fn.now() });
   },
