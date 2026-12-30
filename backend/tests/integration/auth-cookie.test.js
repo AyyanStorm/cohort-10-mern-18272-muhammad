@@ -48,6 +48,15 @@ describe('auth cookie flow', function () {
     expect(cookie.attributes).to.not.include('secure');
   });
 
+  it('issues a persistent cookie lasting at least 300 days', async function () {
+    const response = await agent.post('/api/auth/signup').send(USER);
+    const cookie = parseCookie(response.headers['set-cookie']);
+    expect(cookie).to.not.equal(null);
+    const maxAge = cookie.attributes.find((attribute) => attribute.startsWith('max-age='));
+    expect(maxAge, 'cookie must have Max-Age').to.be.a('string');
+    expect(Number(maxAge.split('=')[1])).to.be.greaterThan(300 * 24 * 60 * 60);
+  });
+
   it('authenticates requests with the cookie alone', async function () {
     await agent.post('/api/auth/signup').send(USER);
 

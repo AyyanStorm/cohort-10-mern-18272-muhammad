@@ -40,7 +40,7 @@ const env = {
   },
   jwt: {
     secret: process.env.JWT_SECRET || 'dev-secret-change-me-please-32chars',
-    expiresIn: process.env.JWT_EXPIRES_IN || '1h',
+    expiresIn: process.env.JWT_EXPIRES_IN || '365d',
   },
   // Reserved for upcoming AI features. Nothing reads the key yet; it is only
   // exposed here so a later service can use it without touching config again.

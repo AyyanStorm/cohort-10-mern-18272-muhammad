@@ -201,6 +201,9 @@ containerised backend, whose traffic stays on the private compose bridge.
 
 Never commit `.env` files; keep `.env.example` in sync.
 
+`JWT_EXPIRES_IN` defaults to `365d`; active sessions renew after half their
+lifetime, while logout and server-side revocation remain immediate.
+
 ## Email delivery (SMTP)
 
 Password-reset emails are sent by `backend/src/services/mailer.js` through
