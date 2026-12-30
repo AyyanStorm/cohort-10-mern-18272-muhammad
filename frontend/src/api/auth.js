@@ -40,10 +40,15 @@ export async function regenerateBackupCodesRequest(payload) {
   return response.data.data;
 }
 
-export async function logoutRequest() {
+export async function logoutRequest(config = {}) {
   // withCredentials makes sure the httpOnly session cookie is sent so the
   // server can revoke this session's token (and clear the cookie).
-  await apiClient.post('/auth/logout', {}, { withCredentials: true });
+  await apiClient.post('/auth/logout', {}, { ...config, withCredentials: true });
+}
+
+export async function refreshSessionRequest(config = {}) {
+  const response = await apiClient.post('/auth/refresh', {}, { ...config, _skipAuthRefresh: true });
+  return response.data.data;
 }
 
 export async function forgotPasswordRequest(email) {

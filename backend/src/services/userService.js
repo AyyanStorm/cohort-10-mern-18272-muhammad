@@ -1,10 +1,11 @@
 import { logger } from '../config/logger.js';
 import { invalidateUserAuthCache } from '../middlewares/authCache.js';
 import passwordResetTokenRepository from '../repositories/passwordResetTokenRepository.js';
+import sessionRepository from '../repositories/sessionRepository.js';
 import tokenRepository from '../repositories/tokenRepository.js';
 import userRepository from '../repositories/userRepository.js';
 import { AppError } from '../utils/AppError.js';
-import { signAccessToken } from '../utils/jwt.js';
+import { signAccessToken, signRefreshToken } from '../utils/jwt.js';
 import { hashPassword, verifyPassword } from '../utils/password.js';
 
 function toProfile(user) {
@@ -82,6 +83,7 @@ export const userService = {
     if (rotateSession) invalidateUserAuthCache(userId);
 
     let token;
+    let refreshToken;
     if (rotateSession) {
       if (jti) {
         // The old token for this session is retired like the others; only the
@@ -98,12 +100,17 @@ export const userService = {
       }
 
       const account = await userRepository.findAuthById(userId);
-      const signed = signAccessToken({
+      const user = {
         id: userId,
         email: updated.email,
         token_version: account?.token_version ?? 0,
-      });
+      };
+      const refresh = signRefreshToken(user);
+      const signed = signAccessToken(user, { sid: refresh.jti });
       token = signed.token;
+      refreshToken = refresh.token;
+      await sessionRepository.revokeAllForUser(userId);
+      await sessionRepository.create({ userId, jti: refresh.jti, expiresAt: refresh.expiresAt });
 
       logger.info(
         { event: 'auth.sessions_rotated', userId, emailChanged, passwordChanged },
@@ -111,7 +118,7 @@ export const userService = {
       );
     }
 
-    return { user: toProfile(updated), ...(token ? { token } : {}) };
+    return { user: toProfile(updated), ...(token ? { token, refreshToken } : {}) };
   },
 };
 

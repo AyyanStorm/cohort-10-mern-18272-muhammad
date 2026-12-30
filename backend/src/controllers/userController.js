@@ -1,7 +1,7 @@
 import supportAccessService from '../services/supportAccessService.js';
 import userService from '../services/userService.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
-import { setAuthCookie } from '../utils/authCookie.js';
+import { setAuthCookies } from '../utils/authCookie.js';
 
 export const userController = {
   me: asyncHandler(async (req, res) => {
@@ -16,14 +16,16 @@ export const userController = {
   updateMe: asyncHandler(async (req, res) => {
     const data = await userService.updateProfile(req.user.id, req.body, {
       jti: req.user.jti,
+      sid: req.user.sid,
       exp: req.user.exp,
     });
     // An email/password change rotates the session: the browser gets the new
-    // cookie here, API clients read data.token.
-    if (data.token) {
-      setAuthCookie(res, data.token);
+    // cookies here, API clients read data.token.
+    const { refreshToken, ...safeData } = data;
+    if (safeData.token && refreshToken) {
+      setAuthCookies(res, safeData.token, refreshToken);
     }
-    res.json({ success: true, data });
+    res.json({ success: true, data: safeData });
   }),
 };
 

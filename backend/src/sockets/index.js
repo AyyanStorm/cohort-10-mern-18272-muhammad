@@ -3,6 +3,7 @@ import { Server } from 'socket.io';
 import env from '../config/env.js';
 import { logger } from '../config/logger.js';
 import collabService from '../services/collabService.js';
+import sessionRepository from '../repositories/sessionRepository.js';
 import tokenRepository from '../repositories/tokenRepository.js';
 import userRepository from '../repositories/userRepository.js';
 import { verifyAccessToken } from '../utils/jwt.js';
@@ -38,7 +39,13 @@ export async function authenticateSocket(socket, next) {
       return next(new Error('TOKEN_REVOKED'));
     }
 
-    const account = await userRepository.findAuthById(Number(payload.sub));
+    const userId = Number(payload.sub);
+    const sid = payload.sid || payload.jti;
+    if (!sid || !(await sessionRepository.isActive({ userId, jti: sid }))) {
+      return next(new Error('TOKEN_REVOKED'));
+    }
+
+    const account = await userRepository.findAuthById(userId);
     if (!account || Number(account.token_version) !== Number(payload.ver ?? 0)) {
       return next(new Error('TOKEN_REVOKED'));
     }

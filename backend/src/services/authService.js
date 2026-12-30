@@ -5,11 +5,11 @@ import passwordResetTokenRepository from '../repositories/passwordResetTokenRepo
 import sessionRepository from '../repositories/sessionRepository.js';
 import tokenRepository from '../repositories/tokenRepository.js';
 import twoFactorRepository from '../repositories/twoFactorRepository.js';
-import { invalidateUserAuthCache } from '../middlewares/authCache.js';
+import { invalidateUserAuthCache, getAuthAccount } from '../middlewares/authCache.js';
 import { isSuspensionActive } from './accessControl.js';
 import userRepository from '../repositories/userRepository.js';
 import { AppError } from '../utils/AppError.js';
-import { signAccessToken } from '../utils/jwt.js';
+import { signAccessToken, signRefreshToken, verifyRefreshToken } from '../utils/jwt.js';
 import { hashPassword, verifyPassword } from '../utils/password.js';
 import { createResetToken, hashResetToken } from '../utils/resetToken.js';
 import {
@@ -68,6 +68,29 @@ function assertCanSignIn(user) {
   }
 }
 
+function buildSessionTokens(user) {
+  const refresh = signRefreshToken(user);
+  const access = signAccessToken(user, { sid: refresh.jti });
+  return {
+    token: access.token,
+    jti: access.jti,
+    expiresAt: access.expiresAt,
+    refreshToken: refresh.token,
+    refreshJti: refresh.jti,
+    refreshExpiresAt: refresh.expiresAt,
+  };
+}
+
+async function createSessionTokens(user) {
+  const session = buildSessionTokens(user);
+  await sessionRepository.create({
+    userId: user.id,
+    jti: session.refreshJti,
+    expiresAt: session.refreshExpiresAt,
+  });
+  return session;
+}
+
 export const authService = {
   async signup({ name, email, password }) {
     await settingsService.assertRegistrationOpen();
@@ -85,10 +108,9 @@ export const authService = {
 
     // Signing up logs the user in: the same token/cookie flow as login, so the
     // client never has to send a second request with the password it just typed.
-    const { token, jti, expiresAt } = signAccessToken(user);
-    await sessionRepository.create({ userId: user.id, jti, expiresAt });
-    logger.info({ event: 'auth.signup', userId: user.id, jti }, 'user signed up');
-    return { user: toPublicUser(user), token };
+    const session = await createSessionTokens(user);
+    logger.info({ event: 'auth.signup', userId: user.id, jti: session.jti }, 'user signed up');
+    return { user: toPublicUser(user), token: session.token, refreshToken: session.refreshToken };
   },
 
   async login({ email, password }) {
@@ -108,11 +130,10 @@ export const authService = {
     }
 
     await userRepository.touchLastLogin(user.id);
-    const { token, jti, expiresAt } = signAccessToken(user);
-    await sessionRepository.create({ userId: user.id, jti, expiresAt });
-    logger.info({ event: 'auth.login', userId: user.id, jti }, 'user logged in');
+    const session = await createSessionTokens(user);
+    logger.info({ event: 'auth.login', userId: user.id, jti: session.jti }, 'user logged in');
 
-    return { token, user: toPublicUser(user) };
+    return { token: session.token, refreshToken: session.refreshToken, user: toPublicUser(user) };
   },
 
   /**
@@ -215,8 +236,7 @@ export const authService = {
     }
 
     await userRepository.touchLastLogin(user.id);
-    const { token, jti, expiresAt } = signAccessToken(user);
-    await sessionRepository.create({ userId: user.id, jti, expiresAt });
+    const session = await createSessionTokens(user);
     logger.info(
       {
         event: 'auth.supabase_login',
@@ -225,15 +245,15 @@ export const authService = {
         created,
         linked,
         privateRelay: identity.isPrivateRelay,
-        jti,
+        jti: session.jti,
       },
       'user logged in with Supabase OAuth',
     );
 
-    return { token, user: toPublicUser(user) };
+    return { token: session.token, refreshToken: session.refreshToken, user: toPublicUser(user) };
   },
 
-  async logout({ jti, userId, exp }) {
+  async logout({ jti, sid, userId, exp }) {
     if (!jti) {
       throw new AppError('Token is missing an id', 400, 'INVALID_TOKEN');
     }
@@ -243,9 +263,58 @@ export const authService = {
       userId,
       expiresAt: new Date(exp * 1000),
     });
-    await sessionRepository.revokeByJti(jti);
+    await sessionRepository.revokeByJti(sid || jti);
 
     logger.info({ event: 'auth.logout', userId, jti }, 'user logged out');
+  },
+
+  async refresh({ refreshToken }) {
+    if (!refreshToken) {
+      throw new AppError('Authentication required', 401, 'UNAUTHENTICATED');
+    }
+
+    let payload;
+    try {
+      payload = verifyRefreshToken(refreshToken);
+    } catch {
+      throw new AppError('Your session has expired. Please log in again.', 401, 'INVALID_REFRESH_TOKEN');
+    }
+
+    if (!payload?.jti || (await tokenRepository.isRevoked(payload.jti))) {
+      throw new AppError('Your session has ended. Please log in again.', 401, 'TOKEN_REVOKED');
+    }
+
+    const userId = Number(payload.sub);
+    const account = await getAuthAccount(userId);
+    if (!account || Number(account.token_version) !== Number(payload.ver ?? 0)) {
+      throw new AppError('Your session has ended. Please log in again.', 401, 'TOKEN_REVOKED');
+    }
+    if (account.status === 'deleted' || account.deleted_at) {
+      throw new AppError('This account has been deleted.', 403, 'ACCOUNT_DELETED');
+    }
+    if (isSuspensionActive(account)) {
+      const until = account.suspended_until ? new Date(account.suspended_until).toISOString() : null;
+      const reason = account.suspended_reason || 'No reason provided';
+      const message = until
+        ? `Your account is suspended until ${until.slice(0, 10)}. Reason: ${reason}. Contact support.`
+        : `Your account is suspended. Reason: ${reason}. Contact support.`;
+      throw new AppError(message, 403, 'ACCOUNT_SUSPENDED', true, { until, reason });
+    }
+
+    const next = buildSessionTokens(account);
+    const rotated = await sessionRepository.rotate({
+      userId,
+      oldJti: payload.jti,
+      oldExpiresAt: new Date(payload.exp * 1000),
+      newJti: next.refreshJti,
+      newExpiresAt: next.refreshExpiresAt,
+    });
+    if (!rotated) {
+      throw new AppError('Your session has ended. Please log in again.', 401, 'INVALID_REFRESH_TOKEN');
+    }
+
+    logger.info({ event: 'auth.refresh', userId, jti: next.jti }, 'session refreshed');
+    return { token: next.token, refreshToken: next.refreshToken };
   },
 
   async verifyTwoFactorLogin({ challengeToken, code }) {
@@ -298,17 +367,16 @@ export const authService = {
       expiresAt: new Date((payload.exp || Math.floor(Date.now() / 1000) + 300) * 1000),
     });
     await userRepository.touchLastLogin(user.id);
-    const { token, jti, expiresAt } = signAccessToken({
+    const session = await createSessionTokens({
       id: user.id,
       email: user.email,
       token_version: user.token_version,
     });
-    await sessionRepository.create({ userId: user.id, jti, expiresAt });
     logger.info(
-      { event: 'auth.two_factor_login', userId: user.id, method, jti },
+      { event: 'auth.two_factor_login', userId: user.id, method, jti: session.jti },
       'user completed two-factor login',
     );
-    return { token, user: toPublicUser(user) };
+    return { token: session.token, refreshToken: session.refreshToken, user: toPublicUser(user) };
   },
 
   async getTwoFactorStatus(userId) {

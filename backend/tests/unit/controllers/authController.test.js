@@ -38,8 +38,12 @@ describe('auth controllers', function () {
     sinon.restore();
   });
 
-  it('signup responds 201 with the created user and sets the auth cookie', async function () {
-    sinon.stub(authService, 'signup').resolves({ user: { id: 1, email: 'a@b.co' }, token: 'jwt-token' });
+  it('signup responds 201 with the created user and sets both auth cookies', async function () {
+    sinon.stub(authService, 'signup').resolves({
+      user: { id: 1, email: 'a@b.co' },
+      token: 'jwt-token',
+      refreshToken: 'refresh-jwt',
+    });
     const req = { body: { name: 'A', email: 'a@b.co', password: 'password123' } };
     const res = createResponse();
 
@@ -51,13 +55,20 @@ describe('auth controllers', function () {
       success: true,
       data: { user: { id: 1, email: 'a@b.co' }, token: 'jwt-token' },
     });
-    expect(res.cookies).to.have.lengthOf(1);
+    expect(res.cookies).to.have.lengthOf(2);
     expect(res.cookies[0].name).to.equal('token');
     expect(res.cookies[0].options).to.include({ httpOnly: true, sameSite: 'strict', path: '/api' });
+    expect(res.cookies[1].name).to.equal('refresh_token');
+    expect(res.cookies[1].value).to.equal('refresh-jwt');
+    expect(res.cookies[1].options).to.include({ httpOnly: true, sameSite: 'strict', path: '/api/auth' });
   });
 
-  it('login responds 200 with the token and sets the auth cookie', async function () {
-    sinon.stub(authService, 'login').resolves({ token: 'jwt-token', user: { id: 2 } });
+  it('login responds 200 with the token and sets both auth cookies', async function () {
+    sinon.stub(authService, 'login').resolves({
+      token: 'jwt-token',
+      refreshToken: 'refresh-jwt',
+      user: { id: 2 },
+    });
     const res = createResponse();
 
     authController.login({ body: {} }, res, sinon.spy());
@@ -65,19 +76,23 @@ describe('auth controllers', function () {
 
     expect(res.statusCode).to.equal(200);
     expect(res.body.data.token).to.equal('jwt-token');
+    expect(res.body.data).to.not.have.property('refreshToken');
     expect(res.cookies[0]).to.include({ name: 'token', value: 'jwt-token' });
+    expect(res.cookies[1]).to.include({ name: 'refresh_token', value: 'refresh-jwt' });
   });
 
-  it('logout forwards jti, user id and expiry to the service', async function () {
+  it('logout forwards jti, session id, user id and expiry to the service', async function () {
     const logoutStub = sinon.stub(authService, 'logout').resolves();
     const res = createResponse();
-    const req = { user: { id: 4, jti: 'j1', exp: 1234 } };
+    const req = { user: { id: 4, jti: 'j1', sid: 's1', exp: 1234 } };
 
     authController.logout(req, res, sinon.spy());
     await flush();
 
-    expect(logoutStub.calledOnceWith({ jti: 'j1', userId: 4, exp: 1234 })).to.equal(true);
+    expect(logoutStub.calledOnceWith({ jti: 'j1', sid: 's1', userId: 4, exp: 1234 })).to.equal(true);
+    expect(res.clearedCookies).to.have.lengthOf(2);
     expect(res.clearedCookies[0]).to.include({ name: 'token' });
+    expect(res.clearedCookies[1]).to.include({ name: 'refresh_token' });
     expect(res.body.data.message).to.equal('Logged out');
   });
 

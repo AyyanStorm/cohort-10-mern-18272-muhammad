@@ -10,12 +10,13 @@ const USER = {
   password: 'password123',
 };
 
-function parseCookie(setCookie = []) {
-  const raw = setCookie.find((value) => value.startsWith('token='));
+function parseCookie(setCookie = [], name = 'token') {
+  const prefix = `${name}=`;
+  const raw = setCookie.find((value) => value.startsWith(prefix));
   if (!raw) return null;
   const [pair, ...attributes] = raw.split(';').map((part) => part.trim());
   return {
-    value: pair.slice('token='.length),
+    value: pair.slice(prefix.length),
     attributes: attributes.map((attribute) => attribute.toLowerCase()),
     raw,
   };
@@ -34,21 +35,42 @@ describe('auth cookie flow', function () {
     agent = request.agent(app);
   });
 
-  it('sets an httpOnly, strict, /api-scoped cookie on signup', async function () {
+  it('sets httpOnly, strict access and refresh cookies on signup', async function () {
     const response = await agent.post('/api/auth/signup').send(USER);
 
     expect(response.status).to.equal(201);
-    const cookie = parseCookie(response.headers['set-cookie']);
-    expect(cookie).to.not.equal(null);
-    expect(cookie.value).to.be.a('string');
-    expect(cookie.attributes).to.include('httponly');
-    expect(cookie.attributes).to.include('samesite=strict');
-    expect(cookie.attributes).to.include('path=/api');
-    // Secure would make the cookie unusable over plain http in development.
-    expect(cookie.attributes).to.not.include('secure');
+    const access = parseCookie(response.headers['set-cookie'], 'token');
+    const refresh = parseCookie(response.headers['set-cookie'], 'refresh_token');
+    expect(access).to.not.equal(null);
+    expect(refresh).to.not.equal(null);
+    expect(access.value).to.be.a('string');
+    expect(refresh.value).to.be.a('string');
+
+    for (const cookie of [access, refresh]) {
+      expect(cookie.attributes).to.include('httponly');
+      expect(cookie.attributes).to.include('samesite=strict');
+      expect(cookie.attributes).to.not.include('secure');
+    }
+    expect(access.attributes).to.include('path=/api');
+    expect(refresh.attributes).to.include('path=/api/auth');
+    expect(response.body.data).to.not.have.property('refreshToken');
   });
 
-  it('authenticates requests with the cookie alone', async function () {
+  it('issues access and refresh cookies lasting about one week', async function () {
+    const response = await agent.post('/api/auth/signup').send(USER);
+
+    for (const name of ['token', 'refresh_token']) {
+      const cookie = parseCookie(response.headers['set-cookie'], name);
+      expect(cookie, `${name} cookie missing`).to.not.equal(null);
+      const maxAge = cookie.attributes.find((attribute) => attribute.startsWith('max-age='));
+      expect(maxAge, `${name} cookie must have Max-Age`).to.be.a('string');
+      const seconds = Number(maxAge.split('=')[1]);
+      expect(seconds).to.be.greaterThan(6 * 24 * 60 * 60);
+      expect(seconds).to.be.at.most(7 * 24 * 60 * 60 + 60);
+    }
+  });
+
+  it('authenticates requests with the access cookie alone', async function () {
     await agent.post('/api/auth/signup').send(USER);
 
     const me = await agent.get('/api/users/me');
@@ -59,7 +81,7 @@ describe('auth cookie flow', function () {
     expect(notes.status).to.equal(200);
   });
 
-  it('sets the cookie on login too', async function () {
+  it('sets both cookies on login too', async function () {
     await request(app).post('/api/auth/signup').send(USER);
 
     const response = await agent.post('/api/auth/login').send({
@@ -68,20 +90,23 @@ describe('auth cookie flow', function () {
     });
 
     expect(response.status).to.equal(200);
-    expect(parseCookie(response.headers['set-cookie'])).to.not.equal(null);
+    expect(parseCookie(response.headers['set-cookie'], 'token')).to.not.equal(null);
+    expect(parseCookie(response.headers['set-cookie'], 'refresh_token')).to.not.equal(null);
     expect((await agent.get('/api/users/me')).status).to.equal(200);
   });
 
-  it('clears the cookie on logout and the session stops working', async function () {
+  it('clears both cookies on logout and the session stops working', async function () {
     await agent.post('/api/auth/signup').send(USER);
     expect((await agent.get('/api/users/me')).status).to.equal(200);
 
     const logout = await agent.post('/api/auth/logout');
     expect(logout.status).to.equal(200);
 
-    const cleared = parseCookie(logout.headers['set-cookie']);
-    expect(cleared).to.not.equal(null);
-    expect(cleared.value).to.equal('');
+    for (const name of ['token', 'refresh_token']) {
+      const cleared = parseCookie(logout.headers['set-cookie'], name);
+      expect(cleared, `${name} cookie was not cleared`).to.not.equal(null);
+      expect(cleared.value).to.equal('');
+    }
 
     const after = await agent.get('/api/users/me');
     expect(after.status).to.equal(401);

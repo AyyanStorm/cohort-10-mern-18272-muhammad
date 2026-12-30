@@ -1,4 +1,5 @@
 import { getAuthAccount } from './authCache.js';
+import sessionRepository from '../repositories/sessionRepository.js';
 import tokenRepository from '../repositories/tokenRepository.js';
 import workspaceService from '../services/workspaceService.js';
 import { isSuspensionActive } from '../services/accessControl.js';
@@ -10,7 +11,8 @@ import { runWithWorkspace } from '../utils/workspaceContext.js';
 export const authMiddleware = asyncHandler(async (req, res, next) => {
   const header = req.headers.authorization || '';
   const [scheme, headerToken] = header.split(' ');
-  const token = req.cookies?.token || (scheme === 'Bearer' ? headerToken : null);
+  const cookieToken = req.cookies?.token || null;
+  const token = cookieToken || (scheme === 'Bearer' ? headerToken : null);
 
   if (!token) {
     throw new AppError('Authentication required', 401, 'UNAUTHENTICATED');
@@ -28,6 +30,12 @@ export const authMiddleware = asyncHandler(async (req, res, next) => {
   }
 
   const userId = Number(payload.sub);
+  // Legacy single-token sessions used the token jti as the session id; new
+  // access tokens carry it in sid so they can point at a refresh session.
+  const sid = payload.sid || payload.jti;
+  if (!sid || !(await sessionRepository.isActive({ userId, jti: sid }))) {
+    throw new AppError('Token has been revoked', 401, 'TOKEN_REVOKED');
+  }
   // Role and status come from the database (30s cache, invalidated on change),
   // never from the JWT claims, so demotions and suspensions take effect at once.
   const account = await getAuthAccount(userId);
@@ -53,6 +61,7 @@ export const authMiddleware = asyncHandler(async (req, res, next) => {
     role: account.role,
     status: account.status,
     jti: payload.jti,
+    sid,
     exp: payload.exp,
   };
   req.token = token;

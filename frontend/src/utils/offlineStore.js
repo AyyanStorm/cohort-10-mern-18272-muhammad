@@ -4,6 +4,7 @@
 
 const PREFIX = 'memospace.offline.v1.';
 const USER_KEY = `${PREFIX}user`;
+const LOGOUT_FENCE_KEY = 'memospace.session.loggedOut.v1';
 const CHANGE_EVENT = 'memospace:offline-change';
 
 function storage() {
@@ -75,6 +76,33 @@ export function getCachedUser() {
 export function cacheUser(user) {
   if (!user || !user.id) return;
   writeJson(USER_KEY, user);
+}
+
+// Explicit-logout fence: when logging out while offline cannot reach the
+// server, remember the logout so a cache snapshot is never auto-restored on
+// the next launch. Kept outside PREFIX so clearOfflineData() preserves it.
+export function isExplicitlyLoggedOut() {
+  const store = storage();
+  if (!store) return false;
+  try {
+    return store.getItem(LOGOUT_FENCE_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export function markExplicitLogout() {
+  const store = storage();
+  if (!store) return;
+  try {
+    store.setItem(LOGOUT_FENCE_KEY, '1');
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export function clearExplicitLogout() {
+  removeKey(LOGOUT_FENCE_KEY);
 }
 
 export function clearOfflineData() {

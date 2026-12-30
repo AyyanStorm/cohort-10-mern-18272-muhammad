@@ -10,7 +10,14 @@ import {
 import { fetchMe, updateMe } from '../api/users.js';
 import { applyAppearanceForUser, resetAppearance } from '../utils/appearance.js';
 import { isNetworkError } from '../utils/offlineSync.js';
-import { cacheUser, clearOfflineData, getCachedUser } from '../utils/offlineStore.js';
+import {
+  cacheUser,
+  clearExplicitLogout,
+  clearOfflineData,
+  getCachedUser,
+  isExplicitlyLoggedOut,
+  markExplicitLogout,
+} from '../utils/offlineStore.js';
 
 const AuthContext = createContext(null);
 
@@ -19,12 +26,17 @@ const AuthContext = createContext(null);
 export const AUTH_CHANNEL_NAME = 'notes-auth';
 export const LOGOUT_MESSAGE = { type: 'logout' };
 
+const LOGOUT_CLEANUP_TIMEOUT_MS = 4000;
+
+function isBrowserOnline() {
+  return typeof navigator === 'undefined' || navigator.onLine !== false;
+}
+
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
-  // Always ask the API who we are on boot: the session cookie is httpOnly, so
-  // the browser is the only source of truth and JS cannot look for a token.
   const [loading, setLoading] = useState(true);
   const channelRef = useRef(null);
+  const sessionEpochRef = useRef(0);
 
   useEffect(() => {
     if (typeof BroadcastChannel === 'undefined') return undefined;
@@ -35,6 +47,8 @@ export function AuthProvider({ children }) {
       if (event?.data?.type === 'logout') {
         // Another tab logged out: forget the user here so protected screens
         // redirect to /login instead of showing a dead session.
+        sessionEpochRef.current += 1;
+        markExplicitLogout();
         clearOfflineData();
         resetAppearance();
         setUser(null);
@@ -53,23 +67,45 @@ export function AuthProvider({ children }) {
 
     (async () => {
       try {
-        const me = await fetchMe();
-        if (active) {
-          cacheUser(me);
-          applyAppearanceForUser(me.id);
-          setUser(me);
-        }
-      } catch (err) {
-        // With no network but a previously signed-in user snapshot, keep the
-        // user signed in offline against the local note cache. A real 401 or
-        // any other server rejection still signs out and clears cached data.
-        const cached = getCachedUser();
-        if (active && isNetworkError(err) && cached) {
-          applyAppearanceForUser(cached.id);
-          setUser(cached);
-        } else {
+        if (isExplicitlyLoggedOut()) {
           clearOfflineData();
           resetAppearance();
+          if (isBrowserOnline()) {
+            await logoutRequest({ timeout: LOGOUT_CLEANUP_TIMEOUT_MS }).catch(() => {});
+          }
+          return;
+        }
+
+        const cached = getCachedUser();
+        if (!isBrowserOnline()) {
+          if (cached) {
+            applyAppearanceForUser(cached.id);
+            setUser(cached);
+          } else {
+            clearOfflineData();
+            resetAppearance();
+          }
+          return;
+        }
+
+        try {
+          const me = await fetchMe();
+          if (active) {
+            cacheUser(me);
+            applyAppearanceForUser(me.id);
+            setUser(me);
+          }
+        } catch (err) {
+          // With no network but a previously signed-in user snapshot, keep the
+          // user signed in offline against the local note cache. A real 401 or
+          // any other server rejection still signs out and clears cached data.
+          if (active && isNetworkError(err) && cached) {
+            applyAppearanceForUser(cached.id);
+            setUser(cached);
+          } else if (active) {
+            clearOfflineData();
+            resetAppearance();
+          }
         }
       } finally {
         if (active) setLoading(false);
@@ -81,11 +117,39 @@ export function AuthProvider({ children }) {
     };
   }, []);
 
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+
+    const handleOnline = async () => {
+      if (isExplicitlyLoggedOut() || !getCachedUser()) return;
+      const epoch = sessionEpochRef.current;
+      try {
+        const me = await fetchMe();
+        if (epoch !== sessionEpochRef.current || isExplicitlyLoggedOut()) return;
+        cacheUser(me);
+        applyAppearanceForUser(me.id);
+        setUser(me);
+      } catch (err) {
+        if (epoch !== sessionEpochRef.current || isExplicitlyLoggedOut()) return;
+        if (!isNetworkError(err)) {
+          clearOfflineData();
+          resetAppearance();
+          setUser(null);
+        }
+      }
+    };
+
+    window.addEventListener('online', handleOnline);
+    return () => window.removeEventListener('online', handleOnline);
+  }, []);
+
   const rememberSignedInUser = useCallback((nextUser) => {
     const previous = getCachedUser();
     if (previous && nextUser && String(previous.id) !== String(nextUser.id)) {
       clearOfflineData();
     }
+    sessionEpochRef.current += 1;
+    clearExplicitLogout();
     cacheUser(nextUser);
     applyAppearanceForUser(nextUser.id);
     setUser(nextUser);
@@ -125,11 +189,16 @@ export function AuthProvider({ children }) {
   }, [rememberSignedInUser]);
 
   const logout = useCallback(async () => {
+    let logoutSucceeded = false;
     try {
       await logoutRequest();
+      logoutSucceeded = true;
     } catch {
       // The session may already be gone; local logout still applies.
     }
+    sessionEpochRef.current += 1;
+    if (logoutSucceeded) clearExplicitLogout();
+    else markExplicitLogout();
     setUser(null);
     clearOfflineData();
     resetAppearance();

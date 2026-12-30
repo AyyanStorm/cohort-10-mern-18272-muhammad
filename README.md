@@ -201,6 +201,11 @@ containerised backend, whose traffic stays on the private compose bridge.
 
 Never commit `.env` files; keep `.env.example` in sync.
 
+`JWT_EXPIRES_IN` (main access token) and `JWT_REFRESH_EXPIRES_IN` (refresh
+token) both default to `7d`. The refresh token rotates on `/api/auth/refresh`,
+sliding another week for active users; logout, password/email changes and
+revocation still end the session immediately.
+
 ## Email delivery (SMTP)
 
 Password-reset emails are sent by `backend/src/services/mailer.js` through

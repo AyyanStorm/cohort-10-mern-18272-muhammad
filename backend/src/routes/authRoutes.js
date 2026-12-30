@@ -70,5 +70,6 @@ router.post(
 router.post('/forgot-password', authRateLimiter, validate(forgotPasswordSchema), authController.forgotPassword);
 router.post('/reset-password', authRateLimiter, validate(resetPasswordSchema), authController.resetPassword);
 router.post('/logout', authMiddleware, authController.logout);
+router.post('/refresh', authRateLimiter, authController.refresh);
 
 export default router;
