@@ -83,7 +83,8 @@ jobs:
       # CI-only signing key. Never valid anywhere else, and never read from a
       # repository secret because nothing outside this job should trust it.
       JWT_SECRET: ci-only-jwt-secret-not-for-production-32chars
-      JWT_EXPIRES_IN: 1h
+      JWT_EXPIRES_IN: 7d
+      JWT_REFRESH_EXPIRES_IN: 7d
       BCRYPT_ROUNDS: '4'
       CLIENT_URL: http://localhost:5173
       LOG_LEVEL: silent

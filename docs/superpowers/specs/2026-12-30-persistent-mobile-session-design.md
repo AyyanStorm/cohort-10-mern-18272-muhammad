@@ -1,7 +1,15 @@
 # Persistent Mobile Session — Design
 
 **Date:** 2026-12-30
-**Status:** Proposed
+**Status:** Implemented, then revised by follow-up request
+
+> **Revision (same day):** the single 365-day sliding JWT described below was
+> replaced by a standard two-token session: the main/access token lasts **7
+> days**, the refresh token lasts **7 days**, and `/api/auth/refresh` rotates
+> both (sliding another week for active users). The offline boot, reconnect
+> validation and explicit-logout fence in this document are unchanged. A user
+> who does not open the app for more than 7 days must sign in again; explicit
+> logout/revocation still ends the session immediately.
 
 ## Intent and why
 

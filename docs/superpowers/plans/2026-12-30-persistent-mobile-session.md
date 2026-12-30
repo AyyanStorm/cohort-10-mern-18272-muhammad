@@ -1,5 +1,10 @@
 # Persistent Mobile Session Implementation Plan
 
+> **Revision note:** the implementation now uses a 7-day access token plus a
+> 7-day rotating `refresh_token` cookie and `/api/auth/refresh`, instead of the
+> 365-day sliding single token described in the task steps below. Offline boot,
+> reconnect validation and the explicit-logout fence remain as planned.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Keep mobile users signed in across restarts and offline periods until explicit logout, while preserving immediate server-side revocation and offline access to cached notes.

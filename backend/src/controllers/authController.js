@@ -1,24 +1,38 @@
 import authService from '../services/authService.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
-import { clearAuthCookie, setAuthCookie } from '../utils/authCookie.js';
+import {
+  REFRESH_COOKIE,
+  clearAuthCookies,
+  setAuthCookies,
+} from '../utils/authCookie.js';
+
+function sendSession(res, data, status = 200) {
+  const { refreshToken, ...safeData } = data || {};
+  if (safeData.token && refreshToken) {
+    setAuthCookies(res, safeData.token, refreshToken);
+  }
+  res.status(status).json({ success: true, data: safeData });
+}
 
 export const authController = {
   signup: asyncHandler(async (req, res) => {
     const data = await authService.signup(req.body);
-    setAuthCookie(res, data.token);
-    res.status(201).json({ success: true, data });
+    sendSession(res, data, 201);
   }),
 
   login: asyncHandler(async (req, res) => {
     const data = await authService.login(req.body);
-    if (data.token) setAuthCookie(res, data.token);
-    res.json({ success: true, data });
+    sendSession(res, data);
   }),
 
   verifyTwoFactorLogin: asyncHandler(async (req, res) => {
     const data = await authService.verifyTwoFactorLogin(req.body);
-    setAuthCookie(res, data.token);
-    res.json({ success: true, data });
+    sendSession(res, data);
+  }),
+
+  refresh: asyncHandler(async (req, res) => {
+    const data = await authService.refresh({ refreshToken: req.cookies?.[REFRESH_COOKIE] });
+    sendSession(res, data);
   }),
 
   twoFactorStatus: asyncHandler(async (req, res) => {
@@ -48,8 +62,7 @@ export const authController = {
 
   supabaseLogin: asyncHandler(async (req, res) => {
     const data = await authService.loginWithSupabase(req.body);
-    setAuthCookie(res, data.token);
-    res.json({ success: true, data });
+    sendSession(res, data);
   }),
 
   verifyEmail: asyncHandler(async (req, res) => {
@@ -72,15 +85,20 @@ export const authController = {
   resetPassword: asyncHandler(async (req, res) => {
     const data = await authService.resetPassword(req.body);
     // Any cookie the browser still holds belongs to the old password.
-    clearAuthCookie(res);
+    clearAuthCookies(res);
     res.json({ success: true, data });
   }),
 
   logout: asyncHandler(async (req, res) => {
-    // Drop the cookie first: even if revocation throws, the browser stops
-    // sending it and the client is told the session ended.
-    clearAuthCookie(res);
-    await authService.logout({ jti: req.user.jti, userId: req.user.id, exp: req.user.exp });
+    // Drop the cookies first: even if revocation throws, the browser stops
+    // sending them and the client is told the session ended.
+    clearAuthCookies(res);
+    await authService.logout({
+      jti: req.user.jti,
+      sid: req.user.sid,
+      userId: req.user.id,
+      exp: req.user.exp,
+    });
     res.json({ success: true, data: { message: 'Logged out' } });
   }),
 };

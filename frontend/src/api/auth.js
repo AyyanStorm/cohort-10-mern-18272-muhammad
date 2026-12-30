@@ -46,6 +46,11 @@ export async function logoutRequest(config = {}) {
   await apiClient.post('/auth/logout', {}, { ...config, withCredentials: true });
 }
 
+export async function refreshSessionRequest(config = {}) {
+  const response = await apiClient.post('/auth/refresh', {}, { ...config, _skipAuthRefresh: true });
+  return response.data.data;
+}
+
 export async function forgotPasswordRequest(email) {
   const response = await apiClient.post('/auth/forgot-password', { email });
   return response.data.data;

@@ -47,7 +47,8 @@ services:
       # caching_sha2 RSA fallback has to be allowed explicitly here.
       DB_ALLOW_PUBLIC_KEY_RETRIEVAL: "true"
       JWT_SECRET: ${JWT_SECRET:-dev-secret-change-me-please-32chars}
-      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-365d}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-7d}
+      JWT_REFRESH_EXPIRES_IN: ${JWT_REFRESH_EXPIRES_IN:-7d}
       BCRYPT_ROUNDS: 12
       CLIENT_URL: ${CLIENT_URL:-http://localhost:8200}
       # Empty means "default": Secure in production. Set to false for plain-HTTP demos.

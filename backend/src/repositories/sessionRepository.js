@@ -9,6 +9,15 @@ export const sessionRepository = {
       .ignore();
   },
 
+  async isActive({ userId, jti }) {
+    const row = await db('user_sessions')
+      .where({ jti, user_id: userId })
+      .whereNull('revoked_at')
+      .andWhere('expires_at', '>', new Date())
+      .first('id');
+    return Boolean(row);
+  },
+
   async rotate({ userId, oldJti, oldExpiresAt, newJti, newExpiresAt }) {
     return db.transaction(async (trx) => {
       const updated = await trx('user_sessions')
