@@ -21,6 +21,20 @@ export async function initNativeShell() {
 
   const watcher = createVersionWatcher();
   await watcher.prime();
+  // Keep checking while the app stays open, but never reload mid-edit or while
+  // a modal is open; the next tick after the user finishes will pick it up.
+  watcher.start(30_000, {
+    canCheck: () => {
+      const active = document.activeElement;
+      if (
+        active &&
+        (active.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(active.tagName))
+      ) {
+        return false;
+      }
+      return !document.querySelector(OVERLAY_SELECTOR);
+    },
+  });
 
   const applyStatusBar = async () => {
     const theme = document.documentElement.dataset.theme;
@@ -89,6 +103,11 @@ export async function initNativeShell() {
   };
   document.addEventListener('visibilitychange', onVisibilityChange);
 
+  const onOnline = () => {
+    watcher.check();
+  };
+  window.addEventListener('online', onOnline);
+
   const onThemeChanged = () => {
     applyStatusBar();
   };
@@ -110,6 +129,7 @@ export async function initNativeShell() {
       }
     }
     document.removeEventListener('visibilitychange', onVisibilityChange);
+    window.removeEventListener('online', onOnline);
     window.removeEventListener('memospace:theme-changed', onThemeChanged);
     watcher.stop();
   };
