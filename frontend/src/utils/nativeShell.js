@@ -1,6 +1,7 @@
 import { createVersionWatcher } from './liveVersion.js';
 import { decideAndroidBack, OVERLAY_SELECTOR } from './nativeBack.js';
 import { buildInAppCallbackPath } from './nativeOAuth.js';
+import { initNativeNotificationActions } from './nativeNotifications.js';
 import { isNativeShell } from './nativePlatform.js';
 import { statusBarForTheme } from './statusBar.js';
 
@@ -38,6 +39,9 @@ export async function initNativeShell() {
   };
 
   const handles = [];
+
+  const notificationActionHandle = await initNativeNotificationActions();
+  if (notificationActionHandle) handles.push(notificationActionHandle);
 
   handles.push(
     await App.addListener('backButton', ({ canGoBack }) => {

@@ -3,9 +3,17 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import {
   getNotificationPreferences,
   getUnreadNotificationCount,
+  updateNotificationPreferences,
 } from '../api/notifications.js';
 import { useAuth } from './AuthContext.jsx';
 import { useSocket } from './SocketContext.jsx';
+import { isNativeShell } from '../utils/nativePlatform.js';
+import {
+  bootstrapNativeNotifications,
+  REMINDERS_CHANGED_EVENT,
+  showNativeNotification,
+  syncNativeReminderNotifications,
+} from '../utils/nativeNotifications.js';
 import { showBrowserNotification } from '../utils/notifications.js';
 
 const NotificationContext = createContext(null);
@@ -17,6 +25,7 @@ export function NotificationProvider({ children }) {
   const [preferences, setPreferencesState] = useState(null);
   const [notificationTick, setNotificationTick] = useState(0);
   const preferencesRef = useRef(null);
+  const nativeBootstrappedFor = useRef(null);
 
   const setPreferences = useCallback((next) => {
     preferencesRef.current = next;
@@ -70,6 +79,69 @@ export function NotificationProvider({ children }) {
   }, [user, refreshUnread, refreshPreferences, setPreferences]);
 
   useEffect(() => {
+    if (!user) {
+      nativeBootstrappedFor.current = null;
+      return undefined;
+    }
+    if (!preferences || !isNativeShell()) return undefined;
+    if (nativeBootstrappedFor.current === user.id) return undefined;
+    nativeBootstrappedFor.current = user.id;
+
+    let active = true;
+    (async () => {
+      const boot = await bootstrapNativeNotifications({ preferences });
+      if (!active) return;
+      let effective = preferences;
+      if (boot.enable && !preferences.pushEnabled) {
+        try {
+          effective = await updateNotificationPreferences({ pushEnabled: true });
+          if (!active) return;
+          setPreferences(effective);
+        } catch {
+          effective = preferences;
+        }
+      }
+      await syncNativeReminderNotifications({
+        enabled: Boolean(effective?.pushEnabled),
+        preferences: effective,
+      });
+    })();
+
+    return () => {
+      active = false;
+    };
+  }, [user, preferences, setPreferences]);
+
+  useEffect(() => {
+    if (!user || !preferences || !isNativeShell()) {
+      if (!user && isNativeShell()) {
+        syncNativeReminderNotifications({ enabled: false });
+      }
+      return undefined;
+    }
+
+    const sync = () => {
+      const current = preferencesRef.current || preferences;
+      syncNativeReminderNotifications({
+        enabled: Boolean(current?.pushEnabled),
+        preferences: current,
+      });
+    };
+    sync();
+
+    const onChanged = () => sync();
+    const onVisibility = () => {
+      if (!document.hidden) sync();
+    };
+    window.addEventListener(REMINDERS_CHANGED_EVENT, onChanged);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      window.removeEventListener(REMINDERS_CHANGED_EVENT, onChanged);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, [user, preferences]);
+
+  useEffect(() => {
     if (!socket || !user) return undefined;
     const onNotification = (payload) => {
       const notification = payload?.notification;
@@ -77,6 +149,13 @@ export function NotificationProvider({ children }) {
       setUnreadCount((count) => count + 1);
       setNotificationTick((tick) => tick + 1);
       showBrowserNotification(notification, preferencesRef.current);
+      showNativeNotification(notification, preferencesRef.current);
+      if (notification.type === 'reminder' && isNativeShell()) {
+        syncNativeReminderNotifications({
+          enabled: Boolean(preferencesRef.current?.pushEnabled),
+          preferences: preferencesRef.current,
+        });
+      }
     };
     socket.on('notification:new', onNotification);
     return () => {

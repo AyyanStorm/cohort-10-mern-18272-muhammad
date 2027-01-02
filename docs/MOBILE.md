@@ -104,6 +104,14 @@ The Vite build output includes `offline.html` (from `frontend/public/offline.htm
 - **Build-time Supabase env:** local `npm run build` / `npm run dev` now read the repo-root `.env` (`envDir` in `vite.config.js`), so `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` must be in the gitignored root `.env` for local builds; only `VITE_*` values are exposed to the bundle. Docker builds keep using their `VITE_*` build args.
 - **Security note:** a custom URL scheme can be claimed by another app. That is acceptable for this demo because the PKCE verifier never leaves the WebView, so an intercepted `code` is useless alone. A store release should move to verified Android App Links over HTTPS.
 
+### Notifications on native
+
+- Native uses `@capacitor/local-notifications` so alerts appear in the Android notification tray without Firebase/FCM credentials. A "Phone notifications" toggle in Notifications → Preferences stores `pushEnabled` in the existing `notification_preferences.push_enabled` column.
+- On a fresh install the app asks for notification permission once and turns the preference on if granted; if denied, the toggle requests permission again. Android 13+ `POST_NOTIFICATIONS` is declared by the plugin, and `SCHEDULE_EXACT_ALARM` is merged into the manifest (exact alarms are used only when the system setting is already granted; otherwise reminders schedule as inexact alarms so they still fire).
+- Active reminders are scheduled locally on launch, when the preference changes, on resume, and after reminder create/edit/pause/delete/snooze. Each reminder schedules up to 16 upcoming occurrences (repeating rules mirror the server), and all pending `memospace-reminder` notifications are replaced atomically on each sync. Quiet hours are skipped for local alerts.
+- Realtime `notification:new` events show an immediate tray notification while the app is open (for example due-task alerts and summaries); reminder events skip the immediate alert when that reminder is already scheduled locally to avoid double notifications, then resync the next occurrence.
+- Tapping a notification opens `/notifications`. Local scheduling is device-local: task/summary alerts generated while the app is fully killed still need a server push provider (FCM), which is not configured. Rebuilding the APK is required after adding a native plugin (`npm --prefix frontend run mobile:sync` then `./gradlew assembleDebug`).
+
 ## Build and install an APK (requires Android toolchain)
 
 ```bash

@@ -9,6 +9,7 @@ const PREFERENCE_FIELDS = {
   inAppEnabled: 'in_app_enabled',
   browserEnabled: 'browser_enabled',
   emailEnabled: 'email_enabled',
+  pushEnabled: 'push_enabled',
   quietHoursEnabled: 'quiet_hours_enabled',
   quietHoursStart: 'quiet_hours_start',
   quietHoursEnd: 'quiet_hours_end',

@@ -17,6 +17,7 @@ export const updateNotificationPreferencesSchema = Joi.object({
   inAppEnabled: Joi.boolean(),
   browserEnabled: Joi.boolean(),
   emailEnabled: Joi.boolean(),
+  pushEnabled: Joi.boolean(),
   quietHoursEnabled: Joi.boolean(),
   quietHoursStart: Joi.string().pattern(TIME_PATTERN),
   quietHoursEnd: Joi.string().pattern(TIME_PATTERN),

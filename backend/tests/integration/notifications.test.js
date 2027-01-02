@@ -81,6 +81,7 @@ describe('notifications and reminders', function () {
       inAppEnabled: true,
       browserEnabled: true,
       emailEnabled: true,
+      pushEnabled: true,
       quietHoursEnabled: true,
       quietHoursStart: '22:30',
       quietHoursEnd: '06:30',
@@ -95,6 +96,7 @@ describe('notifications and reminders', function () {
     expect(updated.body.data.preferences).to.include({
       browserEnabled: true,
       emailEnabled: true,
+      pushEnabled: true,
       quietHoursEnabled: true,
       quietHoursStart: '22:30',
       quietHoursEnd: '06:30',
