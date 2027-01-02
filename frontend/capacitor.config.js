@@ -15,6 +15,10 @@ export const plugins = {
     backgroundColor: '#111315',
     showSpinner: false,
   },
+  LocalNotifications: {
+    smallIcon: 'ic_stat_memospace',
+    iconColor: '#E16A3A',
+  },
 };
 
 export default {

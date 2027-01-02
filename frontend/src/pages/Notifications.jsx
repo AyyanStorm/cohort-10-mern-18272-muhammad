@@ -29,6 +29,11 @@ import WorkspaceSwitcher from '../components/WorkspaceSwitcher.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useNotifications } from '../context/NotificationContext.jsx';
 import { getErrorMessage } from '../utils/errors.js';
+import { isNativeShell } from '../utils/nativePlatform.js';
+import {
+  notifyReminderScheduleChanged,
+  requestNativeNotificationPermission,
+} from '../utils/nativeNotifications.js';
 import {
   browserNotificationSupport,
   formatInTimeZone,
@@ -97,6 +102,7 @@ function draftFromPreferences(prefs) {
     inAppEnabled: prefs?.inAppEnabled ?? true,
     browserEnabled: prefs?.browserEnabled ?? false,
     emailEnabled: prefs?.emailEnabled ?? false,
+    pushEnabled: prefs?.pushEnabled ?? false,
     quietHoursEnabled: prefs?.quietHoursEnabled ?? false,
     quietHoursStart: prefs?.quietHoursStart ?? '22:00',
     quietHoursEnd: prefs?.quietHoursEnd ?? '07:00',
@@ -146,6 +152,7 @@ export default function Notifications() {
 
   const timeZoneOptions = useMemo(() => listTimeZonesForDatalist(), []);
   const timezone = preferences?.timezone || 'UTC';
+  const nativeApp = isNativeShell();
 
   useEffect(() => {
     if (!preferences) refreshPreferences();
@@ -258,6 +265,7 @@ export default function Notifications() {
       });
       syncUnreadCount(data.unreadCount ?? Math.max(0, unreadCount - 1));
       toast.success('Reminder snoozed');
+      notifyReminderScheduleChanged();
     } catch (err) {
       toast.error(getErrorMessage(err, 'Could not snooze that reminder'));
     } finally {
@@ -277,6 +285,7 @@ export default function Notifications() {
 
   async function handleReminderSaved() {
     await loadReminders(reminderStatus);
+    notifyReminderScheduleChanged();
   }
 
   async function handleToggleReminder(reminder) {
@@ -285,6 +294,7 @@ export default function Notifications() {
       await updateReminder(reminder.id, { is_active: !reminder.active });
       toast.success(reminder.active ? 'Reminder paused' : 'Reminder resumed');
       await loadReminders(reminderStatus);
+      notifyReminderScheduleChanged();
     } catch (err) {
       toast.error(getErrorMessage(err, 'Could not update that reminder'));
     } finally {
@@ -300,6 +310,7 @@ export default function Notifications() {
       toast.success('Reminder deleted');
       setDeletingReminder(null);
       await loadReminders(reminderStatus);
+      notifyReminderScheduleChanged();
     } catch (err) {
       toast.error(getErrorMessage(err, 'Could not delete that reminder'));
     } finally {
@@ -324,6 +335,20 @@ export default function Notifications() {
       return;
     }
     updateDraft('browserEnabled', true);
+  }
+
+  async function handlePhoneToggle(checked) {
+    if (!checked) {
+      updateDraft('pushEnabled', false);
+      return;
+    }
+    const permission = await requestNativeNotificationPermission();
+    if (permission !== 'granted') {
+      updateDraft('pushEnabled', false);
+      toast.error('Allow notifications for MemoSpace in Android settings to use phone notifications.');
+      return;
+    }
+    updateDraft('pushEnabled', true);
   }
 
   async function handleSavePreferences(event) {
@@ -360,12 +385,23 @@ export default function Notifications() {
       }
     }
 
+    let pushEnabled = draft.pushEnabled;
+    if (nativeApp && pushEnabled) {
+      const permission = await requestNativeNotificationPermission();
+      if (permission !== 'granted') {
+        setPrefsError('Allow notifications for MemoSpace in Android settings to keep phone notifications on.');
+        updateDraft('pushEnabled', false);
+        return;
+      }
+    }
+
     setSavingPrefs(true);
     try {
       const updated = await updateNotificationPreferences({
         inAppEnabled: draft.inAppEnabled,
         browserEnabled,
         emailEnabled: draft.emailEnabled,
+        pushEnabled,
         quietHoursEnabled: draft.quietHoursEnabled,
         quietHoursStart: draft.quietHoursStart,
         quietHoursEnd: draft.quietHoursEnd,
@@ -780,12 +816,21 @@ export default function Notifications() {
                     </span>
                   </span>
                 </label>
-                <label className="notification-option notification-option--disabled">
-                  <input type="checkbox" checked={false} disabled readOnly />
+                <label
+                  className={`notification-option${nativeApp ? '' : ' notification-option--disabled'}`}
+                >
+                  <input
+                    type="checkbox"
+                    checked={Boolean(draft.pushEnabled)}
+                    onChange={(event) => handlePhoneToggle(event.target.checked)}
+                    disabled={!nativeApp}
+                  />
                   <span>
-                    <strong>Push notifications</strong>
+                    <strong>Phone notifications</strong>
                     <span className="muted">
-                      Optional and not configured. Needs FCM/APNs credentials.
+                      {nativeApp
+                        ? 'Show reminders and alerts in your phone notification tray.'
+                        : 'Available in the MemoSpace Android app.'}
                     </span>
                   </span>
                 </label>

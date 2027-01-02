@@ -5,6 +5,7 @@ import {
   getNotificationPreferences,
   getUnreadNotificationCount,
 } from '../api/notifications.js';
+import { showNativeNotification, syncNativeReminderNotifications } from '../utils/nativeNotifications.js';
 import { showBrowserNotification } from '../utils/notifications.js';
 
 const mockUser = { id: 7, email: 'ada@example.com' };
@@ -20,10 +21,22 @@ jest.mock('../context/SocketContext.jsx', () => ({
 jest.mock('../api/notifications.js', () => ({
   getNotificationPreferences: jest.fn(),
   getUnreadNotificationCount: jest.fn(),
+  updateNotificationPreferences: jest.fn(),
 }));
 
 jest.mock('../utils/notifications.js', () => ({
   showBrowserNotification: jest.fn(),
+}));
+
+jest.mock('../utils/nativeNotifications.js', () => ({
+  REMINDERS_CHANGED_EVENT: 'memospace:reminders-changed',
+  bootstrapNativeNotifications: jest.fn().mockResolvedValue({
+    available: false,
+    permission: 'unsupported',
+    enable: false,
+  }),
+  showNativeNotification: jest.fn(),
+  syncNativeReminderNotifications: jest.fn().mockResolvedValue({ scheduled: 0 }),
 }));
 
 const PREFERENCES = {
@@ -78,6 +91,8 @@ describe('NotificationContext', () => {
     expect(screen.getByTestId('unread')).toHaveTextContent('3');
     expect(screen.getByTestId('tick')).toHaveTextContent('1');
     expect(showBrowserNotification).toHaveBeenCalledWith(notification, PREFERENCES);
+    expect(showNativeNotification).toHaveBeenCalledWith(notification, PREFERENCES);
+    expect(syncNativeReminderNotifications).not.toHaveBeenCalled();
   });
 
   it('ignores malformed socket payloads and lets pages sync the unread count', async () => {

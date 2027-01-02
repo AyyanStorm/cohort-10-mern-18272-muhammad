@@ -32,6 +32,7 @@ export function createVersionWatcher({
   let primed = false;
   let inFlight = false;
   let stopped = false;
+  let timer = null;
 
   async function readLatest() {
     const response = await fetchImpl('/version.txt', { cache: 'no-store' });
@@ -55,7 +56,11 @@ export function createVersionWatcher({
   }
 
   async function check() {
-    if (stopped || inFlight || !primed) return false;
+    if (stopped || inFlight) return false;
+    if (!primed) {
+      await prime();
+      return false;
+    }
     inFlight = true;
     try {
       const latest = await readLatest();
@@ -70,13 +75,29 @@ export function createVersionWatcher({
     }
   }
 
+  function start(intervalMs = 30_000, { canCheck = () => true } = {}) {
+    if (stopped || timer) return false;
+    timer = setInterval(() => {
+      if (typeof document !== 'undefined' && document.hidden) return;
+      if (!canCheck()) return;
+      check();
+    }, intervalMs);
+    if (timer && typeof timer.unref === 'function') timer.unref();
+    return true;
+  }
+
   function stop() {
     stopped = true;
+    if (timer) {
+      clearInterval(timer);
+      timer = null;
+    }
   }
 
   return {
     prime,
     check,
+    start,
     stop,
     getCurrent: () => current,
   };

@@ -118,3 +118,54 @@ test('stop prevents later reloads', async () => {
   expect(await watcher.check()).toBe(false);
   expect(reload).not.toHaveBeenCalled();
 });
+
+test('a failed initial prime retries on the next check and then detects changes', async () => {
+  let mode = 'fail';
+  let body = 'v1';
+  const reload = jest.fn();
+  const watcher = createVersionWatcher({
+    fetchImpl: async () => {
+      if (mode === 'fail') throw new Error('offline');
+      return response(body);
+    },
+    reload,
+  });
+
+  expect(await watcher.prime()).toBe('');
+  mode = 'ok';
+  expect(await watcher.check()).toBe(false);
+  expect(watcher.getCurrent()).toBe('v1');
+  body = 'v2';
+  expect(await watcher.check()).toBe(true);
+  expect(reload).toHaveBeenCalledTimes(1);
+});
+
+test('start polls on an interval, skips denied ticks and stops cleanly', async () => {
+  jest.useFakeTimers();
+  try {
+    let body = 'v1';
+    let allowed = false;
+    const reload = jest.fn();
+    const fetchImpl = jest.fn(async () => response(body));
+    const watcher = createVersionWatcher({ fetchImpl, reload });
+    await watcher.prime();
+    expect(watcher.start(1000, { canCheck: () => allowed })).toBe(true);
+    expect(watcher.start(1000)).toBe(false);
+
+    body = 'v2';
+    await jest.advanceTimersByTimeAsync(1000);
+    expect(reload).not.toHaveBeenCalled();
+
+    allowed = true;
+    await jest.advanceTimersByTimeAsync(1000);
+    expect(reload).toHaveBeenCalledTimes(1);
+
+    watcher.stop();
+    body = 'v3';
+    allowed = true;
+    await jest.advanceTimersByTimeAsync(3000);
+    expect(reload).toHaveBeenCalledTimes(1);
+  } finally {
+    jest.useRealTimers();
+  }
+});

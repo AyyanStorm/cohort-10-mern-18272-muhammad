@@ -326,6 +326,7 @@ describe('Notifications page', () => {
           inAppEnabled: true,
           browserEnabled: true,
           emailEnabled: true,
+          pushEnabled: false,
           quietHoursEnabled: true,
           quietHoursStart: '23:00',
           quietHoursEnd: '06:00',
